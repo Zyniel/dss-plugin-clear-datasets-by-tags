@@ -34,7 +34,6 @@ Only the files that DSS calls import `dataiku`:
 | File | DSS calls it to |
 |---|---|
 | `python-runnables/<macro>/runnable.py` | Run the macro. It calls `run_macro()` with the macro, the API client and a function that opens a dataset. |
-| `resource/tag_choices.py` | Fill the "Cat. Tags" lists of a form. It calls `list_category_tag_choices()`. |
 
 ## The import rules
 
@@ -42,7 +41,7 @@ These rules keep the macros independent. `tests/plugin/test_import_rules.py` che
 
 - `core` and `recap` never import a macro.
 - A macro never imports another macro. If two macros need the same code, it goes into `core` or `recap`.
-- `runnable.py` imports only its own macro and the shared code. A file of `resource/` imports only the shared code.
+- `runnable.py` imports only its own macro and the shared code.
 - Nothing in `python-lib` imports `dataiku`.
 - Imports are absolute: `from core.tags import matches`, never `from .tags import matches`.
 
@@ -132,6 +131,5 @@ The HTML contains a simple table. In DSS, a script replaces it with an AG Grid t
 | `project.get_tags()` | Read the project tag list. | It also holds the tags of other objects, such as recipes. |
 | `project.client.get_general_settings().get_raw()["globalTagsCategories"]` | Read the tag categories of DSS, with their tags. | Only for DSS administrators. |
 | `client.get_auth_info()["authIdentifier"]` | Know who runs the macro. | |
-| `dataiku.default_project_key()` | Know the project where the form is open. | Works on DSS 13.4.4. |
 | `dataiku.Dataset(...)` | Write the summary dataset. | Outside a recipe, a write replaces the data. With "Append mode", the macro sets `spec_item["appendMode"]` before `get_writer()`: the write session of DSS then appends the rows. |
 | `window.agGrid` in the DSS page | Build the interactive table. | Not a public API: DSS 13.4.4 provides AG Grid 29.2. |

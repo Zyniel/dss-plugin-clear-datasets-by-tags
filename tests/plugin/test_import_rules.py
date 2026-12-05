@@ -2,7 +2,7 @@
 
 - The shared code (core, recap) never imports a macro.
 - A macro never imports another macro.
-- A runnable.py imports only its own macro and the shared code. A resource file, only the shared code.
+- A runnable.py imports only its own macro and the shared code.
 - Nothing in python-lib imports dataiku, so that it can be tested without DSS.
 - Imports are absolute, so that each rule can be read from the import itself.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from support.dataiku_stub import RESOURCES, ROOT, RUNNABLES
+from support.dataiku_stub import ROOT, RUNNABLES
 
 LIB = ROOT / "python-lib"
 SHARED = ("core", "recap")
@@ -78,10 +78,3 @@ def test_a_runnable_imports_only_its_macro_and_the_shared_code(folder: str) -> N
 
     assert own in modules
     assert all(is_under(module, own, *SHARED) for module in modules), modules
-
-
-@pytest.mark.parametrize("path", sorted(RESOURCES.glob("*.py")), ids=lambda path: path.name)
-def test_a_resource_file_imports_only_the_shared_code(path: Path) -> None:
-    modules = [module for module in imported_modules(path) if is_under(module, *PACKAGES)]
-
-    assert all(is_under(module, *SHARED) for module in modules), modules

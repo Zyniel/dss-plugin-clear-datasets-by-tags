@@ -16,7 +16,6 @@
             "type": "PROJECT_MACROS"
         }
     ],
-    "paramsPythonSetup": "tag_choices.py",
     "params": [
         {
             "name": "included_scope",
@@ -40,17 +39,7 @@
             "name": "included_tags",
             "type": "STRINGS",
             "label": "Included Tags",
-            "description": "Tags of the datasets to clear.",
-            "defaultValue": [],
-            "visibilityCondition": "model.included_scope != 'ALL_DATASETS'"
-        },
-        {
-            "name": "included_category_tags",
-            "type": "MULTISELECT",
-            "label": "Included Cat. Tags",
-            "description": "Category tags on this project's datasets.",
-            "getChoicesFromPython": true,
-            "disableAutoReload": true,
+            "description": "Tags of the datasets to clear. A category tag is written <category>:<value>, such as Stage:Raw.",
             "defaultValue": [],
             "visibilityCondition": "model.included_scope != 'ALL_DATASETS'"
         },
@@ -76,16 +65,7 @@
             "name": "excluded_tags",
             "type": "STRINGS",
             "label": "Excluded Tags",
-            "description": "Datasets with these tags are never cleared.",
-            "defaultValue": []
-        },
-        {
-            "name": "excluded_category_tags",
-            "type": "MULTISELECT",
-            "label": "Excluded Cat. Tags",
-            "description": "Category tags on this project's datasets.",
-            "getChoicesFromPython": true,
-            "disableAutoReload": true,
+            "description": "Datasets with these tags are never cleared. A category tag is written <category>:<value>, such as Stage:Raw.",
             "defaultValue": []
         },
         {

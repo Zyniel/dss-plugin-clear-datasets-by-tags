@@ -6,7 +6,7 @@ Tests that run the macros on a real DSS, in `tests/integration`. The other tests
 
 | File | Tests | Rows of [verification](verification.md) |
 |---|---|---|
-| `test_clear_datasets_by_tags.py` | A simulation clears nothing. A real run clears only the datasets that match the tag rules. An uploaded dataset is never cleared. "All datasets" clears every managed dataset except the excluded ones. Excluded tags alone are refused. | 9, 10, 11, 28 |
+| `test_clear_datasets_by_tags.py` | A simulation clears nothing. A real run clears only the datasets that match the tag rules. An uploaded dataset is never cleared. "All datasets" clears every managed dataset except the excluded ones. Excluded tags alone are refused. A category tag typed in the included or the excluded tags selects or excludes, and the empty "Cat. Tags" lists of 1.0.3 pass. A tag in a "Cat. Tags" parameter is refused, and nothing is cleared. | 9, 10, 11, 28, 31 |
 | `test_summary_dataset.py` | "Append mode" keeps the earlier runs. "Fail the run" fails the step of a scenario, "Continue" does not. | 15, 25 |
 | `test_permissions.py` | An editor sees both macros, clears without reading the sharing, and cannot skip shared datasets. A reader sees only the Report Dataset Tags macro, cannot clear data, and runs it without the tag categories of the instance. | 8, 13, 22, 24 |
 
@@ -63,7 +63,7 @@ Without `DSS_INTEGRATION_CONFIG`, the tests are skipped: `uv run pytest` and the
 
 ## When to run them
 
-Before a pull request that changes the code DSS runs: `python-lib`, `python-runnables`, `resource` or `tests/integration`. Coding agents run them too, on the test DSS of the config file, and write the result in the pull request. They pass the config file through `DSS_INTEGRATION_CONFIG` only, and keep its API keys and its password out of messages, logs and commits. With `install_plugin` set to `true`, the run replaces the plugin on that DSS: the pull request says so.
+Before a pull request that changes the code DSS runs: `python-lib`, `python-runnables` or `tests/integration`. Coding agents run them too, on the test DSS of the config file, and write the result in the pull request. They pass the config file through `DSS_INTEGRATION_CONFIG` only, and keep its API keys and its password out of messages, logs and commits. With `install_plugin` set to `true`, the run replaces the plugin on that DSS: the pull request says so.
 
 ## What they do on the DSS
 

@@ -15,7 +15,7 @@ For the datasets of the project, the macro gives:
 - **each tag** that a dataset has, with its category and the datasets that have it;
 - **the datasets with no tag**;
 - **unused tags:** tags of the project tag list that no dataset has;
-- **unknown tags:** tags that look like category tags (`<category>:<value>`, for example `Stage:Raw`), but whose category or value does not exist in the tag categories of DSS. Maybe a typo.
+- **unknown tags:** tags that look like category tags (`<category>:<value>`, for example `Stage:Raw`), but whose category or value does not exist in the tag categories of DSS. Maybe a typo. How DSS writes a category tag, and why `Stage: Raw` is another tag: see [Category tags](../clear-datasets-by-tags/user-guide.md#category-tags).
 
 Foreign datasets, shared by other projects into this one, are not in the recap.
 

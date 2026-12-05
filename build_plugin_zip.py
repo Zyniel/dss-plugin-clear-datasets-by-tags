@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 
 # The folders of the plugin, which the zip holds with all their files. release.py checks that a pull request that
 # changes them adds to the notes of the next release.
-PLUGIN_FOLDERS = ["python-lib", "python-runnables", "resource"]
+PLUGIN_FOLDERS = ["python-lib", "python-runnables"]
 
 NOT_A_PACKAGE = (
     "This project is a plugin for Dataiku (DSS), not a Python package: uv build cannot make it.\n"

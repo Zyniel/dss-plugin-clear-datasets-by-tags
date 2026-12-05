@@ -1,5 +1,6 @@
-"""Clear Datasets by Tags on a real DSS, as a DSS administrator. Rows 10, 11 and 28 of docs/verification.md."""
+"""Clear Datasets by Tags on a real DSS, as a DSS administrator. Rows 9, 10, 11, 28 and 31 of docs/verification.md."""
 
+import re
 from typing import Any
 
 import pytest
@@ -86,3 +87,38 @@ def test_only_excluded_tags_are_refused(scratch_project: Any, connection: str) -
         run_macro(scratch_project, CLEAR, {"excluded_tags": ["keep"], "simulate": False})
 
     assert count_rows(scratch_project, "sales") == ROW_COUNT
+
+
+# The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+
+
+def test_a_category_tag_typed_in_the_form_tags_selects_and_excludes(scratch_project: Any, connection: str) -> None:
+    add_built_dataset(scratch_project, "raw", ["Stage:Raw"], connection)
+    add_built_dataset(scratch_project, "kept", ["Stage:Raw", "Stage:Keep"], connection)
+
+    # The empty "Cat. Tags" lists, as a scenario step saved by 1.0.3, pass.
+    config = {
+        "included_tags": ["Stage:Raw"],
+        "included_category_tags": [],
+        "excluded_tags": ["Stage:Keep"],
+        "excluded_category_tags": [],
+        "simulate": False,
+    }
+    recap = run_macro(scratch_project, CLEAR, config)
+
+    assert recap["outcome"] == "SUCCESS"
+    assert row_of(recap, "raw")["status"] == "CLEARED"
+    assert row_of(recap, "kept")["status"] == "EXCLUDED"
+    assert count_rows(scratch_project, "raw") == 0
+    assert count_rows(scratch_project, "kept") == ROW_COUNT
+
+
+def test_a_cat_tags_parameter_with_a_tag_is_refused(scratch_project: Any, connection: str) -> None:
+    add_built_dataset(scratch_project, "gold", ["Stage:Gold"], connection)
+
+    config = {"included_scope": "ALL_DATASETS", "excluded_category_tags": ["Stage:Gold"], "simulate": False}
+    message = 'excluded_category_tags ("Excluded Cat. Tags") is gone. Move its tags into "Excluded Tags": Stage:Gold.'
+    with pytest.raises(dss_error(), match=re.escape(message)):
+        run_macro(scratch_project, CLEAR, config)
+
+    assert count_rows(scratch_project, "gold") == ROW_COUNT

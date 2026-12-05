@@ -1,7 +1,7 @@
 """Tests of the plugin files, run on every macro: a new macro gets them without writing a test.
 
 For each folder of python-runnables, they check its runnable.json and its runnable.py against the
-macro package of the same name. They also check plugin.json, the resource files and the plugin zip.
+macro package of the same name. They also check plugin.json and the plugin zip.
 """
 
 import importlib
@@ -25,8 +25,8 @@ from core.options import (
     RUN_OPTION_LABELS,
 )
 from recap.html import AG_GRID_DEFAULT_INTEGRITY, AG_GRID_DEFAULT_URL
-from support.dataiku_stub import RESOURCES, ROOT, RUNNABLES, install_fake_dataiku, load_module, load_runnable_class
-from support.fakes import PROJECT_KEY, FakeClient, FakeProject, make_dataset
+from support.dataiku_stub import ROOT, RUNNABLES, install_fake_dataiku, load_module, load_runnable_class
+from support.fakes import PROJECT_KEY, FakeClient, FakeProject
 from support.files import read_json
 from support.forms import named_params, read_form
 
@@ -80,13 +80,13 @@ def test_the_plugin_settings_default_to_the_ag_grid_of_the_code() -> None:
     assert settings["ag_grid_integrity"]["defaultValue"] == AG_GRID_DEFAULT_INTEGRITY
 
 
-def test_the_plugin_settings_list_every_tag_category_by_default() -> None:
-    settings = named_params(read_json(ROOT / "plugin.json"))
+def test_the_plugin_settings_have_nothing_for_the_tags_of_the_forms() -> None:
+    # The "Cat. Tags" lists and their setting "Tag categories" are gone: an administrator has nothing to manage. See
+    # docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+    plugin = read_json(ROOT / "plugin.json")
 
-    assert (settings["listed_tag_categories"]["type"], settings["listed_tag_categories"]["defaultValue"]) == (
-        "STRINGS",
-        [],
-    )
+    assert "listed_tag_categories" not in named_params(plugin)
+    assert "Tag lists" not in separators_of(plugin)
 
 
 # Each macro
@@ -111,8 +111,9 @@ def test_the_form_describes_its_macro(folder: str) -> None:
     assert form["permissions"]
     assert form["resultType"] == "HTML"
     assert form["macroRoles"] == [{"type": "PROJECT_MACROS"}]
-    if "paramsPythonSetup" in form:
-        assert (RESOURCES / form["paramsPythonSetup"]).is_file()
+    # Its script would be in resource/, which the plugin zip no longer holds: the "Cat. Tags" lists that used one are
+    # gone. See docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+    assert "paramsPythonSetup" not in form
 
 
 def separators_of(form: dict[str, Any]) -> list[str]:
@@ -217,38 +218,6 @@ def test_the_runnable_loads_in_dss(folder: str, monkeypatch: pytest.MonkeyPatch)
     assert runnable.get_progress_target() == (100, "NONE")
 
 
-# Resource files
-
-
-def test_each_resource_file_answers_dss() -> None:
-    for path in RESOURCES.glob("*.py"):
-        assert "\ndef do(payload" in path.read_text(encoding="utf-8"), path.name
-
-
-def test_the_category_tag_lists_offer_the_category_tags_of_the_project(monkeypatch: pytest.MonkeyPatch) -> None:
-    project = FakeProject([make_dataset("a", ["tmp", "Stage:Raw"]), make_dataset("b", ["Stage:Clean", "tmp"])])
-    install_fake_dataiku(monkeypatch, FakeClient(project))
-
-    module = load_module(RESOURCES / "tag_choices.py")
-
-    assert module.do({}, {}, {}, []) == {
-        "choices": [
-            {"value": "Stage:Clean", "label": "Stage:Clean", "group": "Stage"},
-            {"value": "Stage:Raw", "label": "Stage:Raw", "group": "Stage"},
-        ]
-    }
-
-
-def test_the_plugin_settings_limit_the_category_tag_lists(monkeypatch: pytest.MonkeyPatch) -> None:
-    project = FakeProject([make_dataset("a", ["Stage:Raw", "Owner:ops"]), make_dataset("b", ["Other:x"])])
-    install_fake_dataiku(monkeypatch, FakeClient(project))
-
-    module = load_module(RESOURCES / "tag_choices.py")
-
-    choices = module.do({}, {}, {"listed_tag_categories": ["Stage", "Owner"]}, [])["choices"]
-    assert [choice["value"] for choice in choices] == ["Owner:ops", "Stage:Raw"]
-
-
 # The plugin zip
 
 
@@ -293,14 +262,12 @@ def test_plugin_zip_holds_the_plugin_and_nothing_else() -> None:
         assert f"python-runnables/{folder}/runnable.py" in names
         assert f"python-lib/macros/{folder.replace('-', '_')}/__init__.py" in names
     assert "python-lib/core/runner.py" in names
-    assert "resource/tag_choices.py" in names
     assert {name.split("/")[0] for name in names} == {
         "plugin.json",
         "README.md",
         "LICENSE",
         "python-lib",
         "python-runnables",
-        "resource",
     }
     assert not [name for name in names if "__pycache__" in name]
 

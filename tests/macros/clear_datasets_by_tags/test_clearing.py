@@ -1,6 +1,7 @@
 """Tests of the clearing: which datasets the macro selects, excludes and skips, and how it clears them."""
 
 import logging
+import re
 from typing import Any
 
 import pytest
@@ -44,7 +45,7 @@ def test_included_tags_select_the_datasets_carrying_any_of_them_by_default() -> 
             make_dataset("none", ["other"]),
         ]
     )
-    config = {"included_tags": ["a"], "included_category_tags": ["Stage:Raw"], **REAL_RUN}
+    config = {"included_tags": ["a", "Stage:Raw"], **REAL_RUN}
 
     recap, _ = run(MACRO, project, config)
 
@@ -56,7 +57,7 @@ def test_included_tags_select_the_datasets_carrying_any_of_them_by_default() -> 
 
 def test_all_included_tags_select_the_datasets_carrying_every_one() -> None:
     project = FakeProject([make_dataset("both", ["a", "Stage:Raw"]), make_dataset("one", ["Stage:Raw"])])
-    config = {"included_tags": ["a"], "included_category_tags": ["Stage:Raw"], "included_match": "ALL", **REAL_RUN}
+    config = {"included_tags": ["a", "Stage:Raw"], "included_match": "ALL", **REAL_RUN}
 
     recap, _ = run(MACRO, project, config)
 
@@ -67,7 +68,7 @@ def test_all_included_tags_select_the_datasets_carrying_every_one() -> None:
 @pytest.mark.parametrize("dataset_tag", ["TEMPORARY", "temporary2", "Stage", "Raw", "Stage:raw"])
 def test_matching_is_exact_and_case_sensitive(dataset_tag: str) -> None:
     project = FakeProject([make_dataset("ds", [dataset_tag])])
-    config = {"included_tags": ["temporary"], "included_category_tags": ["Stage:Raw"]}
+    config = {"included_tags": ["temporary", "Stage:Raw"]}
 
     recap, _ = run(MACRO, project, config)
 
@@ -79,7 +80,7 @@ def test_all_datasets_clears_every_dataset_except_the_excluded_ones() -> None:
         [make_dataset("untagged", []), make_dataset("other", ["x"]), make_dataset("gold", ["Stage:Gold", "x"])]
     )
 
-    recap, _ = run(MACRO, project, {"excluded_category_tags": ["Stage:Gold"], **ALL_DATASETS, **REAL_RUN})
+    recap, _ = run(MACRO, project, {"excluded_tags": ["Stage:Gold"], **ALL_DATASETS, **REAL_RUN})
 
     assert project.cleared == ["other", "untagged"]
     gold = row_of(recap, "gold")
@@ -126,9 +127,51 @@ def test_only_excluded_tags_are_refused_before_clearing_anything() -> None:
     assert project.cleared == []
 
 
+# The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+
+
+@pytest.mark.parametrize("simulate", [True, False])
+@pytest.mark.parametrize(
+    ("config", "message"),
+    [
+        pytest.param(
+            {"included_category_tags": ["Stage:Raw", "Owner:ops"]},
+            'included_category_tags ("Included Cat. Tags") is gone. Move its tags into "Included Tags": '
+            "Stage:Raw, Owner:ops.",
+            id="included",
+        ),
+        pytest.param(
+            {"excluded_category_tags": ["Stage:Gold"], **ALL_DATASETS},
+            'excluded_category_tags ("Excluded Cat. Tags") is gone. Move its tags into "Excluded Tags": Stage:Gold.',
+            id="excluded",
+        ),
+    ],
+)
+def test_a_cat_tags_parameter_with_a_tag_is_refused_before_anything_changes(
+    config: dict[str, Any], message: str, simulate: bool
+) -> None:
+    # Ignoring the excluded category tags of a scenario would clear the datasets they protect.
+    project = FakeProject([make_dataset("raw", ["Stage:Raw"]), make_dataset("gold", ["Stage:Gold"])])
+
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        run(MACRO, project, {**config, "simulate": simulate})
+
+    assert project.cleared == []
+
+
+@pytest.mark.parametrize("value", [[], [""], "", None])
+def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(value: Any) -> None:
+    project = FakeProject([make_dataset("tmp", ["tmp"])])
+    config = {"included_tags": ["tmp"], "included_category_tags": value, "excluded_category_tags": value, **REAL_RUN}
+
+    run(MACRO, project, config)
+
+    assert project.cleared == ["tmp"]
+
+
 def test_all_datasets_ignores_the_included_tags_with_a_notice() -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"]), make_dataset("other", [])])
-    config = {"included_tags": ["tmp"], "included_category_tags": ["Stage:Raw"], **ALL_DATASETS, **REAL_RUN}
+    config = {"included_tags": ["tmp", "Stage:Raw"], **ALL_DATASETS, **REAL_RUN}
 
     recap, _ = run(MACRO, project, config)
 
@@ -171,11 +214,7 @@ def test_all_excluded_tags_exclude_only_the_datasets_carrying_every_one() -> Non
 
 def test_a_tag_in_both_lists_is_excluded_and_reported() -> None:
     project = FakeProject([make_dataset("input", ["Stage:Input"]), make_dataset("other", ["tmp"])])
-    config = {
-        "included_category_tags": ["Stage:Input"],
-        "excluded_category_tags": ["Stage:Input"],
-        **REAL_RUN,
-    }
+    config = {"included_tags": ["Stage:Input"], "excluded_tags": ["Stage:Input"], **REAL_RUN}
 
     recap, _ = run(MACRO, project, config)
 
@@ -201,6 +240,16 @@ def test_tags_on_no_dataset_are_named_since_the_summary_dataset_has_no_row_for_t
     recap, _ = run(MACRO, project, {"included_tags": ["a", "typo"], "excluded_tags": ["kep"]})
 
     assert notices_of(recap) == ["2 tags are on no dataset. Included: typo. Excluded: kep."]
+
+
+def test_a_category_tag_typed_with_a_typo_protects_nothing_and_is_named() -> None:
+    # A simulation shows the typo: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+    project = FakeProject([make_dataset("raw", ["Stage:Raw"])])
+
+    recap, _ = run(MACRO, project, {"included_tags": ["Stage:Raw"], "excluded_tags": ["Stage: Raw", "stage:Raw"]})
+
+    assert status_of(recap, "raw") == STATUS_WOULD_BE_CLEARED
+    assert notices_of(recap) == ["2 tags are on no dataset. Excluded: Stage: Raw, stage:Raw."]
 
 
 def test_an_included_tag_on_no_dataset_is_named_when_nothing_is_selected() -> None:

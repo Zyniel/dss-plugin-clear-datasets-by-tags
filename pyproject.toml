@@ -65,7 +65,6 @@ disallow_subclassing_any = false
 # The runnables all have the same file name, so check.py runs mypy on them one at a time.
 files = [
     "python-lib",
-    "resource",
     "tests",
     "build_plugin_zip.py",
     "check.py",

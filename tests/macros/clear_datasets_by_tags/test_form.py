@@ -1,10 +1,12 @@
 """Tests of the macro form, runnable.json: its parameters agree with the code."""
 
 from core.tags import (
+    EXCLUDED_TAGS_LABEL,
     INCLUDE_ALL_DATASETS,
     INCLUDE_CHOICES,
     INCLUDE_LABEL,
     INCLUDE_TAGS,
+    INCLUDED_TAGS_LABEL,
     MATCH_ANY,
     MATCH_CHOICES,
 )
@@ -13,9 +15,8 @@ from macros.clear_datasets_by_tags.clearing import OPTION_DEFAULTS, OPTION_LABEL
 from support.forms import named_params, read_form
 
 # The parameters of the form, top to bottom.
-INCLUDED_TAG_PARAMS = ["included_tags", "included_category_tags", "included_match"]
-TAG_PARAMS = ["included_scope", *INCLUDED_TAG_PARAMS]
-TAG_PARAMS += ["excluded_tags", "excluded_category_tags", "excluded_match"]
+INCLUDED_TAG_PARAMS = ["included_tags", "included_match"]
+TAG_PARAMS = ["included_scope", *INCLUDED_TAG_PARAMS, "excluded_tags", "excluded_match"]
 OPTION_PARAMS = ["simulate", "purge_shared", "purge_partitioned", "purge_without_recipe"]
 COMMON_PARAMS = ["on_error", "recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"]
 
@@ -26,7 +27,6 @@ def test_the_parameters_in_their_order() -> None:
     assert list(named_params(form)) == TAG_PARAMS + OPTION_PARAMS + COMMON_PARAMS
     assert form["params"][0]["name"] == "included_scope"  # "Include" and the tags come first, in no section.
     assert form["permissions"] == ["WRITE_CONF"]
-    assert form["paramsPythonSetup"] == "tag_choices.py"
 
 
 def test_each_tag_list_starts_from_its_own_empty_list() -> None:
@@ -35,10 +35,22 @@ def test_each_tag_list_starts_from_its_own_empty_list() -> None:
 
     for name in ["included_tags", "excluded_tags"]:
         assert (params[name]["type"], params[name]["defaultValue"]) == ("STRINGS", [])
-    for name in ["included_category_tags", "excluded_category_tags"]:
-        param = params[name]
-        assert (param["type"], param["getChoicesFromPython"], param["disableAutoReload"]) == ("MULTISELECT", True, True)
-        assert param["defaultValue"] == []
+
+
+def test_the_form_tags_have_the_labels_of_the_code() -> None:
+    # The refusal of a "Cat. Tags" parameter names the list that takes its tags, by the label of the code.
+    params = named_params(read_form(MACRO.id))
+
+    assert params["included_tags"]["label"] == INCLUDED_TAGS_LABEL
+    assert params["excluded_tags"]["label"] == EXCLUDED_TAGS_LABEL
+
+
+def test_the_form_tags_say_how_to_write_a_category_tag() -> None:
+    params = named_params(read_form(MACRO.id))
+    category_tag_hint = "A category tag is written <category>:<value>, such as Stage:Raw."
+
+    assert params["included_tags"]["description"] == f"Tags of the datasets to clear. {category_tag_hint}"
+    assert params["excluded_tags"]["description"] == f"Datasets with these tags are never cleared. {category_tag_hint}"
 
 
 def test_each_match_list_has_the_choices_of_the_code() -> None:

@@ -29,18 +29,6 @@
             "label": "AG Grid integrity hash",
             "description": "The hash of that file, such as sha256-.... Change it with the URL. Empty: not checked.",
             "defaultValue": "sha256-ytTx5Ih+kEK6CPSJN4iOP4d9cDw7IJ7HMtsvVwDh+aY="
-        },
-        {
-            "type": "SEPARATOR",
-            "label": "Tag lists",
-            "description": "The \"Cat. Tags\" lists of the macro forms offer the category tags of the datasets of the project."
-        },
-        {
-            "name": "listed_tag_categories",
-            "type": "STRINGS",
-            "label": "Tag categories",
-            "description": "Only the tags of these categories are listed, such as Stage. Empty: all categories.",
-            "defaultValue": []
         }
     ]
 }

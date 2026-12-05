@@ -1,4 +1,4 @@
-"""A fake dataiku package, to run the files DSS runs (runnable.py, resource files) without DSS."""
+"""A fake dataiku package, to run the files DSS runs, the runnable.py of each macro, without DSS."""
 
 import importlib.util
 import sys
@@ -8,11 +8,10 @@ from typing import Any, Optional
 
 import pytest
 
-from support.fakes import PROJECT_KEY, FakeClient, FakeRecapDataset
+from support.fakes import FakeClient, FakeRecapDataset
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNABLES = ROOT / "python-runnables"
-RESOURCES = ROOT / "resource"
 
 
 class Runnable:
@@ -38,7 +37,6 @@ def install_fake_dataiku(
     setattr(runnables, "Runnable", Runnable)  # noqa: B010
     setattr(dataiku, "runnables", runnables)  # noqa: B010
     setattr(dataiku, "api_client", lambda: client)  # noqa: B010
-    setattr(dataiku, "default_project_key", lambda: PROJECT_KEY)  # noqa: B010
     setattr(dataiku, "Dataset", open_dataset)  # noqa: B010
     monkeypatch.setitem(sys.modules, "dataiku", dataiku)
     monkeypatch.setitem(sys.modules, "dataiku.runnables", runnables)

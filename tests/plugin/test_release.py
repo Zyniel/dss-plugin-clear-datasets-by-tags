@@ -58,13 +58,12 @@ CHANGED_PLUGIN_FILE = "python-lib/core/runner.py"
 BASE_FILES = {
     CHANGED_PLUGIN_FILE: "RUNNER = 1\n",
     "python-runnables/clear-datasets-by-tags/runnable.py": "RUNNABLE = 1\n",
-    "resource/tag_choices.py": "CHOICES = 1\n",
     "README.md": "# Clear Datasets by Tags\n",
     "LICENSE": "MIT License\n",
     "docs/development.md": "# Development\n",
 }
 NOTHING_TO_CHECK = (
-    "The pull request changes nothing in plugin.json, python-lib/, python-runnables/ or resource/: "
+    "The pull request changes nothing in plugin.json, python-lib/ or python-runnables/: "
     "its notes of the next release are not checked.\n"
 )
 # The CI has no git identity: the commits of the tests get one of their own.
@@ -490,7 +489,7 @@ def test_a_pull_request_that_changes_the_plugin_and_not_the_notes_fails_and_name
     set_version(pull_request, "1.0.1")  # plugin.json, and pyproject.toml, which the plugin zip does not hold
     change_plugin(pull_request)
     write_copied_file(pull_request, "python-runnables/clear-datasets-by-tags/runnable.json", "{}\n")
-    (pull_request / "resource" / "tag_choices.py").unlink()
+    (pull_request / "python-runnables" / "clear-datasets-by-tags" / "runnable.py").unlink()
     write_copied_file(pull_request, "README.md", "# Clear Datasets by Tags, a plugin\n")
     write_changelog(pull_request, changelog)
     commit_all(pull_request, "A change of the plugin")
@@ -503,7 +502,7 @@ def test_a_pull_request_that_changes_the_plugin_and_not_the_notes_fails_and_name
         "- plugin.json\n"
         f"- {CHANGED_PLUGIN_FILE}\n"
         "- python-runnables/clear-datasets-by-tags/runnable.json\n"
-        "- resource/tag_choices.py\n"
+        "- python-runnables/clear-datasets-by-tags/runnable.py\n"
         'Describe the change for users under "## Unreleased" in CHANGELOG.md. If users cannot notice it, add the '
         "label no-changelog to the pull request instead.\n"
     )
@@ -515,7 +514,7 @@ def test_a_pull_request_that_changes_the_plugin_and_not_the_notes_fails_and_name
         pytest.param("README.md", "# Clear Datasets by Tags, a plugin\n", id="the README"),
         pytest.param("LICENSE", "MIT License, 2026\n", id="the license"),
         pytest.param("docs/development.md", "# Develop\n", id="a doc"),
-        pytest.param("resources/notes.md", "Notes\n", id="a folder whose name starts like one of the plugin"),
+        pytest.param("python-library/notes.md", "Notes\n", id="a folder whose name starts like one of the plugin"),
         pytest.param("CHANGELOG.md", CHANGELOG_WITH_A_NEW_NOTE, id="the notes of the next release only"),
     ],
 )
@@ -535,7 +534,7 @@ def test_the_changes_that_main_got_after_the_pull_request_left_it_do_not_count(p
     commit_all(pull_request, "A change of the plugin, without notes")
     run_git(pull_request, "switch", "main")
     # Another pull request, merged into main since: a change of the plugin, with its notes.
-    write_copied_file(pull_request, "resource/tag_choices.py", "CHOICES = 2\n")
+    write_copied_file(pull_request, "python-runnables/clear-datasets-by-tags/runnable.py", "RUNNABLE = 2\n")
     write_changelog(pull_request, CHANGELOG_WITH_A_NEW_NOTE)
     commit_all(pull_request, "Another change of the plugin, with its notes")
 
