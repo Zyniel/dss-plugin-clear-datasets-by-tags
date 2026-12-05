@@ -186,6 +186,37 @@ def test_a_tag_text_alone_gives_the_included_tags() -> None:
     assert read_tag_rules({"included_tags_text": "tmp"}).included_tags == ["tmp"]
 
 
+def test_all_datasets_ignores_the_included_tag_text_and_names_its_tags() -> None:
+    config = {"included_scope": INCLUDE_ALL_DATASETS, "included_tags": ["a"], "included_tags_text": "a, Stage:Raw"}
+
+    rules = read_tag_rules(config)
+
+    assert rules.included_tags == []
+    assert ignored_included_tags(config, rules) == ["a", "Stage:Raw"]
+
+
+def test_a_broken_included_tag_text_is_refused_even_when_all_datasets_hides_it() -> None:
+    config = {"included_scope": INCLUDE_ALL_DATASETS, "included_tags_text": '"keep'}
+
+    with pytest.raises(ValueError, match=r'^"Included Tags \(text\)": the quote of tag 1 is not closed\.$'):
+        read_tag_rules(config)
+
+
+@pytest.mark.parametrize("key", ["included_tags_text", "excluded_tags_text"])
+@pytest.mark.parametrize("value", [["a", "b"], 1, True, {"a": "b"}])
+def test_a_tag_text_that_is_not_a_text_is_refused(key: str, value: Any) -> None:
+    # An API call may send a list, as for the lists of tags.
+    config = {"included_scope": INCLUDE_ALL_DATASETS, key: value}
+
+    with pytest.raises(ValueError, match=f"^{re.escape(f'{key} must be a text, not {value!r}.')}$"):
+        read_tag_rules(config)
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_an_empty_tag_text_gives_no_tag(value: Any) -> None:
+    assert read_excluded_tag_text(value) == []
+
+
 # Matching
 
 

@@ -148,11 +148,16 @@ def read_tag_text(config: dict[str, Any], key: str) -> list[str]:
 
     See docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
-    :raises ValueError: if the tag text is broken, or if a tag holds an invisible character, with its label and the
-        place of the tag
+    :raises ValueError: if the value is not a text, such as a list sent by an API call, or if the tag text is broken,
+        or if a tag holds an invisible character, with its label and the place of the tag
     """
+    text = config.get(key)
+    if text is None:
+        text = ""
+    if not isinstance(text, str):
+        raise ValueError(f"{key} must be a text, not {text!r}.")
     label = TAG_TEXT_LABELS[key]
-    tags = [tag for tag in split_tag_text(config.get(key) or "", label) if tag]
+    tags = [tag for tag in split_tag_text(text, label) if tag]
     for number, tag in enumerate(tags, start=1):
         for char in tag:
             # A control character, such as a tab or a line break, or a format character, such as a zero-width space:
@@ -219,14 +224,15 @@ def read_tag_rules(config: dict[str, Any]) -> TagRules:
     With "All datasets", the included tags are ignored: see ignored_included_tags(). A tag in both
     lists does not stop the run: the excluded tags still apply, which is the safe side. See tags_in_both().
 
-    :raises ValueError: if a "Cat. Tags" list holds a tag, if "Include" or a match is not one of its choices, or if
-        "Include" asks for the included tags and there is none
+    :raises ValueError: if a "Cat. Tags" list holds a tag, if "Include" or a match is not one of its choices, if
+        "Include" asks for the included tags and there is none, or if a tag text is broken, even a hidden one
     """
     refuse_category_tag_lists(config)
     include = read_include(config)
-    included_tags: list[str] = []
-    if include == INCLUDE_TAGS:
-        included_tags = read_tags(config, "included_tags")
+    # Read even when "All datasets" ignores them, so that a broken tag text is refused, hidden or not.
+    included_tags = read_tags(config, "included_tags")
+    if include == INCLUDE_ALL_DATASETS:
+        included_tags = []
     if include == INCLUDE_TAGS and not included_tags:
         all_datasets = INCLUDE_CHOICES[INCLUDE_ALL_DATASETS]
         raise ValueError(f'Give at least one included tag, or choose "{all_datasets}" in "{INCLUDE_LABEL}".')
@@ -246,7 +252,7 @@ def ignored_included_tags(config: dict[str, Any], rules: TagRules) -> list[str]:
     """
     if rules.include != INCLUDE_ALL_DATASETS:
         return []
-    return read_tag_list(config, "included_tags")
+    return read_tags(config, "included_tags")
 
 
 def matches(dataset_tags: list[str], tags: list[str], match: str) -> bool:

@@ -172,6 +172,49 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_in_the_list() -> None:
     assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_of_lists))
 
 
+@pytest.mark.parametrize("simulate", [True, False])
+@pytest.mark.parametrize(
+    ("config", "message"),
+    [
+        pytest.param(
+            {"included_tags": ["tmp"], "excluded_tags_text": 'Stage:Raw, "Stage:Gold'},
+            '"Excluded Tags (text)": the quote of tag 2 is not closed.',
+            id="excluded",
+        ),
+        pytest.param(
+            {"included_tags_text": "tmp, Stage:Gold​", **ALL_DATASETS},
+            '"Included Tags (text)": tag 2 holds an invisible character (U+200B).',
+            id="included, hidden by All datasets",
+        ),
+        pytest.param(
+            {"included_tags": ["tmp"], "excluded_tags_text": ["Stage:Gold"]},
+            "excluded_tags_text must be a text, not ['Stage:Gold'].",
+            id="not a text",
+        ),
+    ],
+)
+def test_a_broken_tag_text_is_refused_before_anything_changes(
+    config: dict[str, Any], message: str, simulate: bool
+) -> None:
+    project = make_stage_project()
+
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        run(MACRO, project, {**config, "simulate": simulate})
+
+    assert project.cleared == []
+
+
+def test_all_datasets_ignores_the_included_tag_text_with_a_notice() -> None:
+    project = FakeProject([make_dataset("tmp", ["tmp"])])
+    config = {"included_tags": ["tmp"], "included_tags_text": "tmp, Stage:Raw", **ALL_DATASETS, **REAL_RUN}
+
+    recap, _ = run(MACRO, project, config)
+
+    assert project.cleared == ["tmp"]
+    assert recap["included_tags"] == []
+    assert notices_of(recap) == ['2 included tags ignored. "Include" is "All datasets": tmp, Stage:Raw.']
+
+
 # The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
 
 
