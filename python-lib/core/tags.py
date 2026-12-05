@@ -35,12 +35,19 @@ INCLUDE_CHOICES = {INCLUDE_TAGS: "Datasets with the included tags", INCLUDE_ALL_
 INCLUDED_TAGS_LABEL = "Included Tags"
 EXCLUDED_TAGS_LABEL = "Excluded Tags"
 
-# The "Cat. Tags" lists, gone in 2.0.0: each parameter, with its label in the forms of 1.0.3 and the label of the list
-# that takes its tags. A call that still sends a tag in one is refused: see
+
+class GoneTagList(NamedTuple):
+    """A "Cat. Tags" list, gone in 2.0.0: its label in the forms of 1.0.3, and the list that takes its tags."""
+
+    gone_label: str
+    label: str
+
+
+# The "Cat. Tags" lists, by parameter. A call that still sends a tag in one is refused: see
 # docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
 GONE_CATEGORY_TAG_LISTS = {
-    "included_category_tags": ("Included Cat. Tags", INCLUDED_TAGS_LABEL),
-    "excluded_category_tags": ("Excluded Cat. Tags", EXCLUDED_TAGS_LABEL),
+    "included_category_tags": GoneTagList("Included Cat. Tags", INCLUDED_TAGS_LABEL),
+    "excluded_category_tags": GoneTagList("Excluded Cat. Tags", EXCLUDED_TAGS_LABEL),
 }
 
 
@@ -87,10 +94,12 @@ def refuse_category_tag_lists(config: dict[str, Any]) -> None:
 
     :raises ValueError: if a "Cat. Tags" list holds a tag, with the list that takes its tags
     """
-    for name, (gone_label, label) in GONE_CATEGORY_TAG_LISTS.items():
+    for name, gone in GONE_CATEGORY_TAG_LISTS.items():
         tags = read_tag_list(config, name)
         if tags:
-            raise ValueError(f'{name} ("{gone_label}") is gone. Move its tags into "{label}": {", ".join(tags)}.')
+            raise ValueError(
+                f'{name} ("{gone.gone_label}") is gone. Move its tags into "{gone.label}": {", ".join(tags)}.'
+            )
 
 
 def read_match(config: dict[str, Any], key: str) -> str:

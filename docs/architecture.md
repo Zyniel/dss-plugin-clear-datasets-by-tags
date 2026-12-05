@@ -131,6 +131,5 @@ The HTML contains a simple table. In DSS, a script replaces it with an AG Grid t
 | `project.get_tags()` | Read the project tag list. | It also holds the tags of other objects, such as recipes. |
 | `project.client.get_general_settings().get_raw()["globalTagsCategories"]` | Read the tag categories of DSS, with their tags. | Only for DSS administrators. |
 | `client.get_auth_info()["authIdentifier"]` | Know who runs the macro. | |
-| `dataiku.default_project_key()` | Know the project where the form is open. | Works on DSS 13.4.4. |
 | `dataiku.Dataset(...)` | Write the summary dataset. | Outside a recipe, a write replaces the data. With "Append mode", the macro sets `spec_item["appendMode"]` before `get_writer()`: the write session of DSS then appends the rows. |
 | `window.agGrid` in the DSS page | Build the interactive table. | Not a public API: DSS 13.4.4 provides AG Grid 29.2. |

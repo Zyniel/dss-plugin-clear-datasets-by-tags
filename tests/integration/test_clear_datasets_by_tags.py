@@ -1,4 +1,4 @@
-"""Clear Datasets by Tags on a real DSS, as a DSS administrator. Rows 10, 11, 28 and 31 of docs/verification.md."""
+"""Clear Datasets by Tags on a real DSS, as a DSS administrator. Rows 9, 10, 11, 28 and 31 of docs/verification.md."""
 
 import re
 from typing import Any

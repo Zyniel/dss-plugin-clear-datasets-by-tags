@@ -11,7 +11,7 @@ The Python conventions of this repository that ruff cannot check. Ruff checks th
 - **Text helpers** that write no HTML live in `recap/text.py`. `recap/html.py` escapes every free text with `escape_text()`.
 - **Exceptions** end with `Error`, such as `RunBlockedError`.
 - **Glossary words** in names, comments, log lines and test names: a risk, not a warning; the recap, not the report; Include, not scope; clear, not purge.
-- **API names stay**: the parameters of the forms, the fields of the JSON recap and the columns of the summary dataset never change, since scenarios and API calls use them. Some keep a word the glossary avoids, such as `recap_dataset`, `purge_shared`, `included_scope` or `warnings`. Where the code defines them, a comment says why, and the code around them uses the glossary word.
+- **API names stay**: the parameters of the forms, the fields of the JSON recap and the columns of the summary dataset never change, since scenarios and API calls use them. Some keep a word the glossary avoids, such as `recap_dataset`, `purge_shared`, `included_scope` or `warnings`. Where the code defines them, a comment says why, and the code around them uses the glossary word. A parameter goes only in a major version, with an ADR, and a call that still gives it a value is refused, as `included_category_tags` and `excluded_category_tags` are (ADR-0005).
 
 ## Records
 

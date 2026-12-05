@@ -83,13 +83,10 @@ def test_the_plugin_settings_default_to_the_ag_grid_of_the_code() -> None:
 def test_the_plugin_settings_have_nothing_for_the_tags_of_the_forms() -> None:
     # The "Cat. Tags" lists and their setting "Tag categories" are gone: an administrator has nothing to manage. See
     # docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
-    params = read_json(ROOT / "plugin.json")["params"]
+    plugin = read_json(ROOT / "plugin.json")
 
-    assert [param.get("name") or param["label"] for param in params] == [
-        "Downloaded recaps",
-        "ag_grid_url",
-        "ag_grid_integrity",
-    ]
+    assert "listed_tag_categories" not in named_params(plugin)
+    assert "Tag lists" not in separators_of(plugin)
 
 
 # Each macro
@@ -114,7 +111,9 @@ def test_the_form_describes_its_macro(folder: str) -> None:
     assert form["permissions"]
     assert form["resultType"] == "HTML"
     assert form["macroRoles"] == [{"type": "PROJECT_MACROS"}]
-    assert "paramsPythonSetup" not in form  # Its script would be in resource/, which the plugin zip does not hold.
+    # Its script would be in resource/, which the plugin zip no longer holds: the "Cat. Tags" lists that used one are
+    # gone. See docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+    assert "paramsPythonSetup" not in form
 
 
 def separators_of(form: dict[str, Any]) -> list[str]:
