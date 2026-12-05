@@ -32,7 +32,6 @@ from core.tags import (
     TagRules,
     count_datasets_with_tag,
     describe_match,
-    ignored_included_tags,
     read_tag_rules,
     select_datasets,
     tags_in_both,
@@ -283,7 +282,6 @@ def format_tags_are(count: int) -> str:
 
 
 def build_tag_notices(
-    config: dict[str, Any],
     rules: TagRules,
     included_tag_counts: dict[str, int],
     excluded_tag_counts: dict[str, int],
@@ -292,7 +290,7 @@ def build_tag_notices(
     """Return the notices about the tags of the form. They name the tags: no row of the summary dataset can."""
     notices = []
 
-    ignored = ignored_included_tags(config, rules)
+    ignored = rules.ignored_included_tags
     if ignored:
         all_datasets = INCLUDE_CHOICES[INCLUDE_ALL_DATASETS]
         notices.append(
@@ -400,7 +398,7 @@ def run_clearing(
         for tagged in select_datasets(project_datasets, rules)
     ]
     rows.sort(key=lambda row: row["name"])
-    notices += build_tag_notices(config, rules, included_tag_counts, excluded_tag_counts, len(rows))
+    notices += build_tag_notices(rules, included_tag_counts, excluded_tag_counts, len(rows))
 
     for row in rows:
         logger.info("Decision for %s", describe_row(row))

@@ -9,14 +9,15 @@ from core.tags import (
     INCLUDED_TAGS_LABEL,
     MATCH_ANY,
     MATCH_CHOICES,
+    TAG_TEXTS,
 )
 from macros.clear_datasets_by_tags import MACRO
 from macros.clear_datasets_by_tags.clearing import OPTION_DEFAULTS, OPTION_LABELS
 from support.forms import named_params, read_form
 
 # The parameters of the form, top to bottom.
-INCLUDED_TAG_PARAMS = ["included_tags", "included_match"]
-TAG_PARAMS = ["included_scope", *INCLUDED_TAG_PARAMS, "excluded_tags", "excluded_match"]
+INCLUDED_TAG_PARAMS = ["included_tags", "included_tags_text", "included_match"]
+TAG_PARAMS = ["included_scope", *INCLUDED_TAG_PARAMS, "excluded_tags", "excluded_tags_text", "excluded_match"]
 OPTION_PARAMS = ["simulate", "purge_shared", "purge_partitioned", "purge_without_recipe"]
 COMMON_PARAMS = ["on_error", "recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"]
 
@@ -51,6 +52,17 @@ def test_the_form_tags_say_how_to_write_a_category_tag() -> None:
 
     assert params["included_tags"]["description"] == f"Tags of the datasets to clear. {category_tag_hint}"
     assert params["excluded_tags"]["description"] == f"Datasets with these tags are never cleared. {category_tag_hint}"
+
+
+def test_each_tag_text_is_a_text_area_with_the_label_of_the_code_and_the_visibility_of_its_list() -> None:
+    # The refusal of a broken tag text names it by the label of the code.
+    params = named_params(read_form(MACRO.id))
+    description = 'Separated by commas. Put a tag that holds a comma between double quotes: "a,b".'
+
+    for list_name, tag_text in TAG_TEXTS.items():
+        param = params[tag_text.name]
+        assert (param["type"], param["label"], param["description"]) == ("TEXTAREA", tag_text.label, description)
+        assert param.get("visibilityCondition") == params[list_name].get("visibilityCondition"), list_name
 
 
 def test_each_match_list_has_the_choices_of_the_code() -> None:

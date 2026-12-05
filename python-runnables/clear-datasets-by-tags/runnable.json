@@ -44,6 +44,13 @@
             "visibilityCondition": "model.included_scope != 'ALL_DATASETS'"
         },
         {
+            "name": "included_tags_text",
+            "type": "TEXTAREA",
+            "label": "Included Tags (text)",
+            "description": "Separated by commas. Put a tag that holds a comma between double quotes: \"a,b\".",
+            "visibilityCondition": "model.included_scope != 'ALL_DATASETS'"
+        },
+        {
             "name": "included_match",
             "type": "SELECT",
             "label": "Included tags match",
@@ -67,6 +74,12 @@
             "label": "Excluded Tags",
             "description": "Datasets with these tags are never cleared. A category tag is written <category>:<value>, such as Stage:Raw.",
             "defaultValue": []
+        },
+        {
+            "name": "excluded_tags_text",
+            "type": "TEXTAREA",
+            "label": "Excluded Tags (text)",
+            "description": "Separated by commas. Put a tag that holds a comma between double quotes: \"a,b\"."
         },
         {
             "name": "excluded_match",

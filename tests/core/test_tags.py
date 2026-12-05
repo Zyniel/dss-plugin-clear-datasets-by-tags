@@ -1,5 +1,6 @@
 """Tests of selecting datasets by tags: "Include", the two lists of the form, any or all."""
 
+import re
 from typing import Any
 
 import pytest
@@ -11,7 +12,6 @@ from core.tags import (
     MATCH_ANY,
     TagRules,
     describe_match,
-    ignored_included_tags,
     matches,
     read_tag_list,
     read_tag_rules,
@@ -75,7 +75,7 @@ def test_include_is_tags_or_all_datasets(value: Any) -> None:
 def test_all_datasets_needs_no_tag() -> None:
     rules = read_tag_rules({"included_scope": INCLUDE_ALL_DATASETS})
 
-    assert rules == TagRules([], MATCH_ANY, [], MATCH_ANY, INCLUDE_ALL_DATASETS)
+    assert rules == TagRules([], MATCH_ANY, [], MATCH_ANY, INCLUDE_ALL_DATASETS, [])
 
 
 def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
@@ -89,13 +89,12 @@ def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
     rules = read_tag_rules(config)
 
     assert (rules.included_tags, rules.excluded_tags) == ([], ["a"])
-    assert ignored_included_tags(config, rules) == ["a", "Stage:Raw"]
+    assert rules.ignored_included_tags == ["a", "Stage:Raw"]
     assert tags_in_both(rules) == []
 
 
 def test_no_included_tag_is_ignored_with_the_included_tags() -> None:
-    config = {"included_tags": ["a"]}
-    assert ignored_included_tags(config, read_tag_rules(config)) == []
+    assert read_tag_rules({"included_tags": ["a"]}).ignored_included_tags == ()
 
 
 def test_a_tag_in_both_lists_does_not_stop_reading_the_form() -> None:
@@ -109,6 +108,128 @@ def test_a_tag_in_both_lists_does_not_stop_reading_the_form() -> None:
 def test_a_match_is_any_or_all(value: Any) -> None:
     with pytest.raises(ValueError, match="included_match must be ANY or ALL"):
         read_tag_rules({"included_tags": ["a"], "included_match": value})
+
+
+# Reading a tag text: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+
+
+def read_excluded_tag_text(text: Any) -> list[str]:
+    """Return the excluded tags that a tag text gives, alone in a form with "All datasets"."""
+    return read_tag_rules({"included_scope": INCLUDE_ALL_DATASETS, "excluded_tags_text": text}).excluded_tags
+
+
+@pytest.mark.parametrize(
+    ("text", "tags"),
+    [
+        pytest.param("a, b ,c", ["a", "b", "c"], id="commas separate and the spaces around a tag are trimmed"),
+        pytest.param("a\nb", ["a", "b"], id="line breaks separate: a pasted column"),
+        pytest.param("a\r\nb\r\n", ["a", "b"], id="line breaks pasted from Windows separate"),
+        pytest.param("a\rb", ["a", "b"], id="a carriage return alone separates"),
+        pytest.param("a,,b,", ["a", "b"], id="empty entries are dropped"),
+        pytest.param('a, "b,c", d', ["a", "b,c", "d"], id="double quotes hold a tag with a comma"),
+        pytest.param('""', [], id="an empty quoted tag is dropped"),
+        pytest.param('"say ""hi"""', ['say "hi"'], id="two double quotes inside quotes are one"),
+        pytest.param('" padded "', [" padded "], id="nothing is trimmed inside quotes"),
+        pytest.param('"a" , b', ["a", "b"], id="spaces after a closing quote are allowed"),
+        pytest.param('ab"c', ['ab"c'], id="a quote inside a tag is text"),
+        pytest.param("a;b", ["a;b"], id="semicolons do not separate"),
+        pytest.param("“a,b”", ["“a", "b”"], id="curly quotes are not quotes"),
+    ],
+)
+def test_a_tag_text_gives_its_tags(text: str, tags: list[str]) -> None:
+    assert read_excluded_tag_text(text) == tags
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        pytest.param(
+            'a, "keep, temp', '"Excluded Tags (text)": the quote of tag 2 is not closed.', id="an unclosed quote"
+        ),
+        pytest.param(
+            '"a"b', '"Excluded Tags (text)": tag 1 has text after its closing quote.', id="text after a closing quote"
+        ),
+        pytest.param(
+            "keep\ttemp", '"Excluded Tags (text)": tag 1 holds a tab (U+0009).', id="a tab: a pasted spreadsheet row"
+        ),
+        pytest.param(
+            'a, "b\nc"', '"Excluded Tags (text)": tag 2 holds a line break (U+000A).', id="a line break inside quotes"
+        ),
+        pytest.param(
+            'a, "b\r\nc"',
+            '"Excluded Tags (text)": tag 2 holds a line break (U+000D).',
+            id="a line break from Windows inside quotes, named by its first character",
+        ),
+        pytest.param(
+            "keep\t, temp", '"Excluded Tags (text)": tag 1 holds a tab (U+0009).', id="a tab at the end of a tag"
+        ),
+        pytest.param(
+            '"keep"\t, temp', '"Excluded Tags (text)": tag 1 holds a tab (U+0009).', id="a tab after a closing quote"
+        ),
+        pytest.param(
+            "a, b\u2028c",
+            '"Excluded Tags (text)": tag 2 holds an invisible character (U+2028).',
+            id="a line separator",
+        ),
+        pytest.param(
+            "a, b\u200bc",
+            '"Excluded Tags (text)": tag 2 holds an invisible character (U+200B).',
+            id="a zero-width space",
+        ),
+    ],
+)
+def test_a_broken_tag_text_is_refused_with_the_field_and_the_place_of_the_tag(text: str, message: str) -> None:
+    # A broken quote would give one form tag on no dataset, so nothing would be excluded.
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        read_excluded_tag_text(text)
+
+
+def test_a_list_and_its_tag_text_make_one_list_without_duplicates() -> None:
+    config = {
+        "included_tags": ["a", "Stage:Raw"],
+        "included_tags_text": "Stage:Raw, b",
+        "excluded_tags": ["k"],
+        "excluded_tags_text": "k\nStage:Gold, k",
+    }
+
+    rules = read_tag_rules(config)
+
+    assert (rules.included_tags, rules.excluded_tags) == (["a", "Stage:Raw", "b"], ["k", "Stage:Gold"])
+
+
+def test_a_tag_text_alone_gives_the_included_tags() -> None:
+    assert read_tag_rules({"included_tags_text": "tmp"}).included_tags == ["tmp"]
+
+
+def test_all_datasets_ignores_the_included_tag_text_and_names_its_tags() -> None:
+    config = {"included_scope": INCLUDE_ALL_DATASETS, "included_tags": ["a"], "included_tags_text": "a, Stage:Raw"}
+
+    rules = read_tag_rules(config)
+
+    assert rules.included_tags == []
+    assert rules.ignored_included_tags == ["a", "Stage:Raw"]
+
+
+def test_a_broken_included_tag_text_is_refused_even_when_all_datasets_hides_it() -> None:
+    config = {"included_scope": INCLUDE_ALL_DATASETS, "included_tags_text": '"keep'}
+
+    with pytest.raises(ValueError, match=r'^"Included Tags \(text\)": the quote of tag 1 is not closed\.$'):
+        read_tag_rules(config)
+
+
+@pytest.mark.parametrize("key", ["included_tags_text", "excluded_tags_text"])
+@pytest.mark.parametrize("value", [["a", "b"], 1, True, {"a": "b"}])
+def test_a_tag_text_that_is_not_a_text_is_refused(key: str, value: Any) -> None:
+    # An API call may send a list, as for the lists of tags.
+    config = {"included_scope": INCLUDE_ALL_DATASETS, key: value}
+
+    with pytest.raises(ValueError, match=f"^{re.escape(f'{key} must be a text, not {value!r}.')}$"):
+        read_tag_rules(config)
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_an_empty_tag_text_gives_no_tag(value: Any) -> None:
+    assert read_excluded_tag_text(value) == []
 
 
 # Matching

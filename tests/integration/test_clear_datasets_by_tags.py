@@ -122,3 +122,43 @@ def test_a_cat_tags_parameter_with_a_tag_is_refused(scratch_project: Any, connec
         run_macro(scratch_project, CLEAR, config)
 
     assert count_rows(scratch_project, "gold") == ROW_COUNT
+
+
+def test_tag_texts_select_and_exclude_datasets(scratch_project: Any, connection: str) -> None:
+    add_built_dataset(scratch_project, "raw", ["Stage:Raw"], connection)
+    add_built_dataset(scratch_project, "old", ["tmp, old"], connection)  # A tag that holds a comma.
+    add_built_dataset(scratch_project, "kept", ["Stage:Raw", "keep"], connection)
+    add_built_dataset(scratch_project, "other", ["other"], connection)
+
+    config = {
+        "included_tags": ["Stage:Raw"],
+        "included_tags_text": 'Stage:Raw\n"tmp, old"',
+        "excluded_tags_text": "keep",
+        "simulate": False,
+    }
+    recap = run_macro(scratch_project, CLEAR, config)
+
+    assert recap["outcome"] == "SUCCESS"
+    assert (recap["included_tags"], recap["excluded_tags"]) == (["Stage:Raw", "tmp, old"], ["keep"])
+    assert {row["name"]: row["status"] for row in recap["datasets"]} == {
+        "raw": "CLEARED",
+        "old": "CLEARED",
+        "kept": "EXCLUDED",
+    }
+    assert [count_rows(scratch_project, name) for name in ["raw", "old", "kept", "other"]] == [
+        0,
+        0,
+        ROW_COUNT,
+        ROW_COUNT,
+    ]
+
+
+def test_a_broken_tag_text_is_refused(scratch_project: Any, connection: str) -> None:
+    add_built_dataset(scratch_project, "gold", ["Stage:Gold"], connection)
+
+    config = {"included_scope": "ALL_DATASETS", "excluded_tags_text": '"Stage:Gold', "simulate": False}
+    message = '"Excluded Tags (text)": the quote of tag 1 is not closed.'
+    with pytest.raises(dss_error(), match=re.escape(message)):
+        run_macro(scratch_project, CLEAR, config)
+
+    assert count_rows(scratch_project, "gold") == ROW_COUNT

@@ -5,9 +5,11 @@ The tag rules of a macro form start with "Include", the parameter included_scope
 - TAGS: the datasets with the included tags. At least one included tag is needed;
 - ALL_DATASETS: every dataset of the project. The included tags are ignored.
 
-Then come two lists, included and excluded, of two fields each:
+Then come two lists, included and excluded, of three fields each:
 
 - included_tags, excluded_tags: the form tags. A category tag is typed as DSS writes it, "<category>:<value>";
+- included_tags_text, excluded_tags_text: the tag texts, more form tags in one text, separated by commas. Each
+  list merges them with the form tags of its first field;
 - included_match, excluded_match: ANY or ALL.
 
 Among the selected datasets, the ones matching the excluded tags are excluded. Without excluded tags,
@@ -17,6 +19,8 @@ The parameter included_scope, and the field of the JSON recap, keep the word sco
 calls use them. Everywhere else, it is Include.
 """
 
+import unicodedata
+from collections.abc import Sequence
 from typing import Any, NamedTuple
 
 # How a list of tags matches a dataset: when it carries any of them, or all of them. The choices of
@@ -34,6 +38,28 @@ INCLUDE_CHOICES = {INCLUDE_TAGS: "Datasets with the included tags", INCLUDE_ALL_
 # The labels of the lists of form tags, as in the form. A test checks the form.
 INCLUDED_TAGS_LABEL = "Included Tags"
 EXCLUDED_TAGS_LABEL = "Excluded Tags"
+
+# The Unicode categories of the characters that a recap cannot show, refused in a tag text: a tag that looks right
+# would match no dataset. Control characters, such as a tab or a line break, format characters, such as a zero-width
+# space, and the line and paragraph separators.
+INVISIBLE_CATEGORIES = ("Cc", "Cf", "Zl", "Zp")
+# The invisible characters that a paste brings most, by name, for the refusal of a tag text that holds one.
+INVISIBLE_CHARACTER_NAMES = {"\t": "a tab", "\n": "a line break", "\r": "a line break"}
+
+
+class TagText(NamedTuple):
+    """The tag text of a list of form tags: its parameter and its label in the form."""
+
+    name: str
+    label: str
+
+
+# The tag text of each list of form tags, by the parameter of the list. A test checks the form. The parameter names
+# stay for good: scenarios and API calls use them.
+TAG_TEXTS = {
+    "included_tags": TagText("included_tags_text", f"{INCLUDED_TAGS_LABEL} (text)"),
+    "excluded_tags": TagText("excluded_tags_text", f"{EXCLUDED_TAGS_LABEL} (text)"),
+}
 
 
 class GoneTagList(NamedTuple):
@@ -59,6 +85,9 @@ class TagRules(NamedTuple):
     excluded_tags: list[str]
     excluded_match: str
     include: str = INCLUDE_TAGS
+    # The included tags of the form that "All datasets" ignores. The form hides them, but keeps their values: the
+    # macro tells the user. A list, or the empty default: a list default would be shared by every TagRules.
+    ignored_included_tags: Sequence[str] = ()
 
 
 class TaggedDataset(NamedTuple):
@@ -84,6 +113,83 @@ def read_tag_list(config: dict[str, Any], key: str) -> list[str]:
         if tag and tag not in tags:
             tags.append(tag)
     return tags
+
+
+def split_tag_text(text: str, label: str) -> list[str]:
+    """Return the entries of a tag text, in order, empty ones included.
+
+    Commas and line breaks separate the entries. A double quote at the start of an entry opens a quoted entry,
+    where a comma is text and "" is one quote. Outside quotes, the spaces around an entry are trimmed. Inside
+    quotes, nothing is. An invisible character is refused wherever it is, before any trimming.
+
+    :param label: the label of the field, for the message of a refusal
+    :raises ValueError: if a quote is not closed, if text other than spaces follows a closing quote, or if a tag
+        holds an invisible character, with the place of the tag
+    """
+    entries: list[str] = []
+    entry = ""
+    in_quotes = False
+    quoted = False  # The entry was between quotes, now closed: its text is kept as it is.
+
+    def tag_number() -> int:
+        # The place of the tag being read, as the user counts the tags: empty entries do not count.
+        return len([previous for previous in entries if previous]) + 1
+
+    position = 0
+    while position < len(text):
+        char = text[position]
+        if in_quotes and char == '"':
+            if text[position + 1 : position + 2] == '"':
+                entry += '"'
+                position += 1
+            else:
+                in_quotes = False
+        elif not in_quotes and char in ",\r\n":
+            entries.append(entry if quoted else entry.strip())
+            entry, quoted = "", False
+            if text[position : position + 2] == "\r\n":
+                position += 1
+        elif unicodedata.category(char) in INVISIBLE_CATEGORIES:
+            name = INVISIBLE_CHARACTER_NAMES.get(char, "an invisible character")
+            raise ValueError(f'"{label}": tag {tag_number()} holds {name} (U+{ord(char):04X}).')
+        elif in_quotes:
+            entry += char
+        elif quoted:
+            if not char.isspace():
+                raise ValueError(f'"{label}": tag {tag_number()} has text after its closing quote.')
+        elif char == '"' and not entry.strip():
+            entry, in_quotes, quoted = "", True, True
+        else:
+            entry += char
+        position += 1
+    if in_quotes:
+        raise ValueError(f'"{label}": the quote of tag {tag_number()} is not closed.')
+    entries.append(entry if quoted else entry.strip())
+    return entries
+
+
+def read_tag_text(config: dict[str, Any], tag_text: TagText) -> list[str]:
+    """Return the tags of a tag text of the form, the text field where tags are separated by commas.
+
+    See docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+
+    :raises ValueError: if the value is not a text, such as a list sent by an API call, or if the tag text is broken,
+        or if a tag holds an invisible character, with its label and the place of the tag
+    """
+    text = config.get(tag_text.name)
+    if text is None:
+        text = ""
+    if not isinstance(text, str):
+        raise ValueError(f"{tag_text.name} must be a text, not {text!r}.")
+    return [tag for tag in split_tag_text(text, tag_text.label) if tag]
+
+
+def read_form_tags(config: dict[str, Any], key: str) -> list[str]:
+    """Return the form tags of a list: the tags of its first field and of its tag text, merged without duplicates.
+
+    :raises ValueError: if the tag text is not a text, or is broken: see read_tag_text()
+    """
+    return list(dict.fromkeys(read_tag_list(config, key) + read_tag_text(config, TAG_TEXTS[key])))
 
 
 def refuse_category_tag_lists(config: dict[str, Any]) -> None:
@@ -127,37 +233,31 @@ def read_include(config: dict[str, Any]) -> str:
 def read_tag_rules(config: dict[str, Any]) -> TagRules:
     """Return the tag rules: which datasets "Include" selects, the included and excluded tags, and how each matches.
 
-    With "All datasets", the included tags are ignored: see ignored_included_tags(). A tag in both
+    With "All datasets", the included tags are ignored, and kept in ignored_included_tags. A tag in both
     lists does not stop the run: the excluded tags still apply, which is the safe side. See tags_in_both().
 
-    :raises ValueError: if a "Cat. Tags" list holds a tag, if "Include" or a match is not one of its choices, or if
-        "Include" asks for the included tags and there is none
+    :raises ValueError: if a "Cat. Tags" list holds a tag, if "Include" or a match is not one of its choices, if
+        "Include" asks for the included tags and there is none, or if a tag text is not a text or is broken, even a
+        hidden one
     """
     refuse_category_tag_lists(config)
     include = read_include(config)
-    included_tags: list[str] = []
-    if include == INCLUDE_TAGS:
-        included_tags = read_tag_list(config, "included_tags")
-    if include == INCLUDE_TAGS and not included_tags:
+    # Read even when "All datasets" ignores them, so that a broken tag text is refused, hidden or not.
+    included_tags = read_form_tags(config, "included_tags")
+    ignored_included_tags: Sequence[str] = ()
+    if include == INCLUDE_ALL_DATASETS:
+        included_tags, ignored_included_tags = [], included_tags
+    elif not included_tags:
         all_datasets = INCLUDE_CHOICES[INCLUDE_ALL_DATASETS]
         raise ValueError(f'Give at least one included tag, or choose "{all_datasets}" in "{INCLUDE_LABEL}".')
     return TagRules(
         included_tags,
         read_match(config, "included_match"),
-        read_tag_list(config, "excluded_tags"),
+        read_form_tags(config, "excluded_tags"),
         read_match(config, "excluded_match"),
         include,
+        ignored_included_tags,
     )
-
-
-def ignored_included_tags(config: dict[str, Any], rules: TagRules) -> list[str]:
-    """Return the included tags of the form that "All datasets" ignores.
-
-    The form hides the included tags with "All datasets", but keeps their values: the macro tells the user.
-    """
-    if rules.include != INCLUDE_ALL_DATASETS:
-        return []
-    return read_tag_list(config, "included_tags")
 
 
 def matches(dataset_tags: list[str], tags: list[str], match: str) -> bool:
