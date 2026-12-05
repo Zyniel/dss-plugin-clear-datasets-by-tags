@@ -26,14 +26,9 @@ from support.fakes import PROJECT_KEY, FakeProject, make_dataset
 # Reading the form
 
 
-def test_manual_tags_and_category_tags_are_merged() -> None:
-    config = {"included_tags": ["temporary"], "included_category_tags": ["Department:Marketing"]}
-    assert read_tag_list(config, "included_tags", "included_category_tags") == ["temporary", "Department:Marketing"]
-
-
 def test_tags_are_trimmed_and_deduplicated() -> None:
-    config = {"included_tags": [" a ", "a", "b:c", ""], "included_category_tags": ["b:c", None]}
-    assert read_tag_list(config, "included_tags", "included_category_tags") == ["a", "b:c"]
+    config = {"included_tags": [" a ", "a", "Stage:Raw", "", "Stage:Raw ", None]}
+    assert read_tag_list(config, "included_tags") == ["a", "Stage:Raw"]
 
 
 def test_a_single_text_is_one_tag_and_not_its_letters() -> None:
@@ -42,11 +37,9 @@ def test_a_single_text_is_one_tag_and_not_its_letters() -> None:
 
 def test_both_lists_are_read_with_how_they_match() -> None:
     config = {
-        "included_tags": ["a"],
-        "included_category_tags": ["Stage:Raw"],
+        "included_tags": ["a", "Stage:Raw"],
         "included_match": "ALL",
-        "excluded_tags": ["k"],
-        "excluded_category_tags": ["Stage:Gold"],
+        "excluded_tags": ["k", "Stage:Gold"],
     }
 
     assert read_tag_rules(config) == TagRules(["a", "Stage:Raw"], MATCH_ALL, ["k", "Stage:Gold"], MATCH_ANY)
@@ -60,8 +53,8 @@ def test_an_empty_excluded_list_excludes_nothing() -> None:
     "config",
     [
         {},
-        {"included_tags": ["", " "], "excluded_category_tags": []},
-        {"excluded_category_tags": ["Stage:Gold"]},  # Excluded tags alone never select every other dataset.
+        {"included_tags": ["", " "]},
+        {"excluded_tags": ["Stage:Gold"]},  # Excluded tags alone never select every other dataset.
         {"included_scope": INCLUDE_TAGS, "excluded_tags": ["k"]},
     ],
 )
@@ -91,8 +84,7 @@ def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
     # The form hides the included tags with "All datasets", but still sends their values.
     config = {
         "included_scope": INCLUDE_ALL_DATASETS,
-        "included_tags": ["a"],
-        "included_category_tags": ["Stage:Raw"],
+        "included_tags": ["a", "Stage:Raw"],
         "excluded_tags": ["a"],
     }
 
@@ -109,7 +101,7 @@ def test_no_included_tag_is_ignored_with_the_included_tags() -> None:
 
 
 def test_a_tag_in_both_lists_does_not_stop_reading_the_form() -> None:
-    rules = read_tag_rules({"included_category_tags": ["Stage:Raw"], "excluded_category_tags": ["Stage:Raw"]})
+    rules = read_tag_rules({"included_tags": ["Stage:Raw"], "excluded_tags": ["Stage:Raw"]})
 
     assert rules.included_tags == rules.excluded_tags == ["Stage:Raw"]
     assert tags_in_both(rules) == ["Stage:Raw"]

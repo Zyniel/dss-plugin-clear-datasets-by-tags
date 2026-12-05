@@ -5,10 +5,9 @@ The tag rules of a macro form start with "Include", the parameter included_scope
 - TAGS: the datasets with the included tags. At least one included tag is needed;
 - ALL_DATASETS: every dataset of the project. The included tags are ignored.
 
-Then come two lists, included and excluded, of three fields each:
+Then come two lists, included and excluded, of two fields each:
 
-- included_tags, excluded_tags: tags typed by hand;
-- included_category_tags, excluded_category_tags: category tags picked from a list (see resource/tag_choices.py);
+- included_tags, excluded_tags: the form tags. A category tag is typed as DSS writes it, "<category>:<value>";
 - included_match, excluded_match: ANY or ALL.
 
 Among the selected datasets, the ones matching the excluded tags are excluded. Without excluded tags,
@@ -34,9 +33,21 @@ INCLUDE_ALL_DATASETS = "ALL_DATASETS"
 INCLUDE_LABEL = "Include"
 INCLUDE_CHOICES = {INCLUDE_TAGS: "Datasets with the included tags", INCLUDE_ALL_DATASETS: "All datasets"}
 
+# The labels of the lists of form tags, as in the form. A test checks the form.
+INCLUDED_TAGS_LABEL = "Included Tags"
+EXCLUDED_TAGS_LABEL = "Excluded Tags"
+
+# The "Cat. Tags" lists, gone in 2.0.0: each parameter, with its label in the forms of 1.0.3 and the label of the list
+# that takes its tags. A call that still sends a tag in one is refused: see
+# docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+GONE_CATEGORY_TAG_LISTS = {
+    "included_category_tags": ("Included Cat. Tags", INCLUDED_TAGS_LABEL),
+    "excluded_category_tags": ("Excluded Cat. Tags", EXCLUDED_TAGS_LABEL),
+}
+
 
 class TagRules(NamedTuple):
-    """The tag rules of the form: "Include", then the included and excluded tags, each merged from its two fields."""
+    """The tag rules of the form: "Include", then the included and excluded tags, and how each matches."""
 
     included_tags: list[str]  # Empty with INCLUDE_ALL_DATASETS.
     included_match: str
@@ -54,22 +65,34 @@ class TaggedDataset(NamedTuple):
     is_excluded: bool
 
 
-def read_tag_list(config: dict[str, Any], *keys: str) -> list[str]:
-    """Return the tags of one list of the form, merged from its fields, as DSS stores them on a dataset.
+def read_tag_list(config: dict[str, Any], key: str) -> list[str]:
+    """Return the tags of one list of the form, trimmed, without empty tags or duplicates.
 
-    The manual field holds free text. The category field holds tags picked from the list, which DSS
-    stores as "category:value". Matching is exact and case-sensitive.
+    They are compared with the tags of the datasets as DSS stores them: exact and case-sensitive.
     """
+    values = config.get(key) or []
+    if isinstance(values, str):
+        values = [values]  # Without this, the loop below would go through its letters.
     tags: list[str] = []
-    for key in keys:
-        values = config.get(key) or []
-        if isinstance(values, str):
-            values = [values]  # Without this, the loop below would go through its letters.
-        for value in values:
-            tag = str(value or "").strip()
-            if tag and tag not in tags:
-                tags.append(tag)
+    for value in values:
+        tag = str(value or "").strip()
+        if tag and tag not in tags:
+            tags.append(tag)
     return tags
+
+
+def refuse_category_tag_lists(config: dict[str, Any]) -> None:
+    """Refuse a tag in a "Cat. Tags" list, which the form no longer has.
+
+    Ignoring it would clear the datasets that its excluded tags protected. An empty list, which the forms of 1.0.3
+    saved, passes.
+
+    :raises ValueError: if a "Cat. Tags" list holds a tag, with the list that takes its tags
+    """
+    for name, (gone_label, label) in GONE_CATEGORY_TAG_LISTS.items():
+        tags = read_tag_list(config, name)
+        if tags:
+            raise ValueError(f'{name} ("{gone_label}") is gone. Move its tags into "{label}": {", ".join(tags)}.')
 
 
 def read_match(config: dict[str, Any], key: str) -> str:
@@ -100,20 +123,21 @@ def read_tag_rules(config: dict[str, Any]) -> TagRules:
     With "All datasets", the included tags are ignored: see ignored_included_tags(). A tag in both
     lists does not stop the run: the excluded tags still apply, which is the safe side. See tags_in_both().
 
-    :raises ValueError: if "Include" or a match is not one of its choices, or if "Include" asks for the
-        included tags and there is none
+    :raises ValueError: if a "Cat. Tags" list holds a tag, if "Include" or a match is not one of its choices, or if
+        "Include" asks for the included tags and there is none
     """
+    refuse_category_tag_lists(config)
     include = read_include(config)
     included_tags: list[str] = []
     if include == INCLUDE_TAGS:
-        included_tags = read_tag_list(config, "included_tags", "included_category_tags")
+        included_tags = read_tag_list(config, "included_tags")
     if include == INCLUDE_TAGS and not included_tags:
         all_datasets = INCLUDE_CHOICES[INCLUDE_ALL_DATASETS]
         raise ValueError(f'Give at least one included tag, or choose "{all_datasets}" in "{INCLUDE_LABEL}".')
     return TagRules(
         included_tags,
         read_match(config, "included_match"),
-        read_tag_list(config, "excluded_tags", "excluded_category_tags"),
+        read_tag_list(config, "excluded_tags"),
         read_match(config, "excluded_match"),
         include,
     )
@@ -126,7 +150,7 @@ def ignored_included_tags(config: dict[str, Any], rules: TagRules) -> list[str]:
     """
     if rules.include != INCLUDE_ALL_DATASETS:
         return []
-    return read_tag_list(config, "included_tags", "included_category_tags")
+    return read_tag_list(config, "included_tags")
 
 
 def matches(dataset_tags: list[str], tags: list[str], match: str) -> bool:
