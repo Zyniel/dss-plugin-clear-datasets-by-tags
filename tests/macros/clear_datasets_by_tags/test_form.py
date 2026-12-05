@@ -9,7 +9,7 @@ from core.tags import (
     INCLUDED_TAGS_LABEL,
     MATCH_ANY,
     MATCH_CHOICES,
-    TAG_TEXT_LABELS,
+    TAG_TEXTS,
 )
 from macros.clear_datasets_by_tags import MACRO
 from macros.clear_datasets_by_tags.clearing import OPTION_DEFAULTS, OPTION_LABELS
@@ -59,14 +59,10 @@ def test_each_tag_text_is_a_text_area_with_the_label_of_the_code_and_the_visibil
     params = named_params(read_form(MACRO.id))
     description = 'Separated by commas. Put a tag that holds a comma between double quotes: "a,b".'
 
-    for name, label in TAG_TEXT_LABELS.items():
-        tag_list = params[name.removesuffix("_text")]
-        assert (params[name]["type"], params[name]["label"], params[name]["description"]) == (
-            "TEXTAREA",
-            label,
-            description,
-        ), name
-        assert params[name].get("visibilityCondition") == tag_list.get("visibilityCondition"), name
+    for list_name, tag_text in TAG_TEXTS.items():
+        param = params[tag_text.name]
+        assert (param["type"], param["label"], param["description"]) == ("TEXTAREA", tag_text.label, description)
+        assert param.get("visibilityCondition") == params[list_name].get("visibilityCondition"), list_name
 
 
 def test_each_match_list_has_the_choices_of_the_code() -> None:

@@ -12,7 +12,6 @@ from core.tags import (
     MATCH_ANY,
     TagRules,
     describe_match,
-    ignored_included_tags,
     matches,
     read_tag_list,
     read_tag_rules,
@@ -90,13 +89,12 @@ def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
     rules = read_tag_rules(config)
 
     assert (rules.included_tags, rules.excluded_tags) == ([], ["a"])
-    assert ignored_included_tags(config, rules) == ["a", "Stage:Raw"]
+    assert rules.ignored_included_tags == ("a", "Stage:Raw")
     assert tags_in_both(rules) == []
 
 
 def test_no_included_tag_is_ignored_with_the_included_tags() -> None:
-    config = {"included_tags": ["a"]}
-    assert ignored_included_tags(config, read_tag_rules(config)) == []
+    assert read_tag_rules({"included_tags": ["a"]}).ignored_included_tags == ()
 
 
 def test_a_tag_in_both_lists_does_not_stop_reading_the_form() -> None:
@@ -164,7 +162,7 @@ def test_a_tag_text_gives_its_tags(text: str, tags: list[str]) -> None:
     ],
 )
 def test_a_broken_tag_text_is_refused_with_the_field_and_the_place_of_the_tag(text: str, message: str) -> None:
-    # A broken quote would give one tag on no dataset, so nothing would be excluded.
+    # A broken quote would give one form tag on no dataset, so nothing would be excluded.
     with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
         read_excluded_tag_text(text)
 
@@ -192,7 +190,7 @@ def test_all_datasets_ignores_the_included_tag_text_and_names_its_tags() -> None
     rules = read_tag_rules(config)
 
     assert rules.included_tags == []
-    assert ignored_included_tags(config, rules) == ["a", "Stage:Raw"]
+    assert rules.ignored_included_tags == ("a", "Stage:Raw")
 
 
 def test_a_broken_included_tag_text_is_refused_even_when_all_datasets_hides_it() -> None:
