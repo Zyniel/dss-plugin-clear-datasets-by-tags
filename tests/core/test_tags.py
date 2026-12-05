@@ -1,4 +1,4 @@
-"""Tests of selecting datasets by tags: "Include", the two lists of the form, any or all, the category tag choices."""
+"""Tests of selecting datasets by tags: "Include", the two lists of the form, any or all."""
 
 from typing import Any
 
@@ -12,16 +12,14 @@ from core.tags import (
     TagRules,
     describe_match,
     ignored_included_tags,
-    list_category_tag_choices,
     matches,
-    read_listed_tag_categories,
     read_tag_list,
     read_tag_rules,
     select_datasets,
     split_category_tag,
     tags_in_both,
 )
-from support.fakes import PROJECT_KEY, FakeProject, make_dataset
+from support.fakes import make_dataset
 
 # Reading the form
 
@@ -193,60 +191,3 @@ def test_all_excluded_tags_exclude_only_the_datasets_carrying_every_one() -> Non
     selected = select_datasets(datasets, TagRules([], MATCH_ANY, ["k1", "k2"], MATCH_ALL, INCLUDE_ALL_DATASETS))
 
     assert [tagged.is_excluded for tagged in selected] == [True, False]
-
-
-# Choices of the category tag lists
-
-
-def test_category_tag_choices_are_the_category_tags_of_the_project_grouped_by_category() -> None:
-    project = FakeProject(
-        [
-            make_dataset("a", ["tmp", "Stage:Raw", "archive"]),
-            make_dataset("b", ["Stage:Clean", "tmp", "owner:ops"]),
-            make_dataset("c", []),
-            make_dataset("shared_in", ["Stage:Foreign"], project_key="OTHER"),
-        ]
-    )
-
-    choices = list_category_tag_choices(project, PROJECT_KEY)
-
-    assert [(choice["group"], choice["value"]) for choice in choices] == [
-        ("owner", "owner:ops"),
-        ("Stage", "Stage:Clean"),
-        ("Stage", "Stage:Raw"),
-    ]
-    assert all(choice["label"] == choice["value"] for choice in choices)
-
-
-def test_a_project_without_category_tags_offers_no_choice() -> None:
-    assert list_category_tag_choices(FakeProject([make_dataset("a", ["tmp"])]), PROJECT_KEY) == []
-
-
-def test_the_category_tag_lists_can_be_limited_to_some_categories() -> None:
-    project = FakeProject(
-        [
-            make_dataset("a", ["tmp", "Stage:Raw", "Owner:ops"]),
-            make_dataset("b", ["Stage:Clean", "stage:lower", "Other:x"]),
-        ]
-    )
-
-    choices = list_category_tag_choices(project, PROJECT_KEY, {"Stage", "Owner"})
-
-    assert [choice["value"] for choice in choices] == ["Owner:ops", "Stage:Clean", "Stage:Raw"]
-
-
-@pytest.mark.parametrize(
-    ("plugin_config", "expected"),
-    [
-        (None, None),
-        ({}, None),
-        ({"listed_tag_categories": []}, None),
-        ({"listed_tag_categories": ["", " "]}, None),
-        ({"listed_tag_categories": [" Stage ", "Owner", "Stage"]}, {"Stage", "Owner"}),
-        ({"listed_tag_categories": "Stage"}, {"Stage"}),
-        # An entry typed like a tag means its category.
-        ({"listed_tag_categories": ["Stage:", "Owner:ops", "Other"]}, {"Stage", "Owner", "Other"}),
-    ],
-)
-def test_read_listed_tag_categories(plugin_config: Any, expected: Any) -> None:
-    assert read_listed_tag_categories(plugin_config) == expected

@@ -1,4 +1,4 @@
-"""A fake dataiku package, to run the files DSS runs (runnable.py, resource files) without DSS."""
+"""A fake dataiku package, to run the files DSS runs, the runnable.py of each macro, without DSS."""
 
 import importlib.util
 import sys
@@ -12,7 +12,6 @@ from support.fakes import PROJECT_KEY, FakeClient, FakeRecapDataset
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNABLES = ROOT / "python-runnables"
-RESOURCES = ROOT / "resource"
 
 
 class Runnable:

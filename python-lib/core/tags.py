@@ -17,9 +17,7 @@ The parameter included_scope, and the field of the JSON recap, keep the word sco
 calls use them. Everywhere else, it is Include.
 """
 
-from typing import Any, NamedTuple, Optional
-
-from core.project import list_project_datasets
+from typing import Any, NamedTuple
 
 # How a list of tags matches a dataset: when it carries any of them, or all of them. The choices of
 # "Included tags match" and "Excluded tags match" in the form. A test checks the form.
@@ -209,37 +207,3 @@ def split_category_tag(tag: str) -> tuple[str, str]:
     """Return the category and the value of a tag: "Stage:Raw" gives ("Stage", "Raw"), "tmp" gives ("", "tmp")."""
     category, colon, value = tag.partition(":")
     return (category, value) if colon else ("", tag)
-
-
-def read_listed_tag_categories(plugin_config: Optional[dict[str, Any]]) -> Optional[set[str]]:
-    """Return the tag categories the category tag lists offer, from the plugin settings, or None for all.
-
-    The setting "Tag categories" holds category names, such as Stage. An entry typed like a tag,
-    such as "Stage:" or "Stage:Raw", means its category. Matching is exact and case-sensitive, like
-    the tags. Empty, every category is offered.
-    """
-    entries = read_tag_list(plugin_config or {}, "listed_tag_categories")
-    return {split_category_tag(entry)[0] or entry for entry in entries} or None
-
-
-def list_category_tag_choices(
-    project: Any, project_key: str, categories: Optional[set[str]] = None
-) -> list[dict[str, str]]:
-    """Return the choices of the category tag lists of the form: the category tags on this project's datasets.
-
-    DSS stores a category tag as "category:value". Each goes in the group of its category. A tag on
-    no dataset would select nothing, so it is not offered.
-
-    :param categories: only the tags of these categories, from read_listed_tag_categories(); all if None
-    """
-    tags = {
-        str(tag)
-        for dataset in list_project_datasets(project, project_key)
-        for tag in dataset.get("tags") or []
-        if ":" in str(tag) and (categories is None or split_category_tag(str(tag))[0] in categories)
-    }
-
-    def sort_key(tag: str) -> tuple[str, str]:
-        return (split_category_tag(tag)[0].lower(), tag.lower())
-
-    return [{"value": tag, "label": tag, "group": split_category_tag(tag)[0]} for tag in sorted(tags, key=sort_key)]
