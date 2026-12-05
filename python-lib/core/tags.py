@@ -38,8 +38,12 @@ INCLUDE_CHOICES = {INCLUDE_TAGS: "Datasets with the included tags", INCLUDE_ALL_
 INCLUDED_TAGS_LABEL = "Included Tags"
 EXCLUDED_TAGS_LABEL = "Excluded Tags"
 
+# The Unicode categories of the characters that a recap cannot show, refused in a tag text: a tag that looks right
+# would match no dataset. Control characters, such as a tab or a line break, format characters, such as a zero-width
+# space, and the line and paragraph separators.
+INVISIBLE_CATEGORIES = ("Cc", "Cf", "Zl", "Zp")
 # The invisible characters that a paste brings most, by name, for the refusal of a tag text that holds one.
-INVISIBLE_CHARACTER_NAMES = {"\t": "a tab", "\n": "a line break"}
+INVISIBLE_CHARACTER_NAMES = {"\t": "a tab", "\n": "a line break", "\r": "a line break"}
 
 
 class TagText(NamedTuple):
@@ -115,13 +119,12 @@ def split_tag_text(text: str, label: str) -> list[str]:
 
     Commas and line breaks separate the entries. A double quote at the start of an entry opens a quoted entry,
     where a comma is text and "" is one quote. Outside quotes, the spaces around an entry are trimmed. Inside
-    quotes, nothing is.
+    quotes, nothing is. An invisible character is refused wherever it is, before any trimming.
 
     :param label: the label of the field, for the message of a refusal
-    :raises ValueError: if a quote is not closed, or if text other than spaces follows a closing quote, with the
-        place of the tag
+    :raises ValueError: if a quote is not closed, if text other than spaces follows a closing quote, or if a tag
+        holds an invisible character, with the place of the tag
     """
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
     entries: list[str] = []
     entry = ""
     in_quotes = False
@@ -134,17 +137,22 @@ def split_tag_text(text: str, label: str) -> list[str]:
     position = 0
     while position < len(text):
         char = text[position]
-        if in_quotes:
-            if char == '"' and text[position + 1 : position + 2] == '"':
+        if in_quotes and char == '"':
+            if text[position + 1 : position + 2] == '"':
                 entry += '"'
                 position += 1
-            elif char == '"':
-                in_quotes = False
             else:
-                entry += char
-        elif char in ",\n":
+                in_quotes = False
+        elif not in_quotes and char in ",\r\n":
             entries.append(entry if quoted else entry.strip())
             entry, quoted = "", False
+            if text[position : position + 2] == "\r\n":
+                position += 1
+        elif unicodedata.category(char) in INVISIBLE_CATEGORIES:
+            name = INVISIBLE_CHARACTER_NAMES.get(char, "an invisible character")
+            raise ValueError(f'"{label}": tag {tag_number()} holds {name} (U+{ord(char):04X}).')
+        elif in_quotes:
+            entry += char
         elif quoted:
             if not char.isspace():
                 raise ValueError(f'"{label}": tag {tag_number()} has text after its closing quote.')
@@ -172,15 +180,7 @@ def read_tag_text(config: dict[str, Any], tag_text: TagText) -> list[str]:
         text = ""
     if not isinstance(text, str):
         raise ValueError(f"{tag_text.name} must be a text, not {text!r}.")
-    tags = [tag for tag in split_tag_text(text, tag_text.label) if tag]
-    for number, tag in enumerate(tags, start=1):
-        for char in tag:
-            # A control character, such as a tab or a line break, or a format character, such as a zero-width space:
-            # a recap cannot show it, so a tag that looks right would match no dataset.
-            if unicodedata.category(char) in ("Cc", "Cf"):
-                name = INVISIBLE_CHARACTER_NAMES.get(char, "an invisible character")
-                raise ValueError(f'"{tag_text.label}": tag {number} holds {name} (U+{ord(char):04X}).')
-    return tags
+    return [tag for tag in split_tag_text(text, tag_text.label) if tag]
 
 
 def read_form_tags(config: dict[str, Any], key: str) -> list[str]:

@@ -124,6 +124,7 @@ def read_excluded_tag_text(text: Any) -> list[str]:
         pytest.param("a, b ,c", ["a", "b", "c"], id="commas separate and the spaces around a tag are trimmed"),
         pytest.param("a\nb", ["a", "b"], id="line breaks separate: a pasted column"),
         pytest.param("a\r\nb\r\n", ["a", "b"], id="line breaks pasted from Windows separate"),
+        pytest.param("a\rb", ["a", "b"], id="a carriage return alone separates"),
         pytest.param("a,,b,", ["a", "b"], id="empty entries are dropped"),
         pytest.param('a, "b,c", d', ["a", "b,c", "d"], id="double quotes hold a tag with a comma"),
         pytest.param('""', [], id="an empty quoted tag is dropped"),
@@ -153,6 +154,22 @@ def test_a_tag_text_gives_its_tags(text: str, tags: list[str]) -> None:
         ),
         pytest.param(
             'a, "b\nc"', '"Excluded Tags (text)": tag 2 holds a line break (U+000A).', id="a line break inside quotes"
+        ),
+        pytest.param(
+            'a, "b\r\nc"',
+            '"Excluded Tags (text)": tag 2 holds a line break (U+000D).',
+            id="a line break from Windows inside quotes, named by its first character",
+        ),
+        pytest.param(
+            "keep\t, temp", '"Excluded Tags (text)": tag 1 holds a tab (U+0009).', id="a tab at the end of a tag"
+        ),
+        pytest.param(
+            '"keep"\t, temp', '"Excluded Tags (text)": tag 1 holds a tab (U+0009).', id="a tab after a closing quote"
+        ),
+        pytest.param(
+            "a, b\u2028c",
+            '"Excluded Tags (text)": tag 2 holds an invisible character (U+2028).',
+            id="a line separator",
         ),
         pytest.param(
             "a, b\u200bc",

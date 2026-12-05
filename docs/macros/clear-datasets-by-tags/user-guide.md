@@ -71,7 +71,7 @@ A tag text is refused, like a form that is not valid, and nothing changes, in a 
 |---|---|---|
 | A quote is not closed. | `a, "keep, temp` | `"Excluded Tags (text)": the quote of tag 2 is not closed.` |
 | Text follows a closing quote. | `"a"b` | `"Excluded Tags (text)": tag 1 has text after its closing quote.` |
-| A tag holds an invisible character: a tab, a line break inside quotes, or another one, such as a zero-width space. | `keep` and `temp` separated by a tab, as in a pasted spreadsheet row | `"Excluded Tags (text)": tag 1 holds a tab (U+0009).` |
+| A tag holds an invisible character, even at its end or after its closing quote: a tab, a line break inside quotes, or another one, such as a zero-width space. | `keep` and `temp` separated by a tab, as in a pasted spreadsheet row | `"Excluded Tags (text)": tag 1 holds a tab (U+0009).` |
 
 The message names the field, and the tag by its place, counted from 1 without the empty ones. A broken quote or a pasted row would give one form tag on no dataset, so the excluded tags would protect nothing, and the notice would name a tag that looks right. With "All datasets", a broken "Included Tags (text)" is refused too, though the form hides it.
 
