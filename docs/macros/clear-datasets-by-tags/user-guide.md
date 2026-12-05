@@ -27,13 +27,14 @@ The tag rules of the form say which datasets the macro takes, and which it leave
 
 In every case, the [options](#the-options) and the [datasets that are never cleared](#datasets-that-are-never-cleared) still apply, and "Simulate" only shows what would be cleared.
 
-With "All datasets", the form hides the included tags but keeps their values: the run ignores them, and a grey notice names them. To remove the notice, choose "Datasets with the included tags", empty "Included Tags", then choose "All datasets" again.
+With "All datasets", the form hides the included tags and their tag text but keeps their values: the run ignores them, and a grey notice names them. A broken included tag text is still refused. To remove the notice, choose "Datasets with the included tags", empty "Included Tags" and "Included Tags (text)", then choose "All datasets" again.
 
-Each list of tags has two fields:
+Each list of tags has three fields:
 
 | Field | Content |
 |---|---|
 | Included Tags / Excluded Tags | The tags, typed, for example `temporary`. Press Enter after each one. A category tag is written `<category>:<value>`, for example `Stage:Raw`: see [Category tags](#category-tags). |
+| Included Tags (text) / Excluded Tags (text) | More tags, pasted or typed at once, separated by commas or line breaks, for example `temporary, Stage:Raw`. They join the tags of the field above, and a tag in both counts once. See [Tag text](#tag-text). |
 | Included tags match / Excluded tags match | "Any": a dataset matches if it has at least one tag of the list. "All": only if it has every tag of the list. |
 
 Rules:
@@ -42,9 +43,41 @@ Rules:
 - **A tag in both lists** is excluded, and a notice names it. Check the two lists.
 - **A tag on no dataset** selects nothing, or excludes nothing. It does not stop the run, and a notice names it: with a typo in an excluded tag, the datasets it should protect are cleared.
 
+## Tag text
+
+"Included Tags (text)" and "Excluded Tags (text)" take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as it lists the tags of the list. Their rules follow CSV:
+
+- Commas separate the tags, and so do line breaks: a pasted column gives one tag per line.
+- A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.
+- Outside quotes, the spaces around a tag are trimmed, as in the list. Inside quotes, nothing is trimmed.
+- Semicolons and tabs do not separate.
+- A category tag is written `<category>:<value>`, as in the list: see [Category tags](#category-tags).
+
+| Tag text | Tags read |
+|---|---|
+| `a, b ,c` | `a`, `b`, `c` |
+| `a` and `b` on two lines | `a`, `b` |
+| `a,,b,` | `a`, `b`: empty tags are dropped |
+| `a, "b,c", d` | `a`, `b,c`, `d` |
+| `"say ""hi"""` | `say "hi"` |
+| `" padded "` | `padded`, with a space before and after it |
+| `ab"c` | `ab"c`: a quote inside a tag is text |
+| `a;b` | `a;b` |
+| `“a,b”` | `“a`, `b”`: curly quotes are not quotes |
+
+A tag text is refused, like a form that is not valid, and nothing changes, in a simulation and in a real run:
+
+| Problem | Example | Message |
+|---|---|---|
+| A quote is not closed. | `a, "keep, temp` | `"Excluded Tags (text)": the quote of tag 2 is not closed.` |
+| Text follows a closing quote. | `"a"b` | `"Excluded Tags (text)": tag 1 has text after its closing quote.` |
+| A tag holds an invisible character: a tab, a line break inside quotes, or another one, such as a zero-width space. | `keep` and `temp` separated by a tab, as in a pasted spreadsheet row | `"Excluded Tags (text)": tag 1 holds a tab (U+0009).` |
+
+The message names the field, and the tag by its place, counted from 1 without the empty ones. A broken quote or a pasted row would give one tag on no dataset, so the excluded tags would protect nothing, and the notice would name a tag that looks right. With "All datasets", a broken "Included Tags (text)" is refused too, though the form hides it.
+
 ## Category tags
 
-A DSS administrator can define tag categories, such as `Stage` with the values `Raw` and `Output`, in **Administration > Settings > Global tag categories**: see [the Dataiku docs on tags](https://doc.dataiku.com/dss/13/collaboration/tags.html). DSS shows a tag of a category with the category first, then its value. It stores it as one text, `<category>:<value>`, such as `Stage:Raw`: type it this way in "Included Tags" or "Excluded Tags".
+A DSS administrator can define tag categories, such as `Stage` with the values `Raw` and `Output`, in **Administration > Settings > Global tag categories**: see [the Dataiku docs on tags](https://doc.dataiku.com/dss/13/collaboration/tags.html). DSS shows a tag of a category with the category first, then its value. It stores it as one text, `<category>:<value>`, such as `Stage:Raw`: type it this way in "Included Tags" or "Excluded Tags", or in their tag text.
 
 DSS stores any text as a tag, exactly as it is given, and the macro compares the tags exactly. So these are other tags than `Stage:Raw`, which a dataset with `Stage:Raw` does not have:
 
