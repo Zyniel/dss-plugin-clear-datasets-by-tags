@@ -13,10 +13,8 @@ from core.tags import (
     TagRules,
     describe_match,
     matches,
-    read_tag_list,
     read_tag_rules,
     select_datasets,
-    split_category_tag,
     tags_in_both,
 )
 from support.fakes import make_dataset
@@ -26,11 +24,11 @@ from support.fakes import make_dataset
 
 def test_tags_are_trimmed_and_deduplicated() -> None:
     config = {"included_tags": [" a ", "a", "Stage:Raw", "", "Stage:Raw ", None]}
-    assert read_tag_list(config, "included_tags") == ["a", "Stage:Raw"]
+    assert read_tag_rules(config).included_tags == ["a", "Stage:Raw"]
 
 
 def test_a_single_text_is_one_tag_and_not_its_letters() -> None:
-    assert read_tag_list({"included_tags": "purge"}, "included_tags") == ["purge"]
+    assert read_tag_rules({"included_tags": "purge"}).included_tags == ["purge"]
 
 
 def test_both_lists_are_read_with_how_they_match() -> None:
@@ -110,6 +108,32 @@ def test_a_match_is_any_or_all(value: Any) -> None:
         read_tag_rules({"included_tags": ["a"], "included_match": value})
 
 
+# The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+
+
+@pytest.mark.parametrize(
+    ("config", "message"),
+    [
+        pytest.param(
+            {"included_tags": ["tmp"], "included_category_tags": ["Stage:Raw", "Owner:ops", "Stage:Raw"]},
+            'included_category_tags ("Included Cat. Tags") is gone. Move its tags into "Included Tags": '
+            "Stage:Raw, Owner:ops.",
+            id="included",
+        ),
+        pytest.param(
+            {"included_scope": INCLUDE_ALL_DATASETS, "excluded_category_tags": ["Stage:Gold"]},
+            'excluded_category_tags ("Excluded Cat. Tags") is gone. Move its tags into "Excluded Tags": Stage:Gold.',
+            id="excluded",
+        ),
+    ],
+)
+def test_a_cat_tags_parameter_with_a_tag_is_refused_with_the_field_that_takes_its_tags(
+    config: dict[str, Any], message: str
+) -> None:
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        read_tag_rules(config)
+
+
 # Reading a tag text: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
 
@@ -184,7 +208,7 @@ def test_a_broken_tag_text_is_refused_with_the_field_and_the_place_of_the_tag(te
         read_excluded_tag_text(text)
 
 
-def test_a_list_and_its_tag_text_make_one_list_without_duplicates() -> None:
+def test_the_tags_typed_one_by_one_and_the_tag_text_merge_without_duplicates() -> None:
     config = {
         "included_tags": ["a", "Stage:Raw"],
         "included_tags_text": "Stage:Raw, b",
@@ -251,14 +275,6 @@ def test_matches_any_or_all_tags(dataset_tags: list[str], match: str, expected: 
 @pytest.mark.parametrize("dataset_tag", ["TEMPORARY", "temporary2", "Stage", "Raw", "Stage:raw"])
 def test_matching_is_exact_and_case_sensitive(dataset_tag: str) -> None:
     assert not matches([dataset_tag], ["temporary", "Stage:Raw"], MATCH_ANY)
-
-
-@pytest.mark.parametrize(
-    ("tag", "expected"),
-    [("Stage:Raw", ("Stage", "Raw")), ("tmp", ("", "tmp")), ("a:b:c", ("a", "b:c")), (":x", ("", "x"))],
-)
-def test_split_category_tag(tag: str, expected: tuple[str, str]) -> None:
-    assert split_category_tag(tag) == expected
 
 
 def test_describe_match() -> None:

@@ -177,8 +177,8 @@ def test_the_form_parameters_are_well_formed(folder: str) -> None:
 
     assert len(params) == len([param for param in form["params"] if "name" in param])
     for param in form["params"]:
-        if param["type"] in ("STRINGS", "MULTISELECT"):
-            # Each list gets its own empty default: a DSS form once sent the value of one list in another.
+        if param["type"] == "STRINGS":
+            # Each field of tags gets its own empty default: a DSS form once sent the value of one in another.
             assert param.get("defaultValue") == [], param["name"]
         condition = param.get("visibilityCondition")
         if condition:

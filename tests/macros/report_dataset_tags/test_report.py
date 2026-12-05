@@ -12,6 +12,7 @@ from macros.report_dataset_tags.report import (
     STATUS_USED,
     describe_unknown_tag,
     read_options,
+    split_category_tag,
 )
 from support.fakes import PROJECT_KEY, FakeProject, make_dataset
 from support.runs import run
@@ -70,6 +71,14 @@ def test_datasets_shared_by_other_projects_are_left_out() -> None:
 )
 def test_check_category_tag(tag: str, expected: str) -> None:
     assert describe_unknown_tag(tag, {"Stage": {"Raw", "Clean"}}) == expected
+
+
+@pytest.mark.parametrize(
+    ("tag", "expected"),
+    [("Stage:Raw", ("Stage", "Raw")), ("tmp", ("", "tmp")), ("a:b:c", ("a", "b:c")), (":x", ("", "x"))],
+)
+def test_split_category_tag(tag: str, expected: tuple[str, str]) -> None:
+    assert split_category_tag(tag) == expected
 
 
 def test_a_category_tag_the_categories_do_not_know_is_unknown() -> None:

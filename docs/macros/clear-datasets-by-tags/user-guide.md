@@ -45,13 +45,13 @@ Rules:
 
 ## Tag text
 
-"Included Tags (text)" and "Excluded Tags (text)" take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as it lists the tags of the list. Their rules follow CSV:
+"Included Tags (text)" and "Excluded Tags (text)" take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as it lists the tags typed one by one. Their rules follow CSV:
 
 - Commas separate the tags, and so do line breaks: a pasted column gives one tag per line.
 - A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.
-- Outside quotes, the spaces around a tag are trimmed, as in the list. Inside quotes, nothing is trimmed.
-- Semicolons and tabs do not separate.
-- A category tag is written `<category>:<value>`, as in the list: see [Category tags](#category-tags).
+- Outside quotes, the spaces around a tag are trimmed, as for a tag typed one by one. Inside quotes, nothing is trimmed.
+- Semicolons do not separate: `a;b` is one tag. Nor do tabs: a tab is refused, see below.
+- A category tag is written `<category>:<value>`, as when typed one by one: see [Category tags](#category-tags).
 
 | Tag text | Tags read |
 |---|---|
@@ -103,7 +103,7 @@ A typo in a form tag shows in a simulation: a yellow notice names each form tag 
 
 A dataset loaded by hand, by code or by the API, like an input dataset, often has no recipe: check "Clear datasets with no recipe" to clear it.
 
-DSS remembers the values of your last run of the macro in this project, in this browser. After a plugin update, click **Reset to default** to see the new defaults.
+DSS remembers the values of your last run of the macro in this project, in this browser, even those of a field that the form no longer has. After a plugin update, click **Reset to default** to see the new defaults. A run refused because `included_category_tags` or `excluded_category_tags` is gone, though the form has no "Cat. Tags" list, comes from a run of 1.0.3: "Reset to default" drops these values.
 
 ## Datasets that are never cleared
 

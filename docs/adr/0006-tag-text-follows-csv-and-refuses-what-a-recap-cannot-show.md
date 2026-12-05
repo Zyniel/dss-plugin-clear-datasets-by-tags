@@ -4,8 +4,8 @@ The included and the excluded tags of the Clear Datasets by Tags macro each get 
 
 - Commas separate the tags, and so do line breaks: a column pasted from a spreadsheet gives one tag per line.
 - A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.
-- Outside quotes, the spaces around a tag are trimmed, as in the list. Inside quotes, nothing is trimmed.
-- Semicolons and tabs do not separate: they are part of the text.
+- Outside quotes, the spaces around a tag are trimmed, as for a tag typed one by one. Inside quotes, nothing is trimmed.
+- Semicolons and tabs do not separate. A semicolon is part of the text, and a tab is refused, as below.
 
 A tag text with an unclosed quote, with text after a closing quote, or with an invisible character in a tag (a tab, a line break inside quotes, a zero-width space) is refused, like a form that is not valid, and nothing changes. The excluded tags protect the datasets: a broken quote, such as `"keep, temp`, or a pasted spreadsheet row, such as `keep` and `temp` separated by a tab, gives one tag on no dataset, so nothing is excluded. Its notice (ADR-0002) would name a tag that looks right, since a recap cannot show these characters.
 

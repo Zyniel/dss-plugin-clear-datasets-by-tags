@@ -30,8 +30,8 @@ def test_the_parameters_in_their_order() -> None:
     assert form["permissions"] == ["WRITE_CONF"]
 
 
-def test_each_tag_list_starts_from_its_own_empty_list() -> None:
-    # A DSS form once sent a tag picked in one list in both: each list gets its own default.
+def test_each_field_of_tags_typed_one_by_one_starts_from_its_own_empty_list() -> None:
+    # A DSS form once sent a tag picked in one field in both: each field gets its own default.
     params = named_params(read_form(MACRO.id))
 
     for name in ["included_tags", "excluded_tags"]:
@@ -39,7 +39,7 @@ def test_each_tag_list_starts_from_its_own_empty_list() -> None:
 
 
 def test_the_form_tags_have_the_labels_of_the_code() -> None:
-    # The refusal of a "Cat. Tags" parameter names the list that takes its tags, by the label of the code.
+    # The refusal of a "Cat. Tags" parameter names the field that takes its tags, by the label of the code.
     params = named_params(read_form(MACRO.id))
 
     assert params["included_tags"]["label"] == INCLUDED_TAGS_LABEL

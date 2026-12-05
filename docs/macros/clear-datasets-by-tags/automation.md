@@ -123,7 +123,7 @@ A failed run, for example with a form that is not valid, raises an error in `get
 
 A missing parameter takes its default value. A category tag is written as DSS stores it, such as `"Stage:Raw"`: see [Category tags](user-guide.md#category-tags).
 
-**`included_category_tags` and `excluded_category_tags` are gone**, with the "Cat. Tags" lists of the form. A call that still gives a tag in one is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter, and the list that takes its tags: move them into `included_tags` or `excluded_tags`. An empty list, which the forms saved in scenarios, is accepted.
+**`included_category_tags` and `excluded_category_tags` are gone**, with the "Cat. Tags" lists of the form. A call that still gives a tag in one is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter, and the list that takes its tags: move them into `included_tags` or `excluded_tags`. An empty list, which the forms saved in scenarios, is accepted. A scenario step keeps the value when it is saved again in the UI: delete the step and add it again.
 
 **The tag texts**, `included_tags_text` and `excluded_tags_text`, follow the rules of [Tag text](user-guide.md#tag-text): commas and line breaks separate the tags, and a tag that holds a comma goes between double quotes, such as `"\"a,b\""` in JSON. The tags of a list and of its tag text are merged, duplicates dropped. A broken tag text, or a value that is not a text, such as a list, is refused, in a simulation and in a real run, and clears nothing. With `"ALL_DATASETS"`, `included_tags_text` is ignored, but a broken one is refused too.
 

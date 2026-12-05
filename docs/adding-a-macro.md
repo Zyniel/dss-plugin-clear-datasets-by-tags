@@ -45,7 +45,7 @@ Create `python-runnables/drop-old-partitions/runnable.json`. The easiest way: co
   - for a macro that changes data only: the "Run" section, with `on_error`. Change only the descriptions of the section and of `on_error`, to say which errors your macro can have;
   - for every macro: the "Summary" section, with `recap_to_dataset`, `recap_dataset`, `recap_append`, `on_recap_error`.
 - A macro that only reads, like the Report Dataset Tags macro, has no "Run" section. Only its summary dataset can fail the run, with `on_recap_error`.
-- Each list (`STRINGS`, `MULTISELECT`) has its own `"defaultValue": []`.
+- Each field of type `STRINGS` has its own `"defaultValue": []`.
 - No `paramsPythonSetup`: the plugin zip holds no `resource/`. A category tag is typed in a list of tags, as DSS writes it: see [ADR-0005](adr/0005-category-tags-are-typed-not-picked-from-a-list.md).
 
 ## 4. The entry point
