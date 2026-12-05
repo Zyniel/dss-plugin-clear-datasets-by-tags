@@ -35,7 +35,7 @@ INCLUDE_ALL_DATASETS = "ALL_DATASETS"
 INCLUDE_LABEL = "Include"
 INCLUDE_CHOICES = {INCLUDE_TAGS: "Datasets with the included tags", INCLUDE_ALL_DATASETS: "All datasets"}
 
-# The labels of the lists of form tags, as in the form. A test checks the form.
+# The labels of the fields where tags are typed one by one, as in the form. A test checks the form.
 INCLUDED_TAGS_LABEL = "Included Tags"
 EXCLUDED_TAGS_LABEL = "Excluded Tags"
 
@@ -54,8 +54,8 @@ class TagText(NamedTuple):
     label: str
 
 
-# The tag text of each list of form tags, by the parameter of the list. A test checks the form. The parameter names
-# stay for good: scenarios and API calls use them.
+# The tag text of each list of tags, by the parameter of the field where its tags are typed one by one. A test
+# checks the form. The parameter names stay for good: scenarios and API calls use them.
 TAG_TEXTS = {
     "included_tags": TagText("included_tags_text", f"{INCLUDED_TAGS_LABEL} (text)"),
     "excluded_tags": TagText("excluded_tags_text", f"{EXCLUDED_TAGS_LABEL} (text)"),

@@ -211,7 +211,7 @@ def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
 def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> None:
     # The recap holds the merged lists, with no new field: the JSON recap, the summary dataset and the HTML recap
     # are built from it.
-    in_lists = {"included_tags": ["Stage:Raw", "tmp"], "excluded_tags": ["Stage:Gold"], **REAL_RUN}
+    typed_one_by_one = {"included_tags": ["Stage:Raw", "tmp"], "excluded_tags": ["Stage:Gold"], **REAL_RUN}
     in_texts = {
         "included_tags": ["Stage:Raw"],
         "included_tags_text": 'tmp, "Stage:Raw"',
@@ -221,13 +221,13 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> 
     project = make_stage_project()
 
     recap, _ = run(MACRO, project, in_texts)
-    recap_of_lists, _ = run(MACRO, make_stage_project(), in_lists)
+    recap_typed_one_by_one, _ = run(MACRO, make_stage_project(), typed_one_by_one)
 
     assert project.cleared == ["raw", "tmp"]
     assert status_of(recap, "raw_gold") == STATUS_EXCLUDED
     assert (recap["included_tags"], recap["included_tag_counts"]) == (["Stage:Raw", "tmp"], {"Stage:Raw": 2, "tmp": 1})
     assert (recap["excluded_tags"], recap["excluded_tag_counts"]) == (["Stage:Gold"], {"Stage:Gold": 1})
-    assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_of_lists))
+    assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_typed_one_by_one))
 
 
 # The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
