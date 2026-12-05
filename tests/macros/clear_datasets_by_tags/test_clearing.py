@@ -182,7 +182,7 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_in_the_list() -> None:
             id="excluded",
         ),
         pytest.param(
-            {"included_tags_text": "tmp, Stage:Gold​", **ALL_DATASETS},
+            {"included_tags_text": "tmp, Stage:Gold\u200b", **ALL_DATASETS},
             '"Included Tags (text)": tag 2 holds an invisible character (U+200B).',
             id="included, hidden by All datasets",
         ),

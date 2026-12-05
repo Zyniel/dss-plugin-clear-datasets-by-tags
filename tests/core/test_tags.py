@@ -155,7 +155,7 @@ def test_a_tag_text_gives_its_tags(text: str, tags: list[str]) -> None:
             'a, "b\nc"', '"Excluded Tags (text)": tag 2 holds a line break (U+000A).', id="a line break inside quotes"
         ),
         pytest.param(
-            "a, b​c",
+            "a, b\u200bc",
             '"Excluded Tags (text)": tag 2 holds an invisible character (U+200B).',
             id="a zero-width space",
         ),
