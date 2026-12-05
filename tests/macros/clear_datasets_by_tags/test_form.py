@@ -39,7 +39,7 @@ def test_each_tag_list_starts_from_its_own_empty_list() -> None:
 
 
 def test_the_form_tags_have_the_labels_of_the_code() -> None:
-    # The refusal of a "Cat. Tags" parameter names the list that takes its tags, by the label of the code.
+    # The refusal of a "Cat. Tags" parameter names the field that takes its tags, by the label of the code.
     params = named_params(read_form(MACRO.id))
 
     assert params["included_tags"]["label"] == INCLUDED_TAGS_LABEL

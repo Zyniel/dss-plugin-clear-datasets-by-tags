@@ -17,7 +17,6 @@ from typing import Any, Optional, TypedDict
 
 from core.options import read_checkbox, read_recap_options
 from core.project import list_project_datasets
-from core.tags import split_category_tag
 from recap.page import TONE_CAUTION, Banner
 from recap.text import describe_dss_error
 
@@ -76,6 +75,12 @@ def read_tag_categories(project: Any) -> dict[str, set[str]]:
         str(category.get("name") or ""): {str(tag.get("name") or "") for tag in category.get("globalTags") or []}
         for category in settings.get("globalTagsCategories") or []
     }
+
+
+def split_category_tag(tag: str) -> tuple[str, str]:
+    """Return the category and the value of a tag: "Stage:Raw" gives ("Stage", "Raw"), "tmp" gives ("", "tmp")."""
+    category, colon, value = tag.partition(":")
+    return (category, value) if colon else ("", tag)
 
 
 def describe_unknown_tag(tag: str, categories: dict[str, set[str]]) -> str:

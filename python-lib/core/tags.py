@@ -63,10 +63,10 @@ TAG_TEXTS = {
 
 
 class GoneTagList(NamedTuple):
-    """A "Cat. Tags" list, gone in 2.0.0: its label in the forms of 1.0.3, and the list that takes its tags."""
+    """A "Cat. Tags" list, gone in 2.0.0: its label in the forms of 1.0.3, and the field that takes its tags."""
 
     gone_label: str
-    label: str
+    new_label: str
 
 
 # The "Cat. Tags" lists, by parameter. A call that still sends a tag in one is refused: see
@@ -99,20 +99,15 @@ class TaggedDataset(NamedTuple):
     is_excluded: bool
 
 
-def read_tag_list(config: dict[str, Any], key: str) -> list[str]:
-    """Return the tags of one list of the form, trimmed, without empty tags or duplicates.
+def read_tag_field(config: dict[str, Any], key: str) -> list[str]:
+    """Return the tags of one field of the form where tags are typed one by one, trimmed, without empty tags.
 
     They are compared with the tags of the datasets as DSS stores them: exact and case-sensitive.
     """
     values = config.get(key) or []
     if isinstance(values, str):
         values = [values]  # Without this, the loop below would go through its letters.
-    tags: list[str] = []
-    for value in values:
-        tag = str(value or "").strip()
-        if tag and tag not in tags:
-            tags.append(tag)
-    return tags
+    return [tag for tag in (str(value or "").strip() for value in values) if tag]
 
 
 def split_tag_text(text: str, label: str) -> list[str]:
@@ -189,7 +184,7 @@ def read_form_tags(config: dict[str, Any], key: str) -> list[str]:
 
     :raises ValueError: if the tag text is not a text, or is broken: see read_tag_text()
     """
-    return list(dict.fromkeys(read_tag_list(config, key) + read_tag_text(config, TAG_TEXTS[key])))
+    return list(dict.fromkeys(read_tag_field(config, key) + read_tag_text(config, TAG_TEXTS[key])))
 
 
 def refuse_category_tag_lists(config: dict[str, Any]) -> None:
@@ -198,13 +193,13 @@ def refuse_category_tag_lists(config: dict[str, Any]) -> None:
     Ignoring it would clear the datasets that its excluded tags protected. An empty list, which the forms of 1.0.3
     saved, passes.
 
-    :raises ValueError: if a "Cat. Tags" list holds a tag, with the list that takes its tags
+    :raises ValueError: if a "Cat. Tags" list holds a tag, with the field that takes its tags
     """
     for name, gone in GONE_CATEGORY_TAG_LISTS.items():
-        tags = read_tag_list(config, name)
+        tags = list(dict.fromkeys(read_tag_field(config, name)))
         if tags:
             raise ValueError(
-                f'{name} ("{gone.gone_label}") is gone. Move its tags into "{gone.label}": {", ".join(tags)}.'
+                f'{name} ("{gone.gone_label}") is gone. Move its tags into "{gone.new_label}": {", ".join(tags)}.'
             )
 
 
@@ -310,9 +305,3 @@ def select_datasets(datasets: list[dict[str, Any]], rules: TagRules) -> list[Tag
             )
         )
     return selected
-
-
-def split_category_tag(tag: str) -> tuple[str, str]:
-    """Return the category and the value of a tag: "Stage:Raw" gives ("Stage", "Raw"), "tmp" gives ("", "tmp")."""
-    category, colon, value = tag.partition(":")
-    return (category, value) if colon else ("", tag)

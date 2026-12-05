@@ -49,9 +49,9 @@ Rules:
 
 - Commas separate the tags, and so do line breaks: a pasted column gives one tag per line.
 - A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.
-- Outside quotes, the spaces around a tag are trimmed, as in the list. Inside quotes, nothing is trimmed.
+- Outside quotes, the spaces around a tag are trimmed, as for a tag typed one by one. Inside quotes, nothing is trimmed.
 - Semicolons and tabs do not separate.
-- A category tag is written `<category>:<value>`, as in the list: see [Category tags](#category-tags).
+- A category tag is written `<category>:<value>`, as when typed one by one: see [Category tags](#category-tags).
 
 | Tag text | Tags read |
 |---|---|

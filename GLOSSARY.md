@@ -132,16 +132,20 @@ _Avoid_: outcome, state
 
 ## Tags
 
+**List of tags**:
+The included tags or the excluded tags of a form, in three fields: "Included Tags" or "Excluded Tags", where tags are typed one by one, its tag text, and its match. The tags of its first two fields are merged, without duplicates.
+_Avoid_: list, for one of its fields
+
 **Form tag**:
-A tag typed in the included or the excluded tags of a form, in a list or as tag text.
+A tag typed in a list of tags of a form, one by one or in its tag text.
 _Avoid_: filter, selector
 
 **Tag text**:
-The text field of the included or the excluded tags of a form, where tags are separated by commas, to paste many at once.
+The text field of a list of tags, where tags are separated by commas, to paste many at once.
 _Avoid_: CSV field, pasted tags
 
 **Match**:
-How a list of form tags matches a dataset: "Any" (the dataset has at least one of them) or "All" (it has every one).
+How a list of tags matches a dataset: "Any" (the dataset has at least one of them) or "All" (it has every one).
 
 **Tag category**:
 A category of tags, with its values, that a DSS administrator defines, such as `Stage` with `Raw` and `Output`.

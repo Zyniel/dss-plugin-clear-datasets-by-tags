@@ -124,6 +124,9 @@ def test_a_cat_tags_parameter_with_a_tag_is_refused(scratch_project: Any, connec
     assert count_rows(scratch_project, "gold") == ROW_COUNT
 
 
+# The tag texts: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+
+
 def test_tag_texts_select_and_exclude_datasets(scratch_project: Any, connection: str) -> None:
     add_built_dataset(scratch_project, "raw", ["Stage:Raw"], connection)
     add_built_dataset(scratch_project, "old", ["tmp, old"], connection)  # A tag that holds a comma.

@@ -118,150 +118,17 @@ def test_all_datasets_without_excluded_tags_clears_every_dataset_the_rules_allow
     assert recap["notices"] == []
 
 
-def test_only_excluded_tags_are_refused_before_clearing_anything() -> None:
-    # To clear every dataset except the excluded ones, "All datasets" must be chosen.
-    project = FakeProject([make_dataset("ds", [])])
-
-    with pytest.raises(ValueError, match='Give at least one included tag, or choose "All datasets" in "Include"'):
-        run(MACRO, project, {"excluded_tags": ["keep"], **REAL_RUN})
-
-    assert project.cleared == []
-
-
-# The tag texts: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
-
-
-def make_stage_project() -> FakeProject:
-    """Return a project with raw datasets, one of them also gold, a temporary dataset and another one."""
-    return FakeProject(
-        [
-            make_dataset("raw", ["Stage:Raw"]),
-            make_dataset("raw_gold", ["Stage:Raw", "Stage:Gold"]),
-            make_dataset("tmp", ["tmp"]),
-            make_dataset("other", ["x"]),
-        ]
-    )
-
-
-def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
-    """Return the JSON recap without the fields that change from one run to the next."""
-    run_fields = ("run_id", "started_at", "duration_seconds")
-    datasets = [{key: value for key, value in row.items() if key != "duration_seconds"} for row in summary["datasets"]]
-    return {**{key: value for key, value in summary.items() if key not in run_fields}, "datasets": datasets}
-
-
-def test_a_tag_text_selects_and_excludes_as_the_same_tags_in_the_list() -> None:
-    # The recap holds the merged lists, with no new field: the JSON recap, the summary dataset and the HTML recap
-    # are built from it.
-    in_lists = {"included_tags": ["Stage:Raw", "tmp"], "excluded_tags": ["Stage:Gold"], **REAL_RUN}
-    in_texts = {
-        "included_tags": ["Stage:Raw"],
-        "included_tags_text": 'tmp, "Stage:Raw"',
-        "excluded_tags_text": "Stage:Gold",
-        **REAL_RUN,
-    }
-    project = make_stage_project()
-
-    recap, _ = run(MACRO, project, in_texts)
-    recap_of_lists, _ = run(MACRO, make_stage_project(), in_lists)
-
-    assert project.cleared == ["raw", "tmp"]
-    assert status_of(recap, "raw_gold") == STATUS_EXCLUDED
-    assert (recap["included_tags"], recap["included_tag_counts"]) == (["Stage:Raw", "tmp"], {"Stage:Raw": 2, "tmp": 1})
-    assert (recap["excluded_tags"], recap["excluded_tag_counts"]) == (["Stage:Gold"], {"Stage:Gold": 1})
-    assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_of_lists))
-
-
-@pytest.mark.parametrize("simulate", [True, False])
 @pytest.mark.parametrize(
-    ("config", "message"),
+    "included",
     [
-        pytest.param(
-            {"included_tags": ["tmp"], "excluded_tags_text": 'Stage:Raw, "Stage:Gold'},
-            '"Excluded Tags (text)": the quote of tag 2 is not closed.',
-            id="excluded",
-        ),
-        pytest.param(
-            {"included_tags_text": "tmp, Stage:Gold\u200b", **ALL_DATASETS},
-            '"Included Tags (text)": tag 2 holds an invisible character (U+200B).',
-            id="included, hidden by All datasets",
-        ),
-        pytest.param(
-            {"included_tags": ["tmp"], "excluded_tags_text": ["Stage:Gold"]},
-            "excluded_tags_text must be a text, not ['Stage:Gold'].",
-            id="not a text",
-        ),
+        pytest.param({"included_tags": ["tmp", "Stage:Raw"]}, id="typed one by one"),
+        pytest.param({"included_tags": ["tmp"], "included_tags_text": "tmp, Stage:Raw"}, id="tag text"),
     ],
 )
-def test_a_broken_tag_text_is_refused_before_anything_changes(
-    config: dict[str, Any], message: str, simulate: bool
-) -> None:
-    project = make_stage_project()
-
-    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
-        run(MACRO, project, {**config, "simulate": simulate})
-
-    assert project.cleared == []
-
-
-def test_all_datasets_ignores_the_included_tag_text_with_a_notice() -> None:
-    project = FakeProject([make_dataset("tmp", ["tmp"])])
-    config = {"included_tags": ["tmp"], "included_tags_text": "tmp, Stage:Raw", **ALL_DATASETS, **REAL_RUN}
-
-    recap, _ = run(MACRO, project, config)
-
-    assert project.cleared == ["tmp"]
-    assert recap["included_tags"] == []
-    assert notices_of(recap) == ['2 included tags ignored. "Include" is "All datasets": tmp, Stage:Raw.']
-
-
-# The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
-
-
-@pytest.mark.parametrize("simulate", [True, False])
-@pytest.mark.parametrize(
-    ("config", "message"),
-    [
-        pytest.param(
-            {"included_category_tags": ["Stage:Raw", "Owner:ops"]},
-            'included_category_tags ("Included Cat. Tags") is gone. Move its tags into "Included Tags": '
-            "Stage:Raw, Owner:ops.",
-            id="included",
-        ),
-        pytest.param(
-            {"excluded_category_tags": ["Stage:Gold"], **ALL_DATASETS},
-            'excluded_category_tags ("Excluded Cat. Tags") is gone. Move its tags into "Excluded Tags": Stage:Gold.',
-            id="excluded",
-        ),
-    ],
-)
-def test_a_cat_tags_parameter_with_a_tag_is_refused_before_anything_changes(
-    config: dict[str, Any], message: str, simulate: bool
-) -> None:
-    # Ignoring the excluded category tags of a scenario would clear the datasets they protect.
-    project = FakeProject([make_dataset("raw", ["Stage:Raw"]), make_dataset("gold", ["Stage:Gold"])])
-
-    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
-        run(MACRO, project, {**config, "simulate": simulate})
-
-    assert project.cleared == []
-
-
-@pytest.mark.parametrize("value", [[], [""], "", None])
-def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(value: Any) -> None:
-    project = FakeProject([make_dataset("tmp", ["tmp"])])
-    config = {"included_tags": ["tmp"], "included_category_tags": value, "excluded_category_tags": value, **REAL_RUN}
-
-    run(MACRO, project, config)
-
-    assert project.cleared == ["tmp"]
-
-
-def test_all_datasets_ignores_the_included_tags_with_a_notice() -> None:
+def test_all_datasets_ignores_the_included_tags_with_a_notice(included: dict[str, Any]) -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"]), make_dataset("other", [])])
-    config = {"included_tags": ["tmp", "Stage:Raw"], **ALL_DATASETS, **REAL_RUN}
 
-    recap, _ = run(MACRO, project, config)
+    recap, _ = run(MACRO, project, {**included, **ALL_DATASETS, **REAL_RUN})
 
     assert project.cleared == ["other", "tmp"]
     assert (recap["included_scope"], recap["included_tags"], recap["included_tag_counts"]) == ("ALL_DATASETS", [], {})
@@ -317,6 +184,109 @@ def test_several_tags_in_both_lists_are_named() -> None:
     recap, _ = run(MACRO, project, {"included_tags": ["a", "b"], "excluded_tags": ["a", "b"]})
 
     assert notices_of(recap) == ["2 tags are both included and excluded. They count as excluded: a, b."]
+
+
+# The tag texts: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+
+
+def make_stage_project() -> FakeProject:
+    """Return a project with raw datasets, one of them also gold, a temporary dataset and another one."""
+    return FakeProject(
+        [
+            make_dataset("raw", ["Stage:Raw"]),
+            make_dataset("raw_gold", ["Stage:Raw", "Stage:Gold"]),
+            make_dataset("tmp", ["tmp"]),
+            make_dataset("other", ["x"]),
+        ]
+    )
+
+
+def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
+    """Return the JSON recap without the fields that change from one run to the next."""
+    run_fields = ("run_id", "started_at", "duration_seconds")
+    datasets = [{key: value for key, value in row.items() if key != "duration_seconds"} for row in summary["datasets"]]
+    return {**{key: value for key, value in summary.items() if key not in run_fields}, "datasets": datasets}
+
+
+def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> None:
+    # The recap holds the merged lists, with no new field: the JSON recap, the summary dataset and the HTML recap
+    # are built from it.
+    in_lists = {"included_tags": ["Stage:Raw", "tmp"], "excluded_tags": ["Stage:Gold"], **REAL_RUN}
+    in_texts = {
+        "included_tags": ["Stage:Raw"],
+        "included_tags_text": 'tmp, "Stage:Raw"',
+        "excluded_tags_text": "Stage:Gold",
+        **REAL_RUN,
+    }
+    project = make_stage_project()
+
+    recap, _ = run(MACRO, project, in_texts)
+    recap_of_lists, _ = run(MACRO, make_stage_project(), in_lists)
+
+    assert project.cleared == ["raw", "tmp"]
+    assert status_of(recap, "raw_gold") == STATUS_EXCLUDED
+    assert (recap["included_tags"], recap["included_tag_counts"]) == (["Stage:Raw", "tmp"], {"Stage:Raw": 2, "tmp": 1})
+    assert (recap["excluded_tags"], recap["excluded_tag_counts"]) == (["Stage:Gold"], {"Stage:Gold": 1})
+    assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_of_lists))
+
+
+# The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
+
+
+@pytest.mark.parametrize("value", [[], [""], "", None])
+def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(value: Any) -> None:
+    project = FakeProject([make_dataset("tmp", ["tmp"])])
+    config = {"included_tags": ["tmp"], "included_category_tags": value, "excluded_category_tags": value, **REAL_RUN}
+
+    run(MACRO, project, config)
+
+    assert project.cleared == ["tmp"]
+
+
+# A refused form: the messages are tested in tests/core/test_tags.py.
+
+
+@pytest.mark.parametrize("simulate", [True, False])
+@pytest.mark.parametrize(
+    ("config", "message"),
+    [
+        # To clear every dataset except the excluded ones, "All datasets" must be chosen.
+        pytest.param({"excluded_tags": ["Stage:Gold"]}, "Give at least one included tag", id="excluded tags only"),
+        pytest.param(
+            {"included_tags": ["tmp"], "excluded_tags_text": 'Stage:Raw, "Stage:Gold'},
+            "the quote of tag 2 is not closed",
+            id="broken tag text",
+        ),
+        pytest.param(
+            {"included_tags_text": "tmp, Stage:Gold\u200b", **ALL_DATASETS},
+            "tag 2 holds an invisible character",
+            id="broken tag text, hidden by All datasets",
+        ),
+        pytest.param(
+            {"included_tags": ["tmp"], "excluded_tags_text": ["Stage:Gold"]},
+            "excluded_tags_text must be a text",
+            id="tag text that is not a text",
+        ),
+        # Ignoring the excluded category tags of a scenario would clear the datasets they protect.
+        pytest.param(
+            {"included_tags": ["tmp"], "included_category_tags": ["Stage:Raw"]},
+            "included_category_tags",
+            id="included Cat. Tags",
+        ),
+        pytest.param(
+            {"excluded_category_tags": ["Stage:Gold"], **ALL_DATASETS},
+            "excluded_category_tags",
+            id="excluded Cat. Tags",
+        ),
+    ],
+)
+def test_a_refused_form_changes_nothing(config: dict[str, Any], message: str, simulate: bool) -> None:
+    project = make_stage_project()
+
+    with pytest.raises(ValueError, match=re.escape(message)):
+        run(MACRO, project, {**config, "simulate": simulate})
+
+    assert project.cleared == []
 
 
 # Tags on no dataset
