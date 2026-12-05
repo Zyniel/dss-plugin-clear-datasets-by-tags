@@ -6,7 +6,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### Before you update
 
-- In each scenario step and each API call that runs the Clear Datasets by Tags macro, move the tags of "Included Cat. Tags" and "Excluded Cat. Tags" (`included_category_tags`, `excluded_category_tags`) into "Included Tags" and "Excluded Tags" (`included_tags`, `excluded_tags`), as they are, such as `Stage:Raw`. Then empty the two "Cat. Tags" lists. These lists are gone in this version: see below. A step that still has a tag in one fails after the update, with a message that names the list and its tags, and clears nothing: DSS 13.4.4 still sends the value that a step saved for a field that the form no longer has. This was checked for a step saved through the API: a step saved again in the UI after the update was not checked, so move the tags before you update.
+- In each scenario step and each API call that runs the Clear Datasets by Tags macro, move the tags of "Included Cat. Tags" and "Excluded Cat. Tags" (`included_category_tags`, `excluded_category_tags`) into "Included Tags" and "Excluded Tags" (`included_tags`, `excluded_tags`), as they are, such as `Stage:Raw`. Then empty the two "Cat. Tags" lists. With "Include" set to "All datasets", the form hides "Included Cat. Tags": choose "Datasets with the included tags" to see it, then choose "All datasets" again. These lists are gone in this version: see below. A step that still has a tag in one fails after the update, with a message that names the list and its tags, and clears nothing: DSS 13.4.4 still sends the value that a step saved for a field that the form no longer has. This was checked for a step saved through the API: a step saved again in the UI after the update was not checked, so move the tags before you update.
 
 ### Plugin
 
@@ -19,7 +19,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### For developers
 
-- The plugin zip no longer holds `resource/`. `PLUGIN_FOLDERS`, the folders of the zip that the check of a pull request shares, are `python-lib` and `python-runnables`: a pull request that changes `plugin.json`, `python-lib/` or `python-runnables/` adds to the notes of the next release. The pull request template, the development doc and the guide to adding a macro no longer name `resource/` or `paramsPythonSetup`.
+- The plugin zip no longer holds `resource/`. `PLUGIN_FOLDERS`, the folders of the zip that the check of a pull request shares, are `python-lib` and `python-runnables`: a pull request that changes `plugin.json`, `python-lib/` or `python-runnables/` adds to the notes of the next release. The pull request template and the development doc no longer name `resource/`, and the guide to adding a macro says that a form has no `paramsPythonSetup`: a test checks it for every form. `CODING_STANDARDS.md` says when a parameter of a form can go: in a major version, with an ADR, and a call that still gives it a value is refused.
 
 ## 1.0.3 - 2026-11-24
 

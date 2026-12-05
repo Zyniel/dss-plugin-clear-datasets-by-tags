@@ -145,7 +145,7 @@ The same JSON is in the hidden block of the HTML and on the `RECAP_JSON` line of
 | `run_id`, `macro`, `project_key`, `run_by`, `started_at`, `simulate` | The run. |
 | `options` | The options used, with the same names as the parameters. |
 | `included_scope` | `"TAGS"` or `"ALL_DATASETS"`. |
-| `included_tags`, `included_match`, `excluded_tags`, `excluded_match` | The tags read in the form, each list merged, and "Any" or "All". With `"ALL_DATASETS"`, `included_tags` is empty. |
+| `included_tags`, `included_match`, `excluded_tags`, `excluded_match` | The tags read in the form, and "Any" or "All". With `"ALL_DATASETS"`, `included_tags` is empty. |
 | `included_tag_counts`, `excluded_tag_counts` | The number of datasets that have each tag. |
 | `sharing_checked`, `recipes_checked` | If each check was possible. |
 | `notices` | What the reader must know. The run continued. |
