@@ -133,8 +133,12 @@ _Avoid_: outcome, state
 ## Tags
 
 **Form tag**:
-A tag typed or picked in the included or the excluded list of a form.
+A tag typed in the included or the excluded tags of a form, in a list or as tag text.
 _Avoid_: filter, selector
+
+**Tag text**:
+The text field of the included or the excluded tags of a form, where tags are separated by commas, to paste many at once.
+_Avoid_: CSV field, pasted tags
 
 **Match**:
 How a list of form tags matches a dataset: "Any" (the dataset has at least one of them) or "All" (it has every one).
