@@ -6,7 +6,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### Before you update
 
-- In each scenario step and each API call that runs the Clear Datasets by Tags macro, move the tags of "Included Cat. Tags" and "Excluded Cat. Tags" (`included_category_tags`, `excluded_category_tags`) into "Included Tags" and "Excluded Tags" (`included_tags`, `excluded_tags`), as they are, such as `Stage:Raw`. Then empty the two "Cat. Tags" lists. These lists are gone in this version: see below.
+- In each scenario step and each API call that runs the Clear Datasets by Tags macro, move the tags of "Included Cat. Tags" and "Excluded Cat. Tags" (`included_category_tags`, `excluded_category_tags`) into "Included Tags" and "Excluded Tags" (`included_tags`, `excluded_tags`), as they are, such as `Stage:Raw`. Then empty the two "Cat. Tags" lists. These lists are gone in this version: see below. A step that still has a tag in one fails after the update, with a message that names the list and its tags, and clears nothing: DSS 13.4.4 still sends the value that a step saved for a field that the form no longer has. This was checked for a step saved through the API: a step saved again in the UI after the update was not checked, so move the tags before you update.
 
 ### Plugin
 
