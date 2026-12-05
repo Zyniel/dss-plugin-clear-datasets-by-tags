@@ -17,6 +17,7 @@ The parameter included_scope, and the field of the JSON recap, keep the word sco
 calls use them. Everywhere else, it is Include.
 """
 
+import unicodedata
 from typing import Any, NamedTuple
 
 # How a list of tags matches a dataset: when it carries any of them, or all of them. The choices of
@@ -34,6 +35,13 @@ INCLUDE_CHOICES = {INCLUDE_TAGS: "Datasets with the included tags", INCLUDE_ALL_
 # The labels of the lists of form tags, as in the form. A test checks the form.
 INCLUDED_TAGS_LABEL = "Included Tags"
 EXCLUDED_TAGS_LABEL = "Excluded Tags"
+
+# The labels of the tag texts, by parameter, as in the form. A test checks the form. The parameter names stay for
+# good: scenarios and API calls use them.
+TAG_TEXT_LABELS = {"included_tags_text": "Included Tags (text)", "excluded_tags_text": "Excluded Tags (text)"}
+
+# The invisible characters that a paste brings most, by name, for the refusal of a tag text that holds one.
+INVISIBLE_CHARACTER_NAMES = {"\t": "a tab", "\n": "a line break"}
 
 
 class GoneTagList(NamedTuple):
@@ -83,6 +91,75 @@ def read_tag_list(config: dict[str, Any], key: str) -> list[str]:
         tag = str(value or "").strip()
         if tag and tag not in tags:
             tags.append(tag)
+    return tags
+
+
+def split_tag_text(text: str, label: str) -> list[str]:
+    """Return the entries of a tag text, in order, empty ones included.
+
+    Commas and line breaks separate the entries. A double quote at the start of an entry opens a quoted entry,
+    where a comma is text and "" is one quote. Outside quotes, the spaces around an entry are trimmed. Inside
+    quotes, nothing is.
+
+    :param label: the label of the field, for the message of a refusal
+    :raises ValueError: if a quote is not closed, or if text other than spaces follows a closing quote, with the
+        place of the tag
+    """
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    entries: list[str] = []
+    entry = ""
+    in_quotes = False
+    quoted = False  # The entry was between quotes, now closed: its text is kept as it is.
+
+    def tag_number() -> int:
+        # The place of the tag being read, as the user counts the tags: empty entries do not count.
+        return len([previous for previous in entries if previous]) + 1
+
+    position = 0
+    while position < len(text):
+        char = text[position]
+        if in_quotes:
+            if char == '"' and text[position + 1 : position + 2] == '"':
+                entry += '"'
+                position += 1
+            elif char == '"':
+                in_quotes = False
+            else:
+                entry += char
+        elif char in ",\n":
+            entries.append(entry if quoted else entry.strip())
+            entry, quoted = "", False
+        elif quoted:
+            if not char.isspace():
+                raise ValueError(f'"{label}": tag {tag_number()} has text after its closing quote.')
+        elif char == '"' and not entry.strip():
+            entry, in_quotes, quoted = "", True, True
+        else:
+            entry += char
+        position += 1
+    if in_quotes:
+        raise ValueError(f'"{label}": the quote of tag {tag_number()} is not closed.')
+    entries.append(entry if quoted else entry.strip())
+    return entries
+
+
+def read_tag_text(config: dict[str, Any], key: str) -> list[str]:
+    """Return the tags of a tag text of the form, the text field where tags are separated by commas.
+
+    See docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+
+    :raises ValueError: if the tag text is broken, or if a tag holds an invisible character, with its label and the
+        place of the tag
+    """
+    label = TAG_TEXT_LABELS[key]
+    tags = [tag for tag in split_tag_text(config.get(key) or "", label) if tag]
+    for number, tag in enumerate(tags, start=1):
+        for char in tag:
+            # A control character, such as a tab or a line break, or a format character, such as a zero-width space:
+            # a recap cannot show it, so a tag that looks right would match no dataset.
+            if unicodedata.category(char) in ("Cc", "Cf"):
+                name = INVISIBLE_CHARACTER_NAMES.get(char, "an invisible character")
+                raise ValueError(f'"{label}": tag {number} holds {name} (U+{ord(char):04X}).')
     return tags
 
 
@@ -144,7 +221,7 @@ def read_tag_rules(config: dict[str, Any]) -> TagRules:
     return TagRules(
         included_tags,
         read_match(config, "included_match"),
-        read_tag_list(config, "excluded_tags"),
+        read_tag_list(config, "excluded_tags") + read_tag_text(config, "excluded_tags_text"),
         read_match(config, "excluded_match"),
         include,
     )

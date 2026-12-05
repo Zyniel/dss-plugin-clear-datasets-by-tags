@@ -1,5 +1,6 @@
 """Tests of selecting datasets by tags: "Include", the two lists of the form, any or all."""
 
+import re
 from typing import Any
 
 import pytest
@@ -109,6 +110,63 @@ def test_a_tag_in_both_lists_does_not_stop_reading_the_form() -> None:
 def test_a_match_is_any_or_all(value: Any) -> None:
     with pytest.raises(ValueError, match="included_match must be ANY or ALL"):
         read_tag_rules({"included_tags": ["a"], "included_match": value})
+
+
+# Reading a tag text: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+
+
+def read_excluded_tag_text(text: Any) -> list[str]:
+    """Return the excluded tags that a tag text gives, alone in a form with "All datasets"."""
+    return read_tag_rules({"included_scope": INCLUDE_ALL_DATASETS, "excluded_tags_text": text}).excluded_tags
+
+
+@pytest.mark.parametrize(
+    ("text", "tags"),
+    [
+        pytest.param("a, b ,c", ["a", "b", "c"], id="commas separate and the spaces around a tag are trimmed"),
+        pytest.param("a\nb", ["a", "b"], id="line breaks separate: a pasted column"),
+        pytest.param("a\r\nb\r\n", ["a", "b"], id="line breaks pasted from Windows separate"),
+        pytest.param("a,,b,", ["a", "b"], id="empty entries are dropped"),
+        pytest.param('a, "b,c", d', ["a", "b,c", "d"], id="double quotes hold a tag with a comma"),
+        pytest.param('""', [], id="an empty quoted tag is dropped"),
+        pytest.param('"say ""hi"""', ['say "hi"'], id="two double quotes inside quotes are one"),
+        pytest.param('" padded "', [" padded "], id="nothing is trimmed inside quotes"),
+        pytest.param('"a" , b', ["a", "b"], id="spaces after a closing quote are allowed"),
+        pytest.param('ab"c', ['ab"c'], id="a quote inside a tag is text"),
+        pytest.param("a;b", ["a;b"], id="semicolons do not separate"),
+        pytest.param("“a,b”", ["“a", "b”"], id="curly quotes are not quotes"),
+    ],
+)
+def test_a_tag_text_gives_its_tags(text: str, tags: list[str]) -> None:
+    assert read_excluded_tag_text(text) == tags
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        pytest.param(
+            'a, "keep, temp', '"Excluded Tags (text)": the quote of tag 2 is not closed.', id="an unclosed quote"
+        ),
+        pytest.param(
+            '"a"b', '"Excluded Tags (text)": tag 1 has text after its closing quote.', id="text after a closing quote"
+        ),
+        pytest.param(
+            "keep\ttemp", '"Excluded Tags (text)": tag 1 holds a tab (U+0009).', id="a tab: a pasted spreadsheet row"
+        ),
+        pytest.param(
+            'a, "b\nc"', '"Excluded Tags (text)": tag 2 holds a line break (U+000A).', id="a line break inside quotes"
+        ),
+        pytest.param(
+            "a, b​c",
+            '"Excluded Tags (text)": tag 2 holds an invisible character (U+200B).',
+            id="a zero-width space",
+        ),
+    ],
+)
+def test_a_broken_tag_text_is_refused_with_the_field_and_the_place_of_the_tag(text: str, message: str) -> None:
+    # A broken quote would give one tag on no dataset, so nothing would be excluded.
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        read_excluded_tag_text(text)
 
 
 # Matching
