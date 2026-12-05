@@ -38,8 +38,6 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 │   │   ├── runnable.json         The form
 │   │   └── runnable.py           The entry point
 │   └── report-dataset-tags/      The same two files
-├── resource/
-│   └── tag_choices.py            Fills the "Cat. Tags" lists of the forms
 ├── tests/                        pytest tests: core/, recap/ and macros/ mirror python-lib
 │   ├── core/
 │   ├── recap/
@@ -112,7 +110,7 @@ Good to know:
 uv run python build_plugin_zip.py
 ```
 
-The zip is in `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. It holds `plugin.json`, `README.md`, `LICENSE`, `python-lib/`, `python-runnables/` and `resource/`: the rest of the repository is for development. Its folders come from `PLUGIN_FOLDERS` in `build_plugin_zip.py`, which the CI also uses to check the notes of a pull request. The command is the same in bash and PowerShell, and uv installs Python 3.9 and the tools the first time.
+The zip is in `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. It holds `plugin.json`, `README.md`, `LICENSE`, `python-lib/` and `python-runnables/`: the rest of the repository is for development. Its folders come from `PLUGIN_FOLDERS` in `build_plugin_zip.py`, which the CI also uses to check the notes of a pull request. The command is the same in bash and PowerShell, and uv installs Python 3.9 and the tools the first time.
 
 `uv build` does not build the plugin: it only makes Python wheels, so it stops with a message.
 

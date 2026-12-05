@@ -81,8 +81,7 @@ project = dataiku.api_client().get_default_project()
 macro = project.get_macro("pyrunnable_clear-datasets-by-tags_clear-datasets-by-tags")
 run_id = macro.run(
     params={
-        "included_tags": ["temporary"],
-        "included_category_tags": ["Department:Marketing"],
+        "included_tags": ["temporary", "Department:Marketing"],
         "excluded_tags": ["keep"],
         "simulate": False,
     }
@@ -106,11 +105,9 @@ A failed run, for example with a form that is not valid, raises an error in `get
 | Parameter | Type | Default |
 |---|---|---|
 | `included_scope` | `"TAGS"` (Datasets with the included tags) or `"ALL_DATASETS"` (All datasets) | `"TAGS"` |
-| `included_tags` | list of texts | none |
-| `included_category_tags` | list of `"<category>:<value>"` texts | none |
+| `included_tags` | list of texts. A category tag is `"<category>:<value>"`. | none |
 | `included_match` | `"ANY"` or `"ALL"` | `"ANY"` |
-| `excluded_tags` | list of texts | none |
-| `excluded_category_tags` | list of `"<category>:<value>"` texts | none |
+| `excluded_tags` | list of texts. A category tag is `"<category>:<value>"`. | none |
 | `excluded_match` | `"ANY"` or `"ALL"` | `"ANY"` |
 | `simulate` | boolean | `true` |
 | `purge_partitioned` | boolean | `false` |
@@ -122,7 +119,9 @@ A failed run, for example with a form that is not valid, raises an error in `get
 | `recap_append` | boolean | `true` |
 | `on_recap_error` | `"CONTINUE"` or `"FAIL"` | `"CONTINUE"` |
 
-A missing parameter takes its default value. The two fields of a list are merged: a category tag can go in either one.
+A missing parameter takes its default value. A category tag is written as DSS stores it, such as `"Stage:Raw"`: see [Category tags](user-guide.md#category-tags).
+
+**`included_category_tags` and `excluded_category_tags` are gone**, with the "Cat. Tags" lists of the form. A call that still gives a tag in one is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter, and the list that takes its tags: move them into `included_tags` or `excluded_tags`. An empty list, which the forms saved in scenarios, is accepted.
 
 With `included_scope` `"TAGS"`, at least one included tag is needed. With `"ALL_DATASETS"`, the included tags are ignored. See the table of [Select the datasets](user-guide.md#select-the-datasets).
 

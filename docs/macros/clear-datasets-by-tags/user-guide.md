@@ -27,23 +27,32 @@ The tag rules of the form say which datasets the macro takes, and which it leave
 
 In every case, the [options](#the-options) and the [datasets that are never cleared](#datasets-that-are-never-cleared) still apply, and "Simulate" only shows what would be cleared.
 
-With "All datasets", the form hides the included tags but keeps their values: the run ignores them, and a grey notice names them. To remove the notice, choose "Datasets with the included tags", empty the two fields, then choose "All datasets" again.
+With "All datasets", the form hides the included tags but keeps their values: the run ignores them, and a grey notice names them. To remove the notice, choose "Datasets with the included tags", empty "Included Tags", then choose "All datasets" again.
 
-Each list of tags has three fields:
+Each list of tags has two fields:
 
 | Field | Content |
 |---|---|
-| Included Tags / Excluded Tags | Tags typed by hand, for example `temporary`. Press Enter after each one. |
-| Included Cat. Tags / Excluded Cat. Tags | Category tags picked from a list: the tags of the datasets of the project, read when the form opens. DSS writes them `<category>:<value>`, for example `Stage:Raw`. A DSS administrator can limit the list to some categories, in the plugin setting "Tag categories". |
+| Included Tags / Excluded Tags | The tags, typed, for example `temporary`. Press Enter after each one. A category tag is written `<category>:<value>`, for example `Stage:Raw`: see [Category tags](#category-tags). |
 | Included tags match / Excluded tags match | "Any": a dataset matches if it has at least one tag of the list. "All": only if it has every tag of the list. |
-
-The typed tags and the category tags of a list make one single list.
 
 Rules:
 
 - **Exact match**, upper and lower case included: `Temporary` does not match `temporary`.
 - **A tag in both lists** is excluded, and a notice names it. Check the two lists.
 - **A tag on no dataset** selects nothing, or excludes nothing. It does not stop the run, and a notice names it: with a typo in an excluded tag, the datasets it should protect are cleared.
+
+## Category tags
+
+A DSS administrator can define tag categories, such as `Stage` with the values `Raw` and `Output`, in **Administration > Settings > Global tag categories**: see [the Dataiku docs on tags](https://doc.dataiku.com/dss/13/collaboration/tags.html). DSS shows a tag of a category with the category first, then its value. It stores it as one text, `<category>:<value>`, such as `Stage:Raw`: type it this way in "Included Tags" or "Excluded Tags".
+
+DSS stores any text as a tag, exactly as it is given, and the macro compares the tags exactly. So these are other tags than `Stage:Raw`, which a dataset with `Stage:Raw` does not have:
+
+- `Stage: Raw`, with a space after the colon;
+- `stage:Raw` or `Stage:raw`: upper and lower case count;
+- `Stage` or `Raw` alone.
+
+A typo in a form tag shows in a simulation: a yellow notice names each form tag on no dataset. Simulate before a real run, mainly to check the excluded tags, since a typo in one protects nothing. To find the category tags on the datasets of a project whose category or value DSS does not know, such as `Stage:Ouput`, run the [Report Dataset Tags](../report-dataset-tags/user-guide.md) macro as a DSS administrator: it shows them as unknown tags.
 
 ## The options
 

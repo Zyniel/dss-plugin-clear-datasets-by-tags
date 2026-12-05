@@ -15,7 +15,7 @@ They are in the **Project maintenance** section of the **Macros** page of a proj
 
 ### Clear Datasets by Tags
 
-Clears the data of the datasets that match its tag rules: the datasets with the included tags, or all of them, minus the ones with the excluded tags. The definitions, schemas and settings of the datasets stay. Simulates by default.
+Clears the data of the datasets that match its tag rules: the datasets with the included tags, or all of them, minus the ones with the excluded tags. The definitions, schemas and settings of the datasets stay. Simulates by default. A category tag is typed as DSS writes it, such as `Stage:Raw`: see [category tags](docs/macros/clear-datasets-by-tags/user-guide.md#category-tags).
 
 Documentation: [user guide](docs/macros/clear-datasets-by-tags/user-guide.md), [automation](docs/macros/clear-datasets-by-tags/automation.md).
 
@@ -92,7 +92,6 @@ An administrator sets them in **Plugins > Installed > Clear Datasets by Tags > S
 |---|---|---|
 | AG Grid URL | AG Grid Community on cdn.jsdelivr.net | Where a downloaded recap loads its interactive table from. Empty: a simple table. |
 | AG Grid integrity hash | The hash of that file | The browser loads the file only if it has this hash. |
-| Tag categories | Empty: all categories | The categories that the "Cat. Tags" lists of the forms offer, such as `Stage`. |
 
 ## Documentation
 

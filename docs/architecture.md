@@ -34,7 +34,6 @@ Only the files that DSS calls import `dataiku`:
 | File | DSS calls it to |
 |---|---|
 | `python-runnables/<macro>/runnable.py` | Run the macro. It calls `run_macro()` with the macro, the API client and a function that opens a dataset. |
-| `resource/tag_choices.py` | Fill the "Cat. Tags" lists of a form. It calls `list_category_tag_choices()`. |
 
 ## The import rules
 
@@ -42,7 +41,7 @@ These rules keep the macros independent. `tests/plugin/test_import_rules.py` che
 
 - `core` and `recap` never import a macro.
 - A macro never imports another macro. If two macros need the same code, it goes into `core` or `recap`.
-- `runnable.py` imports only its own macro and the shared code. A file of `resource/` imports only the shared code.
+- `runnable.py` imports only its own macro and the shared code.
 - Nothing in `python-lib` imports `dataiku`.
 - Imports are absolute: `from core.tags import matches`, never `from .tags import matches`.
 
