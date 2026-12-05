@@ -13,7 +13,7 @@ What a DSS administrator must know to install the plugin and trust it.
 2. Install: **Plugins > Add plugin > Upload**. Update: **Plugins > Installed > Clear Datasets by Tags**, then upload the new zip.
 3. Set the [plugin settings](#plugin-settings) if needed.
 
-After an update, DSS still shows each user the values of their last run in the form. "Reset to default" shows the new defaults.
+After an update, DSS still shows each user the values of their last run in the form. "Reset to default" shows the new defaults, and drops the values of the fields that the form no longer has, such as the "Cat. Tags" lists of 1.0.3.
 
 Before an update, read the [CHANGELOG](../CHANGELOG.md): a change can change the result of a scenario or a script.
 

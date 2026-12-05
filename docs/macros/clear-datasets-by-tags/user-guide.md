@@ -103,7 +103,7 @@ A typo in a form tag shows in a simulation: a yellow notice names each form tag 
 
 A dataset loaded by hand, by code or by the API, like an input dataset, often has no recipe: check "Clear datasets with no recipe" to clear it.
 
-DSS remembers the values of your last run of the macro in this project, in this browser. After a plugin update, click **Reset to default** to see the new defaults.
+DSS remembers the values of your last run of the macro in this project, in this browser, even those of a field that the form no longer has. After a plugin update, click **Reset to default** to see the new defaults. A run refused because `included_category_tags` or `excluded_category_tags` is gone, though the form has no "Cat. Tags" list, comes from a run of 1.0.3: "Reset to default" drops these values.
 
 ## Datasets that are never cleared
 
