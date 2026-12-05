@@ -163,6 +163,18 @@ def read_tag_text(config: dict[str, Any], key: str) -> list[str]:
     return tags
 
 
+def read_tags(config: dict[str, Any], key: str) -> list[str]:
+    """Return the tags of a list of the form and of its tag text, <key>_text, as one list without duplicates.
+
+    :raises ValueError: if the tag text is broken: see read_tag_text()
+    """
+    tags: list[str] = []
+    for tag in read_tag_list(config, key) + read_tag_text(config, f"{key}_text"):
+        if tag not in tags:
+            tags.append(tag)
+    return tags
+
+
 def refuse_category_tag_lists(config: dict[str, Any]) -> None:
     """Refuse a tag in a "Cat. Tags" list, which the form no longer has.
 
@@ -214,14 +226,14 @@ def read_tag_rules(config: dict[str, Any]) -> TagRules:
     include = read_include(config)
     included_tags: list[str] = []
     if include == INCLUDE_TAGS:
-        included_tags = read_tag_list(config, "included_tags")
+        included_tags = read_tags(config, "included_tags")
     if include == INCLUDE_TAGS and not included_tags:
         all_datasets = INCLUDE_CHOICES[INCLUDE_ALL_DATASETS]
         raise ValueError(f'Give at least one included tag, or choose "{all_datasets}" in "{INCLUDE_LABEL}".')
     return TagRules(
         included_tags,
         read_match(config, "included_match"),
-        read_tag_list(config, "excluded_tags") + read_tag_text(config, "excluded_tags_text"),
+        read_tags(config, "excluded_tags"),
         read_match(config, "excluded_match"),
         include,
     )

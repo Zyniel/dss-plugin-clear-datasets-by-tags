@@ -21,6 +21,7 @@ from macros.clear_datasets_by_tags.clearing import (
     STATUS_SKIPPED,
     STATUS_WOULD_BE_CLEARED,
 )
+from macros.clear_datasets_by_tags.recap import build_summary
 from recap.page import TONE_MUTED
 from support.fakes import FakeProject, make_dataset
 from support.runs import row_of, run, status_of
@@ -125,6 +126,50 @@ def test_only_excluded_tags_are_refused_before_clearing_anything() -> None:
         run(MACRO, project, {"excluded_tags": ["keep"], **REAL_RUN})
 
     assert project.cleared == []
+
+
+# The tag texts: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+
+
+def make_stage_project() -> FakeProject:
+    """Return a project with raw datasets, one of them also gold, a temporary dataset and another one."""
+    return FakeProject(
+        [
+            make_dataset("raw", ["Stage:Raw"]),
+            make_dataset("raw_gold", ["Stage:Raw", "Stage:Gold"]),
+            make_dataset("tmp", ["tmp"]),
+            make_dataset("other", ["x"]),
+        ]
+    )
+
+
+def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
+    """Return the JSON recap without the fields that change from one run to the next."""
+    run_fields = ("run_id", "started_at", "duration_seconds")
+    datasets = [{key: value for key, value in row.items() if key != "duration_seconds"} for row in summary["datasets"]]
+    return {**{key: value for key, value in summary.items() if key not in run_fields}, "datasets": datasets}
+
+
+def test_a_tag_text_selects_and_excludes_as_the_same_tags_in_the_list() -> None:
+    # The recap holds the merged lists, with no new field: the JSON recap, the summary dataset and the HTML recap
+    # are built from it.
+    in_lists = {"included_tags": ["Stage:Raw", "tmp"], "excluded_tags": ["Stage:Gold"], **REAL_RUN}
+    in_texts = {
+        "included_tags": ["Stage:Raw"],
+        "included_tags_text": 'tmp, "Stage:Raw"',
+        "excluded_tags_text": "Stage:Gold",
+        **REAL_RUN,
+    }
+    project = make_stage_project()
+
+    recap, _ = run(MACRO, project, in_texts)
+    recap_of_lists, _ = run(MACRO, make_stage_project(), in_lists)
+
+    assert project.cleared == ["raw", "tmp"]
+    assert status_of(recap, "raw_gold") == STATUS_EXCLUDED
+    assert (recap["included_tags"], recap["included_tag_counts"]) == (["Stage:Raw", "tmp"], {"Stage:Raw": 2, "tmp": 1})
+    assert (recap["excluded_tags"], recap["excluded_tag_counts"]) == (["Stage:Gold"], {"Stage:Gold": 1})
+    assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_of_lists))
 
 
 # The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.

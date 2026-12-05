@@ -169,6 +169,23 @@ def test_a_broken_tag_text_is_refused_with_the_field_and_the_place_of_the_tag(te
         read_excluded_tag_text(text)
 
 
+def test_a_list_and_its_tag_text_make_one_list_without_duplicates() -> None:
+    config = {
+        "included_tags": ["a", "Stage:Raw"],
+        "included_tags_text": "Stage:Raw, b",
+        "excluded_tags": ["k"],
+        "excluded_tags_text": "k\nStage:Gold, k",
+    }
+
+    rules = read_tag_rules(config)
+
+    assert (rules.included_tags, rules.excluded_tags) == (["a", "Stage:Raw", "b"], ["k", "Stage:Gold"])
+
+
+def test_a_tag_text_alone_gives_the_included_tags() -> None:
+    assert read_tag_rules({"included_tags_text": "tmp"}).included_tags == ["tmp"]
+
+
 # Matching
 
 
