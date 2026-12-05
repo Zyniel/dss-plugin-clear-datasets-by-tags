@@ -45,12 +45,12 @@ Rules:
 
 ## Tag text
 
-"Included Tags (text)" and "Excluded Tags (text)" take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as it lists the tags of the list. Their rules follow CSV:
+"Included Tags (text)" and "Excluded Tags (text)" take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as it lists the tags typed one by one. Their rules follow CSV:
 
 - Commas separate the tags, and so do line breaks: a pasted column gives one tag per line.
 - A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.
 - Outside quotes, the spaces around a tag are trimmed, as for a tag typed one by one. Inside quotes, nothing is trimmed.
-- Semicolons and tabs do not separate.
+- Semicolons do not separate: `a;b` is one tag. Nor do tabs: a tab is refused, see below.
 - A category tag is written `<category>:<value>`, as when typed one by one: see [Category tags](#category-tags).
 
 | Tag text | Tags read |
