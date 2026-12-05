@@ -75,7 +75,7 @@ def test_include_is_tags_or_all_datasets(value: Any) -> None:
 def test_all_datasets_needs_no_tag() -> None:
     rules = read_tag_rules({"included_scope": INCLUDE_ALL_DATASETS})
 
-    assert rules == TagRules([], MATCH_ANY, [], MATCH_ANY, INCLUDE_ALL_DATASETS)
+    assert rules == TagRules([], MATCH_ANY, [], MATCH_ANY, INCLUDE_ALL_DATASETS, [])
 
 
 def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
@@ -89,7 +89,7 @@ def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
     rules = read_tag_rules(config)
 
     assert (rules.included_tags, rules.excluded_tags) == ([], ["a"])
-    assert rules.ignored_included_tags == ("a", "Stage:Raw")
+    assert rules.ignored_included_tags == ["a", "Stage:Raw"]
     assert tags_in_both(rules) == []
 
 
@@ -207,7 +207,7 @@ def test_all_datasets_ignores_the_included_tag_text_and_names_its_tags() -> None
     rules = read_tag_rules(config)
 
     assert rules.included_tags == []
-    assert rules.ignored_included_tags == ("a", "Stage:Raw")
+    assert rules.ignored_included_tags == ["a", "Stage:Raw"]
 
 
 def test_a_broken_included_tag_text_is_refused_even_when_all_datasets_hides_it() -> None:

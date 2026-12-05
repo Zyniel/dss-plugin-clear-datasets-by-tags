@@ -20,6 +20,7 @@ calls use them. Everywhere else, it is Include.
 """
 
 import unicodedata
+from collections.abc import Sequence
 from typing import Any, NamedTuple
 
 # How a list of tags matches a dataset: when it carries any of them, or all of them. The choices of
@@ -85,8 +86,8 @@ class TagRules(NamedTuple):
     excluded_match: str
     include: str = INCLUDE_TAGS
     # The included tags of the form that "All datasets" ignores. The form hides them, but keeps their values: the
-    # macro tells the user.
-    ignored_included_tags: tuple[str, ...] = ()
+    # macro tells the user. A list, or the empty default: a list default would be shared by every TagRules.
+    ignored_included_tags: Sequence[str] = ()
 
 
 class TaggedDataset(NamedTuple):
@@ -243,9 +244,9 @@ def read_tag_rules(config: dict[str, Any]) -> TagRules:
     include = read_include(config)
     # Read even when "All datasets" ignores them, so that a broken tag text is refused, hidden or not.
     included_tags = read_form_tags(config, "included_tags")
-    ignored_included_tags: tuple[str, ...] = ()
+    ignored_included_tags: Sequence[str] = ()
     if include == INCLUDE_ALL_DATASETS:
-        included_tags, ignored_included_tags = [], tuple(included_tags)
+        included_tags, ignored_included_tags = [], included_tags
     elif not included_tags:
         all_datasets = INCLUDE_CHOICES[INCLUDE_ALL_DATASETS]
         raise ValueError(f'Give at least one included tag, or choose "{all_datasets}" in "{INCLUDE_LABEL}".')
