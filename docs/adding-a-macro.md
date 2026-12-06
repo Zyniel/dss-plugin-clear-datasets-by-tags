@@ -58,7 +58,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 ## 5. The tests
 
-1. Run `uv run pytest tests/plugin`. These tests already check the form, `runnable.py`, the import rules and the zip of the new macro, and that the bug report form lists it.
+1. Run `uv run pytest tests/plugin`. These tests already check the form, `runnable.py`, the import rules and the zip of the new macro, and that the bug report form lists it: add its name to the "Macro" list of `.github/ISSUE_TEMPLATE/bug_report.yml`.
 2. Create `tests/macros/drop_old_partitions/` and test:
    - the work of the macro, with the fake objects of `tests/support/fakes.py`;
    - its options and their default values;

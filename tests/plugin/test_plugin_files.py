@@ -129,10 +129,12 @@ def test_the_form_describes_its_macro(folder: str) -> None:
 def test_the_bug_report_form_lists_the_macro(folder: str) -> None:
     # A GitHub form cannot read the runnable.json files: its "Macro" list copies their names.
     label = read_form(folder)["meta"]["label"]
-    options = [line.strip() for line in BUG_REPORT_FORM.read_text(encoding="utf-8").splitlines()]
-
+    # The lines of the "Macro" list: from its id to the next field of the form.
+    macro_list = BUG_REPORT_FORM.read_text(encoding="utf-8").split("id: macro", 1)[1].split("- type:", 1)[0]
+    lines = [line.strip() for line in macro_list.splitlines()]
     form_path = BUG_REPORT_FORM.relative_to(ROOT).as_posix()
-    assert f"- {label}" in options, f'Add "{label}" to the "Macro" list of {form_path}.'
+
+    assert f"- {label}" in lines, f'Add "{label}" to the "Macro" list of {form_path}.'
 
 
 def separators_of(form: dict[str, Any]) -> list[str]:
