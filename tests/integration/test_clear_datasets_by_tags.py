@@ -1,4 +1,4 @@
-"""Clear Datasets by Tags and its variant on a real DSS, as a DSS administrator.
+"""The Clear Datasets by Tags macro and its variant on a real DSS, as a DSS administrator.
 
 Rows 9, 10, 11, 28 and 31 of docs/verification.md.
 """
@@ -128,7 +128,8 @@ def test_a_cat_tags_parameter_with_a_tag_is_refused(scratch_project: Any, connec
     assert count_rows(scratch_project, "gold") == ROW_COUNT
 
 
-# The tag texts of Clear Datasets by Tags (CSV): see docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md
+# The tag texts of the Clear Datasets by Tags (CSV) macro: see
+# docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md
 # and docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
 
@@ -174,13 +175,13 @@ def test_a_broken_tag_text_is_refused(scratch_project: Any, connection: str) -> 
             CLEAR,
             {"excluded_tags_text": "Stage:Gold"},
             'excluded_tags_text is a field of "Clear Datasets by Tags (CSV)".',
-            id="a tag text sent to Clear Datasets by Tags, as a call of 2.0.0-beta does",
+            id="a tag text sent to the Clear Datasets by Tags macro, as a call of 2.0.0-beta does",
         ),
         pytest.param(
             CLEAR_CSV,
             {"excluded_tags": ["Stage:Gold"]},
             'excluded_tags is a field of "Clear Datasets by Tags".',
-            id="a list sent to Clear Datasets by Tags (CSV)",
+            id="a list sent to the Clear Datasets by Tags (CSV) macro",
         ),
     ],
 )

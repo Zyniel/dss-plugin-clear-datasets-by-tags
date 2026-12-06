@@ -188,7 +188,8 @@ def test_several_tags_in_both_lists_are_named() -> None:
     assert notices_of(recap) == ["2 tags are both included and excluded. They count as excluded: a, b."]
 
 
-# The tag texts of Clear Datasets by Tags (CSV): see docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md and
+# The tag texts of the Clear Datasets by Tags (CSV) macro: see
+# docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md and
 # docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
 
@@ -252,12 +253,12 @@ INCLUDED_TMP = [
         pytest.param(
             MACRO,
             {"included_tags": ["tmp"], "included_tags_text": "", "excluded_tags_text": " "},
-            id="empty tag texts in Clear Datasets by Tags",
+            id="empty tag texts in the Clear Datasets by Tags macro",
         ),
         pytest.param(
             MACRO,
             {"included_tags": ["tmp"], "included_tags_text": None, "excluded_tags_text": None},
-            id="no tag texts in Clear Datasets by Tags",
+            id="no tag texts in the Clear Datasets by Tags macro",
         ),
         pytest.param(
             CSV_MACRO,
@@ -329,7 +330,7 @@ def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(
             MACRO,
             {"excluded_tags_text": "Stage:Gold", **ALL_DATASETS},
             'excluded_tags_text is a field of "Clear Datasets by Tags (CSV)"',
-            id="tag text in Clear Datasets by Tags",
+            id="tag text in the Clear Datasets by Tags macro",
         ),
         pytest.param(
             CSV_MACRO,

@@ -46,7 +46,7 @@ Rules:
 
 ## Tag text
 
-In Clear Datasets by Tags (CSV), "Included Tags" and "Excluded Tags" are tag texts: text fields that take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as Clear Datasets by Tags lists the tags typed one by one. Their rules follow CSV:
+In Clear Datasets by Tags (CSV), "Included Tags" and "Excluded Tags" are tag texts: text fields that take many tags at once, such as a column pasted from a spreadsheet. The Tags view of the recap lists each of their tags with how many datasets have it, as it lists the tags typed one by one. Their rules follow CSV:
 
 - Commas separate the tags, and so do line breaks: a pasted column gives one tag per line.
 - A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.
@@ -152,9 +152,9 @@ Then:
 
 - **The figures**, on one line: "Cleared" and "Failed" (or "Cleared (Simulate)" in a simulation), "Skipped", "Excluded" if there are excluded tags, and "Selected". Click a figure to show only these datasets in the table. "Selected" shows them all again. On their right: "Scanned" and "Duration". A thin bar under them shows the share of each status.
 - **The settings**, on one line: the included and excluded tags, with "Any" or "All", the first 6 of each list, then "+N more". An included tag on no dataset is yellow: maybe it has a typo. With "All datasets", "Include: All datasets of the project" replaces the included tags. Then the options you changed from their defaults, or "Options: all at their defaults". Click the line to see every option with its value, and "changed" after the ones not at their defaults.
-- **The table**, in two views when the form has tags. Click a view above the table to show it:
+- **The table**, in two views when the run has form tags: included tags, unless "Include" is "All datasets", or excluded tags. Click a view above the table to show it. Each view gives its number of rows:
   - **Selected datasets:** one row per selected dataset, failures first.
-  - **Tags:** one row per tag of the form, the tags on no dataset first. It gives the list of the tag, "On no dataset" or "On datasets", the datasets of the project with the tag, then the selected datasets with the tag in each status of the figures. A dataset can carry several tags, so these counts do not add up to the figures. "+N more" in the settings opens this view. A click on a figure shows the selected datasets again.
+  - **Tags:** one row per form tag: the included tags, unless "Include" is "All datasets", and the excluded tags, the tags on no dataset first. It gives the list of the tag, "On no dataset" or "On datasets", the datasets of the project with the tag, then the selected datasets with the tag in each status of the figures. A dataset can carry several tags, so these counts do not add up to the figures. "+N more" in the settings opens this view. A click on a figure shows the selected datasets again.
 
   In DSS, each table is interactive: sort with the header of a column, filter with its menu, search all columns with the box above, and save the rows with "Export CSV". The CSV contains the status as text, without the icon.
 

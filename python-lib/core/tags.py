@@ -79,8 +79,8 @@ TAG_TEXTS = TagFields(
 class TagForm(NamedTuple):
     """Where the form of a macro gives its tags, and the macro whose form has the other fields.
 
-    Clear Datasets by Tags has the fields of TAGS_ONE_BY_ONE, and its variant Clear Datasets by Tags (CSV) those of
-    TAG_TEXTS. Each refuses a value in the fields of the other one: see
+    The Clear Datasets by Tags macro has the fields of TAGS_ONE_BY_ONE, and its variant, the Clear Datasets by Tags
+    (CSV) macro, those of TAG_TEXTS. Each refuses a value in the fields of the other one: see
     docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
     """
 
@@ -90,7 +90,7 @@ class TagForm(NamedTuple):
 
 
 class GoneTagList(NamedTuple):
-    """A "Cat. Tags" list, gone in 2.0.0: its label in the forms of 1.0.3, and the field that takes its tags."""
+    """A "Cat. Tags" list, gone in 2.0.0-beta: its label in the forms of 1.0.3, and the field that takes its tags."""
 
     gone_label: str
     new_label: str
