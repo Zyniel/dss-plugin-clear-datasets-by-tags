@@ -2,11 +2,13 @@
 
 The macro clears the data of the datasets of a project that match its tag rules: the datasets with the included tags, or all of them, minus the ones with the excluded tags. The definitions, schemas and settings of the datasets stay: only the data is cleared.
 
+Its variant, **Clear Datasets by Tags (CSV)**, does the same work, with the same form and the same recap, but you paste or type its tags as text: see [Tag text](#tag-text).
+
 You cannot undo a clear, and anything that uses a cleared dataset can break until it is rebuilt. The macro only simulates while "Simulate" is checked.
 
 ## Who can run it
 
-The macro is in **Macros > Project maintenance** of each project, for users who can write in the project ("Write project content"). It acts with the rights of the user: it never clears a dataset that the user could not clear by hand.
+The macro and its variant are in **Macros > Project maintenance** of each project, for users who can write in the project ("Write project content"). It acts with the rights of the user: it never clears a dataset that the user could not clear by hand.
 
 Only project administrators can read which datasets are shared with other projects. See [Checks before clearing](#checks-before-clearing).
 
@@ -27,14 +29,13 @@ The tag rules of the form say which datasets the macro takes, and which it leave
 
 In every case, the [options](#the-options) and the [datasets that are never cleared](#datasets-that-are-never-cleared) still apply, and "Simulate" only shows what would be cleared.
 
-With "All datasets", the form hides the included tags and their tag text but keeps their values: the run ignores them, and a grey notice names them. A broken included tag text is still refused. To remove the notice, choose "Datasets with the included tags", empty "Included Tags" and "Included Tags (text)", then choose "All datasets" again.
+With "All datasets", the form hides the included tags but keeps their values: the run ignores them, and a grey notice names them. A broken included tag text is still refused. To remove the notice, choose "Datasets with the included tags", empty "Included Tags", then choose "All datasets" again.
 
-Each list of tags has three fields:
+Each list of tags has two fields:
 
 | Field | Content |
 |---|---|
-| Included Tags / Excluded Tags | The tags, typed, for example `temporary`. Press Enter after each one. A category tag is written `<category>:<value>`, for example `Stage:Raw`: see [Category tags](#category-tags). |
-| Included Tags (text) / Excluded Tags (text) | More tags, pasted or typed at once, separated by commas or line breaks, for example `temporary, Stage:Raw`. They join the tags of the field above, and a tag in both counts once. See [Tag text](#tag-text). |
+| Included Tags / Excluded Tags | The tags. In Clear Datasets by Tags, typed one by one, for example `temporary`: press Enter after each one. In Clear Datasets by Tags (CSV), pasted or typed at once, separated by commas or line breaks, for example `temporary, Stage:Raw`: see [Tag text](#tag-text). A tag given twice counts once. A category tag is written `<category>:<value>`, for example `Stage:Raw`: see [Category tags](#category-tags). |
 | Included tags match / Excluded tags match | "Any": a dataset matches if it has at least one tag of the list. "All": only if it has every tag of the list. |
 
 Rules:
@@ -45,7 +46,7 @@ Rules:
 
 ## Tag text
 
-"Included Tags (text)" and "Excluded Tags (text)" take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as it lists the tags typed one by one. Their rules follow CSV:
+In Clear Datasets by Tags (CSV), "Included Tags" and "Excluded Tags" are tag texts: text fields that take many tags at once, such as a column pasted from a spreadsheet. The recap lists each of their tags with how many datasets have it, as Clear Datasets by Tags lists the tags typed one by one. Their rules follow CSV:
 
 - Commas separate the tags, and so do line breaks: a pasted column gives one tag per line.
 - A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.
@@ -69,15 +70,17 @@ A tag text is refused, like a form that is not valid, and nothing changes, in a 
 
 | Refused when | Example | Message |
 |---|---|---|
-| A quote is not closed. | `a, "keep, temp` | `"Excluded Tags (text)": the quote of tag 2 is not closed.` |
-| Text follows a closing quote. | `"a"b` | `"Excluded Tags (text)": tag 1 has text after its closing quote.` |
-| A tag holds an invisible character, even at its end or after its closing quote: a tab, a line break inside quotes, or another one, such as a zero-width space. | `keep` and `temp` separated by a tab, as in a pasted spreadsheet row | `"Excluded Tags (text)": tag 1 holds a tab (U+0009).` |
+| A quote is not closed. | `a, "keep, temp` | `"Excluded Tags": the quote of tag 2 is not closed.` |
+| Text follows a closing quote. | `"a"b` | `"Excluded Tags": tag 1 has text after its closing quote.` |
+| A tag holds an invisible character, even at its end or after its closing quote: a tab, a line break inside quotes, or another one, such as a zero-width space. | `keep` and `temp` separated by a tab, as in a pasted spreadsheet row | `"Excluded Tags": tag 1 holds a tab (U+0009).` |
 
-The message names the field, and the tag by its place, counted from 1 without the empty ones. A broken quote or a pasted row would give one form tag on no dataset, so the excluded tags would protect nothing, and the notice would name a tag that looks right. With "All datasets", a broken "Included Tags (text)" is refused too, though the form hides it.
+The message names the field, and the tag by its place, counted from 1 without the empty ones. A broken quote or a pasted row would give one form tag on no dataset, so the excluded tags would protect nothing, and the notice would name a tag that looks right. With "All datasets", a broken "Included Tags" is refused too, though the form hides it.
+
+A scenario or an API call can send tags to the fields of the other macro. Each macro refuses them, and nothing changes: ignoring them would clear the datasets that their excluded tags protect. The message names the macro that reads the field, such as `excluded_tags_text is a field of "Clear Datasets by Tags (CSV)". Run that macro, or move its tags into "Excluded Tags".` An empty value passes.
 
 ## Category tags
 
-A DSS administrator can define tag categories, such as `Stage` with the values `Raw` and `Output`, in **Administration > Settings > Global tag categories**: see [the Dataiku docs on tags](https://doc.dataiku.com/dss/13/collaboration/tags.html). DSS shows a tag of a category with the category first, then its value. It stores it as one text, `<category>:<value>`, such as `Stage:Raw`: type it this way in "Included Tags" or "Excluded Tags", or in their tag text.
+A DSS administrator can define tag categories, such as `Stage` with the values `Raw` and `Output`, in **Administration > Settings > Global tag categories**: see [the Dataiku docs on tags](https://doc.dataiku.com/dss/13/collaboration/tags.html). DSS shows a tag of a category with the category first, then its value. It stores it as one text, `<category>:<value>`, such as `Stage:Raw`: type it this way in "Included Tags" or "Excluded Tags", in both macros.
 
 DSS stores any text as a tag, exactly as it is given, and the macro compares the tags exactly. So these are other tags than `Stage:Raw`, which a dataset with `Stage:Raw` does not have:
 
@@ -103,7 +106,7 @@ A typo in a form tag shows in a simulation: a yellow notice names each form tag 
 
 A dataset loaded by hand, by code or by the API, like an input dataset, often has no recipe: check "Clear datasets with no recipe" to clear it.
 
-DSS remembers the values of your last run of the macro in this project, in this browser, even those of a field that the form no longer has. After a plugin update, click **Reset to default** to see the new defaults. A run refused because `included_category_tags` or `excluded_category_tags` is gone, though the form has no "Cat. Tags" list, comes from a run of 1.0.3: "Reset to default" drops these values.
+DSS remembers the values of your last run of the macro in this project, in this browser, even those of a field that the form no longer has. After a plugin update, click **Reset to default** to see the new defaults. A run refused because `included_category_tags` or `excluded_category_tags` is gone, though the form has no "Cat. Tags" list, comes from a run of 1.0.3. A run of Clear Datasets by Tags refused because `included_tags_text` or `excluded_tags_text` is a field of "Clear Datasets by Tags (CSV)", though the form has no tag text, comes from a run of 2.0.0-beta. In both cases, "Reset to default" drops these values.
 
 ## Datasets that are never cleared
 

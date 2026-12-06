@@ -63,4 +63,5 @@ def write_readme_images(images: dict[tuple[str, str], bytes]) -> None:
     :param images: each PNG by the id of its macro and its name, such as ("report-dataset-tags", "form")
     """
     for (macro_id, image_name), png in images.items():
+        (IMAGES / macro_id).mkdir(exist_ok=True)
         (IMAGES / macro_id / f"{image_name}.png").write_bytes(png)

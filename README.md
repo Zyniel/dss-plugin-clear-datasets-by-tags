@@ -32,6 +32,21 @@ The included tag `temporary`, the excluded tag `keep`, and **Simulate** checked.
 
 </details>
 
+### Clear Datasets by Tags (CSV)
+
+The variant of Clear Datasets by Tags for many tags at once: paste or type the included and the excluded tags as text, separated by commas or line breaks, such as a column of a spreadsheet. It does the same work, with the same recap. A tag that holds a comma goes between double quotes: see [tag text](docs/macros/clear-datasets-by-tags/user-guide.md#tag-text).
+
+Documentation: the [user guide](docs/macros/clear-datasets-by-tags/user-guide.md) and the [automation](docs/macros/clear-datasets-by-tags/automation.md) of Clear Datasets by Tags.
+
+<details>
+<summary>The form</summary>
+
+<img src="docs/images/clear-datasets-by-tags-csv/form.png" width="600" alt="The form of Clear Datasets by Tags (CSV): included tags temporary and Stage:Prepared on two lines, excluded tag keep, Simulate checked">
+
+The included tags `temporary` and `Stage:Prepared`, on two lines, the excluded tag `keep`, and **Simulate** checked. The recap is that of Clear Datasets by Tags above.
+
+</details>
+
 ### Report Dataset Tags
 
 Reports how the datasets use tags: tags in use, unused tags, unknown category tags, untagged datasets. Changes nothing.

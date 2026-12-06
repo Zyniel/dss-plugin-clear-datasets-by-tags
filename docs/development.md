@@ -30,13 +30,14 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 ├── python-lib/                   All the code, testable without DSS
 │   ├── core/                     Shared: run a macro, read the form, read a project, tags
 │   ├── recap/                    Shared: the HTML recap and the summary dataset
-│   └── macros/                   The code of each macro, one folder per macro
+│   └── macros/                   The code of each macro, one folder per macro and its variants
 │       ├── clear_datasets_by_tags/
 │       └── report_dataset_tags/
-├── python-runnables/             The macros as DSS sees them, one folder per macro
+├── python-runnables/             The macros as DSS sees them, one folder per macro or variant
 │   ├── clear-datasets-by-tags/
 │   │   ├── runnable.json         The form
 │   │   └── runnable.py           The entry point
+│   ├── clear-datasets-by-tags-csv/
 │   └── report-dataset-tags/      The same two files
 ├── tests/                        pytest tests: core/, recap/ and macros/ mirror python-lib
 │   ├── core/
@@ -167,9 +168,9 @@ Two more workflows release a version: `prepare-release.yml` and `release.yml`. S
 Example with an option of Clear Datasets by Tags:
 
 1. **Code:** in `macros/clear_datasets_by_tags/clearing.py`, add it to `OPTION_DEFAULTS` and `OPTION_LABELS`. The default value must be the safe side.
-2. **Form:** add it to `python-runnables/clear-datasets-by-tags/runnable.json`. A test checks that the default value and the label are the same as in the code.
+2. **Form:** add it to `python-runnables/clear-datasets-by-tags/runnable.json`, and to the form of its variant, `python-runnables/clear-datasets-by-tags-csv/runnable.json`, at the same place. A test checks that the default value and the label are the same as in the code, in both forms.
 3. **Tests:** add it to `OPTION_PARAMS` in `tests/macros/clear_datasets_by_tags/test_form.py`, and test its effect.
-4. **Docs:** the user guide of the macro, its automation page, and the CHANGELOG.
+4. **Docs:** the user guide of the macro, its automation page, and the CHANGELOG. They describe the variant too.
 
 The options of the "Summary" section are the same for all macros, and the "Run" section is the same for all macros that change data: they are in `core/options.py`.
 

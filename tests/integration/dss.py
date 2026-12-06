@@ -18,6 +18,7 @@ def runnable_id(macro_id: str) -> str:
 
 
 CLEAR = runnable_id("clear-datasets-by-tags")
+CLEAR_CSV = runnable_id("clear-datasets-by-tags-csv")
 REPORT = runnable_id("report-dataset-tags")
 
 # Every scratch project starts with this prefix: a test never touches another project.

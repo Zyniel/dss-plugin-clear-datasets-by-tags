@@ -20,10 +20,10 @@ python-lib/
     html.py                Builds the HTML recap and its interactive table
     text.py                The text of the messages: counts, durations, errors of DSS
     dataset.py             Writes the summary dataset
-  macros/                One folder per macro
+  macros/                One folder per macro, with its variants
     clear_datasets_by_tags/
-      __init__.py            Exposes MACRO
-      macro.py               The class of the macro, which connects the two next files
+      __init__.py            Exposes MACRO, and CSV_MACRO for its variant Clear Datasets by Tags (CSV)
+      macro.py               The classes of the macro and of its variant, which connect the two next files
       clearing.py            The work: read the form, decide, clear
       recap.py               The content of the recap: JSON, rows of the summary dataset, HTML page
     report_dataset_tags/   Same layout, with report.py for the work: read and count the tags
@@ -40,16 +40,18 @@ Only the files that DSS calls import `dataiku`:
 These rules keep the macros independent. `tests/plugin/test_import_rules.py` checks them.
 
 - `core` and `recap` never import a macro.
-- A macro never imports another macro. If two macros need the same code, it goes into `core` or `recap`.
-- `runnable.py` imports only its own macro and the shared code.
+- A macro package never imports another one. If two macros of different packages need the same code, it goes into `core` or `recap`.
+- `runnable.py` imports only the package of its macro and the shared code.
 - Nothing in `python-lib` imports `dataiku`.
 - Imports are absolute: `from core.tags import matches`, never `from .tags import matches`.
 
-**When to share code?** When a second macro needs it, not before. For example, `clear_dataset()` stays in `clear_datasets_by_tags` while no other macro clears datasets.
+**When to share code?** When a second macro needs it, not before. For example, `clear_dataset()` stays in `clear_datasets_by_tags` while no macro of another package clears datasets.
+
+**A variant** does the same work as a macro, from another form, such as Clear Datasets by Tags (CSV), whose form takes the tags as tag texts. It is in the package of its macro, with its own folder in `python-runnables`, and its id is the id of its macro, a dash, then what differs: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
 
 ## What a macro provides
 
-Each macro defines a subclass of `MaintenanceMacro` (in `core/macro.py`) and one instance of it, named `MACRO`.
+Each macro defines a subclass of `MaintenanceMacro` (in `core/macro.py`) and one instance of it, named `MACRO`. A variant defines a subclass of the class of its macro, and one instance of it, such as `CSV_MACRO`. The package exposes both.
 
 | Item | Use |
 |---|---|

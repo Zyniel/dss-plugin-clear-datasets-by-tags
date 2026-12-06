@@ -146,9 +146,9 @@ def open_macro(page: Any, project_key: str, label: str) -> Any:
 
 
 def fill_form(dialog: Any, params: dict[str, dict[str, Any]], values: dict[str, Any]) -> None:
-    """Fill the form of a macro, as a user does: check or uncheck a box, add values to a list. The rest stays.
+    """Fill the form of a macro as a user does: check a box, add values to a list, type a text. The rest stays.
 
-    Only the parameters of type STRINGS and BOOLEAN: the forms of the README need no other.
+    Only the parameters of type STRINGS, TEXTAREA and BOOLEAN: the forms of the README need no other.
 
     :param params: the parameters of the form, from runnable.json, by name: their labels and their types
     :param values: the values to give, by name of parameter
@@ -161,6 +161,9 @@ def fill_form(dialog: Any, params: dict[str, dict[str, Any]], values: dict[str, 
             for item in value:
                 field.fill(item)
                 field.press("Enter")
+        elif param_type == "TEXTAREA":
+            field = find_field(dialog, label, "textbox")
+            field.fill(value)
         elif param_type == "BOOLEAN":
             field = find_field(dialog, label, "checkbox")
             field.set_checked(value)

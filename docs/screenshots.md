@@ -1,6 +1,6 @@
 # Screenshots
 
-The README shows each macro with two screenshots taken in DSS: its form, and the recap of a run. The tests of `tests/screenshots` take all four again on the test DSS of the [integration tests](integration-tests.md), on demo projects they create from code, so that they show the plugin of your folder. A run of these tests is a refresh.
+The README shows each macro with two screenshots taken in DSS: its form, and the recap of a run. A variant shows only its form: its recap is that of its macro. The tests of `tests/screenshots` take all five again on the test DSS of the [integration tests](integration-tests.md), on demo projects they create from code, so that they show the plugin of your folder. A run of these tests is a refresh.
 
 ## When to refresh
 
@@ -43,10 +43,10 @@ A config file with no UI login, or a login that DSS refuses, stops the refresh w
 2. Read the keys of the projects. A project `SALES` or `FINANCE` that a refresh did not make stops it: a refresh never touches it.
 3. Start Chromium, and install the zip of your folder, or check the version of the plugin on the DSS, as the integration tests do.
 4. Delete the demo projects left by a refresh that crashed, then create `SALES` and `FINANCE`. Each one is marked at once with the project variable `readme_demo_project`: a refresh only deletes a project with this mark.
-5. Run the Clear Datasets by Tags macro, a simulation that clears nothing, and the Report Dataset Tags macro on `SALES`, through the API. When a result differs from the README, stop, with the expected and the actual values: no browser step runs, and no image changes.
-6. Log in to the DSS UI. For each macro: open it on the Macros page of `SALES`, reset its form to its default values, fill it with the values of the API run, take a screenshot of the form, run the macro, and take a screenshot of the recap of that run.
+5. Run the Clear Datasets by Tags macro and its variant Clear Datasets by Tags (CSV), simulations that clear nothing, and the Report Dataset Tags macro on `SALES`, through the API. When a result differs from the README, stop, with the expected and the actual values: no browser step runs, and no image changes.
+6. Log in to the DSS UI. For each macro: open it on the Macros page of `SALES`, reset its form to its default values, fill it with the values of the API run, take a screenshot of the form, run the macro, and take a screenshot of the recap of that run. The recap of the variant is checked, and not kept.
 7. Check the runs in the UI: their recaps give the results the README states, and say "Run by" the UI login. Check each image: it shows only the dialog, with no line of the page behind it inside the frame.
-8. Write the four images in place of the old ones, once all four are taken and checked. A failure before leaves the old images as they were.
+8. Write the five images in place of the old ones, once all five are taken and checked. A failure before leaves the old images as they were.
 9. Delete `FINANCE`, then `SALES`, also when a step fails.
 
 The first two steps stop all the screenshot tests, before any change. A refresh changes no instance-wide setting, and creates no user and no API key. It also checks its guard on scratch projects, `DSSPM_IT_<random>`, which stand for a project with a demo key.
@@ -69,7 +69,7 @@ The first two steps stop all the screenshot tests, before any change. A refresh 
 
 `FINANCE` builds a dataset from the shared `country_lookup`.
 
-The forms: the Clear Datasets by Tags macro with the included tag `temporary`, the excluded tag `keep`, and "Simulate" checked. The Report Dataset Tags macro with its default values. The run in the UI resets the form to its default values, then fills it with the same values as the API run.
+The forms: the Clear Datasets by Tags macro with the included tag `temporary`, the excluded tag `keep`, and "Simulate" checked. Its variant with the same, and `Stage:Prepared` on a second line of the included tags: it gives the same results. The Report Dataset Tags macro with its default values. The run in the UI resets the form to its default values, then fills it with the same values as the API run.
 
 ### Change the expected results
 
@@ -77,7 +77,7 @@ When a change of the plugin changes a recap on purpose:
 
 1. Run a refresh: it stops, and lists each result that differs, expected and actual.
 2. In the same commit, change `EXPECTED_CLEAR` or `EXPECTED_REPORT`, and the README captions and alt texts that state these results.
-3. Run a refresh again, and commit the four images with them.
+3. Run a refresh again, and commit the five images with them.
 
 To show a new case in the recaps, add a dataset to `SALES_DATASETS`, and a row to the table above. A shared dataset or a tag on a recipe needs more: see `SHARED_DATASET` and `UNUSED_TAG` in the same module. Then change the expected results and the README captions in the same way. To add a macro, see [adding a macro](adding-a-macro.md).
 
@@ -93,6 +93,6 @@ Look at the new images before you commit them: `git diff` only says that they ch
 
 ## When the DSS UI changes
 
-Every detail of the DSS UI that the Dataiku docs do not give is in `tests/screenshots/dss_ui.py`: the labels of the login form, the link to the Macros page, the dialog of a macro (its place, its buttons, its list fields, its body that scrolls, its width), the time a run takes, the size of the window. It fills only the fields of type `STRINGS` and `BOOLEAN`: the forms of the README need no other. They were read on DSS 13.4.4. A refresh finds fields and buttons by their visible English labels and their roles, never by CSS classes. When a DSS upgrade breaks a refresh, fix that module.
+Every detail of the DSS UI that the Dataiku docs do not give is in `tests/screenshots/dss_ui.py`: the labels of the login form, the link to the Macros page, the dialog of a macro (its place, its buttons, its list fields, its body that scrolls, its width), the time a run takes, the size of the window. It fills only the fields of type `STRINGS`, `TEXTAREA` and `BOOLEAN`: the forms of the README need no other. They were read on DSS 13.4.4. A refresh finds fields and buttons by their visible English labels and their roles, never by CSS classes. When a DSS upgrade breaks a refresh, fix that module.
 
 The Python of the repository is 3.9, the version of DSS 13. Playwright 1.61 and Pillow 12 need Python 3.10, and greenlet 3.2.5, which Playwright needs, has no wheel for Python 3.9 on Windows: `pyproject.toml` keeps the versions before them. The lock file then has one version of Playwright, and so one Chromium, until someone changes it.

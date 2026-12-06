@@ -28,11 +28,13 @@ from core.tags import (
     INCLUDE_ALL_DATASETS,
     INCLUDE_CHOICES,
     INCLUDE_LABEL,
+    TagForm,
     TaggedDataset,
     TagRules,
     count_datasets_with_tag,
     describe_match,
     read_tag_rules,
+    refuse_tag_fields_of_another_form,
     select_datasets,
     tags_in_both,
 )
@@ -336,7 +338,11 @@ def build_tag_notices(
 
 
 def run_clearing(
-    project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
+    project: Any,
+    project_key: str,
+    config: dict[str, Any],
+    progress_callback: Callable[[int], None],
+    tag_form: TagForm,
 ) -> dict[str, Any]:
     """Clear the selected datasets and return what the recap needs.
 
@@ -344,10 +350,13 @@ def run_clearing(
     :param project_key: key of this project
     :param config: values of the macro form
     :param progress_callback: called with the percentage of datasets processed
-    :raises ValueError: if the form is not valid, before clearing anything
+    :param tag_form: where the form of the macro gives its tags
+    :raises ValueError: if the form is not valid, or gives a value in the tag fields of the other macro, before
+        clearing anything
     :raises RunBlockedError: in a real run, if a blocker stops it, before clearing anything
     """
-    rules = read_tag_rules(config)
+    refuse_tag_fields_of_another_form(config, tag_form)
+    rules = read_tag_rules(config, tag_form.fields)
     options = read_options(config, project_key)
     simulate = options["simulate"]
 

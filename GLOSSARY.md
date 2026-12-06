@@ -1,6 +1,6 @@
 # Clear Datasets by Tags
 
-A plugin for Dataiku (DSS) with macros to maintain a project: one clears the data of the datasets that match tag rules, one reports how the datasets use tags.
+A plugin for Dataiku (DSS) with macros to maintain a project: one clears the data of the datasets that match tag rules, with a variant that takes the tags as text, and one reports how the datasets use tags.
 
 ## Plugin and macros
 
@@ -9,7 +9,11 @@ Clear Datasets by Tags, the DSS plugin that holds the macros. Say "the plugin", 
 _Avoid_: DSS Project Maintenance
 
 **Macro**:
-One of the project maintenance macros of the plugin: the Clear Datasets by Tags macro or the Report Dataset Tags macro. Say "the <name> macro", never its name alone.
+One of the project maintenance macros of the plugin: the Clear Datasets by Tags macro, its variant the Clear Datasets by Tags (CSV) macro, or the Report Dataset Tags macro. Say "the <name> macro", never its name alone.
+
+**Variant**:
+A macro that does the same work as another macro, from another form, in the same macro package: the Clear Datasets by Tags (CSV) macro is the variant of the Clear Datasets by Tags macro whose form takes tag texts. Its id is the id of its macro, a dash, then what differs.
+_Avoid_: mode, version, flavor
 
 **Macro that changes data**:
 A macro that can change the data of the project, such as the Clear Datasets by Tags macro. It has "Simulate", checked by default.
@@ -133,15 +137,15 @@ _Avoid_: outcome, state
 ## Tags
 
 **List of tags**:
-The included tags or the excluded tags of a form, in three fields: "Included Tags" or "Excluded Tags", where tags are typed one by one, its tag text, and its match. The tags of its first two fields are merged, without duplicates.
+The included tags or the excluded tags of a form, in two fields: "Included Tags" or "Excluded Tags", and its match. In the Clear Datasets by Tags macro, the tags are typed one by one. In its variant, the Clear Datasets by Tags (CSV) macro, they are given as a tag text. A tag given twice counts once.
 _Avoid_: list, for one of its fields
 
 **Form tag**:
-A tag typed in a list of tags of a form, one by one or in its tag text.
+A tag typed in a list of tags of a form, one by one or in a tag text.
 _Avoid_: filter, selector
 
 **Tag text**:
-The text field of a list of tags, where tags are separated by commas, to paste many at once.
+The text field of a list of tags in the Clear Datasets by Tags (CSV) macro, where tags are separated by commas, to paste many at once.
 _Avoid_: CSV field, pasted tags
 
 **Match**:

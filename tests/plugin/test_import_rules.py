@@ -1,8 +1,8 @@
 """Tests of the import rules that keep the macros apart.
 
 - The shared code (core, recap) never imports a macro.
-- A macro never imports another macro.
-- A runnable.py imports only its own macro and the shared code.
+- A macro package never imports another one. It holds a macro and its variants.
+- A runnable.py imports only the package of its macro and the shared code.
 - Nothing in python-lib imports dataiku, so that it can be tested without DSS.
 - Imports are absolute, so that each rule can be read from the import itself.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from support.dataiku_stub import ROOT, RUNNABLES
+from support.packages import find_package
 
 LIB = ROOT / "python-lib"
 SHARED = ("core", "recap")
@@ -63,7 +64,7 @@ def test_the_shared_code_never_imports_a_macro(path: Path) -> None:
     [path for path in library_files() if len(path.relative_to(LIB).parts) > 2 and "macros" in path.parts],
     ids=lambda path: str(path.relative_to(LIB)),
 )
-def test_a_macro_never_imports_another_macro(path: Path) -> None:
+def test_a_macro_package_never_imports_another_one(path: Path) -> None:
     own = f"{MACROS}.{path.relative_to(LIB).parts[1]}"
     other_macros = [
         module for module in imported_modules(path) if is_under(module, MACROS) and not is_under(module, own)
@@ -72,8 +73,8 @@ def test_a_macro_never_imports_another_macro(path: Path) -> None:
 
 
 @pytest.mark.parametrize("folder", sorted(path.parent.name for path in RUNNABLES.glob("*/runnable.py")))
-def test_a_runnable_imports_only_its_macro_and_the_shared_code(folder: str) -> None:
-    own = f"{MACROS}.{folder.replace('-', '_')}"
+def test_a_runnable_imports_only_the_package_of_its_macro_and_the_shared_code(folder: str) -> None:
+    own = f"{MACROS}.{find_package(folder)}"
     modules = [module for module in imported_modules(RUNNABLES / folder / "runnable.py") if is_under(module, *PACKAGES)]
 
     assert own in modules

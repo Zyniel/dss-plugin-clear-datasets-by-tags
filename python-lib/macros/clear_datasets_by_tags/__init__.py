@@ -1,10 +1,13 @@
-"""Macro "Clear Datasets by Tags": clears the data of the datasets matching the included tags and not the excluded ones.
+"""Macro "Clear Datasets by Tags" and its variant: they clear the datasets matching the included tags, not the excluded.
+
+The variant, "Clear Datasets by Tags (CSV)", takes the tags as tag texts, separated by commas.
 
 - clearing.py: the work. Reads the form, decides what to do with each dataset, then clears them.
 - recap.py: what the recap holds: JSON recap, summary dataset rows, HTML page, failure message.
-- macro.py: the MaintenanceMacro that ties them together for the shared runner.
+- macro.py: the two MaintenanceMacros that tie them together for the shared runner. They differ only by their form:
+  the tags typed one by one, or as tag texts.
 """
 
-from macros.clear_datasets_by_tags.macro import MACRO
+from macros.clear_datasets_by_tags.macro import CSV_MACRO, MACRO
 
-__all__ = ["MACRO"]
+__all__ = ["CSV_MACRO", "MACRO"]

@@ -32,9 +32,10 @@ def test_a_refresh_takes_the_readme_screenshots_on_the_demo_projects(
     for macro in macros:
         dialog = dss_ui.open_macro(page, SALES, macro.label)
         dss_ui.fill_form(dialog, macro.params, macro.form)
-        images[macro.macro_id, "form"] = build_readme_image(dss_ui.take_screenshot(page, dialog))
+        shots = {"form": dss_ui.take_screenshot(page, dialog)}
         recap_dialog = dss_ui.run_from_dialog(dialog, macro.label)
-        images[macro.macro_id, "recap"] = build_readme_image(dss_ui.take_screenshot(page, recap_dialog))
+        shots["recap"] = dss_ui.take_screenshot(page, recap_dialog)
+        images.update({(macro.macro_id, name): build_readme_image(shots[name]) for name in macro.images})
         # The recap shown is the one of this run in the UI: its results, and its user.
         ui_recap = read_summary(recap_dialog.inner_html())
         differences += describe_differences(macro.label, macro.expected, macro.read_results(ui_recap))
