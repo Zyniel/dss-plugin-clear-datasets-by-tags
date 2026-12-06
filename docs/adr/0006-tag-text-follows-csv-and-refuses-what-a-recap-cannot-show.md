@@ -1,6 +1,6 @@
 # Tag text follows CSV, and refuses what a recap cannot show
 
-The included and the excluded tags of the Clear Datasets by Tags macro each get a tag text, a text field to paste many tags at once. Since ADR-0007, the tag texts are the form of a variant of the macro, Clear Datasets by Tags (CSV), in place of the lists of tags. DSS stores any text as a tag, commas, quotes, tabs and line breaks included ([verification](../verification.md)), so the rules must reach any tag that a user means, and must not turn a paste into tags that nobody meant. They follow CSV:
+The included and the excluded tags of the Clear Datasets by Tags macro each get a tag text, a text field to paste many tags at once. Since ADR-0007, the tag texts are the form of a variant of the macro, Clear Datasets by Tags (CSV), in place of the fields where tags are typed one by one. DSS stores any text as a tag, commas, quotes, tabs and line breaks included ([verification](../verification.md)), so the rules must reach any tag that a user means, and must not turn a paste into tags that nobody meant. They follow CSV:
 
 - Commas separate the tags, and so do line breaks: a column pasted from a spreadsheet gives one tag per line.
 - A tag that holds a comma goes between double quotes, such as `"a,b"`. Inside quotes, `""` is one quote.

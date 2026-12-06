@@ -4,8 +4,8 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from core.macro import MaintenanceMacro, WorkFailure
-from core.tags import TAG_LISTS, TAG_TEXTS
-from macros.clear_datasets_by_tags.clearing import TagForm, run_clearing
+from core.tags import TAG_TEXTS, TAGS_ONE_BY_ONE, TagForm
+from macros.clear_datasets_by_tags.clearing import run_clearing
 from macros.clear_datasets_by_tags.recap import (
     SUMMARY_COLUMNS,
     build_recap_page,
@@ -30,7 +30,7 @@ class ClearDatasetsByTagsMacro(MaintenanceMacro):
     id = "clear-datasets-by-tags"
     label = LABEL
     summary_columns = SUMMARY_COLUMNS
-    tag_form = TagForm(TAG_LISTS, TAG_TEXTS, CSV_LABEL)
+    tag_form = TagForm(TAGS_ONE_BY_ONE, TAG_TEXTS, CSV_LABEL)
 
     def run(
         self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
@@ -58,7 +58,7 @@ class ClearDatasetsByTagsCsvMacro(ClearDatasetsByTagsMacro):
 
     id = "clear-datasets-by-tags-csv"
     label = CSV_LABEL
-    tag_form = TagForm(TAG_TEXTS, TAG_LISTS, LABEL)
+    tag_form = TagForm(TAG_TEXTS, TAGS_ONE_BY_ONE, LABEL)
 
 
 MACRO = ClearDatasetsByTagsMacro()

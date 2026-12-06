@@ -9,8 +9,8 @@ from core.tags import (
     INCLUDE_TAGS,
     MATCH_ANY,
     MATCH_CHOICES,
-    TAG_LISTS,
     TAG_TEXTS,
+    TAGS_ONE_BY_ONE,
 )
 from macros.clear_datasets_by_tags import CSV_MACRO, MACRO
 from macros.clear_datasets_by_tags.clearing import OPTION_DEFAULTS, OPTION_LABELS
@@ -42,7 +42,7 @@ def test_the_parameters_in_their_order(macro: ClearDatasetsByTagsMacro) -> None:
 
 
 def test_the_macro_gives_its_tags_one_by_one_and_its_variant_as_tag_texts() -> None:
-    assert (MACRO.tag_form.fields, CSV_MACRO.tag_form.fields) == (TAG_LISTS, TAG_TEXTS)
+    assert (MACRO.tag_form.fields, CSV_MACRO.tag_form.fields) == (TAGS_ONE_BY_ONE, TAG_TEXTS)
     assert (MACRO.tag_form.other_macro_label, CSV_MACRO.tag_form.other_macro_label) == (CSV_MACRO.label, MACRO.label)
 
 
@@ -60,7 +60,7 @@ def test_each_field_of_tags_typed_one_by_one_starts_from_its_own_empty_list() ->
     # A DSS form once sent a tag picked in one field in both: each field gets its own default.
     params = named_params(read_form(MACRO.id))
 
-    for field in TAG_LISTS:
+    for field in TAGS_ONE_BY_ONE:
         assert params[field.name]["defaultValue"] == [], field.name
 
 

@@ -10,8 +10,9 @@ from core.tags import (
     INCLUDE_TAGS,
     MATCH_ALL,
     MATCH_ANY,
-    TAG_LISTS,
     TAG_TEXTS,
+    TAGS_ONE_BY_ONE,
+    TagForm,
     TagRules,
     describe_match,
     holds_value,
@@ -28,11 +29,11 @@ from support.fakes import make_dataset
 
 def test_tags_are_trimmed_and_deduplicated() -> None:
     config = {"included_tags": [" a ", "a", "Stage:Raw", "", "Stage:Raw ", None]}
-    assert read_tag_rules(config, TAG_LISTS).included_tags == ["a", "Stage:Raw"]
+    assert read_tag_rules(config, TAGS_ONE_BY_ONE).included_tags == ["a", "Stage:Raw"]
 
 
 def test_a_single_text_is_one_tag_and_not_its_letters() -> None:
-    assert read_tag_rules({"included_tags": "purge"}, TAG_LISTS).included_tags == ["purge"]
+    assert read_tag_rules({"included_tags": "purge"}, TAGS_ONE_BY_ONE).included_tags == ["purge"]
 
 
 def test_both_lists_are_read_with_how_they_match() -> None:
@@ -42,11 +43,13 @@ def test_both_lists_are_read_with_how_they_match() -> None:
         "excluded_tags": ["k", "Stage:Gold"],
     }
 
-    assert read_tag_rules(config, TAG_LISTS) == TagRules(["a", "Stage:Raw"], MATCH_ALL, ["k", "Stage:Gold"], MATCH_ANY)
+    assert read_tag_rules(config, TAGS_ONE_BY_ONE) == TagRules(
+        ["a", "Stage:Raw"], MATCH_ALL, ["k", "Stage:Gold"], MATCH_ANY
+    )
 
 
 def test_an_empty_excluded_list_excludes_nothing() -> None:
-    assert read_tag_rules({"included_tags": ["a"]}, TAG_LISTS).excluded_tags == []
+    assert read_tag_rules({"included_tags": ["a"]}, TAGS_ONE_BY_ONE).excluded_tags == []
 
 
 @pytest.mark.parametrize(
@@ -60,22 +63,22 @@ def test_an_empty_excluded_list_excludes_nothing() -> None:
 )
 def test_the_included_tags_need_at_least_one_tag(config: dict[str, Any]) -> None:
     with pytest.raises(ValueError, match=r'^Give at least one included tag, or choose "All datasets" in "Include"\.$'):
-        read_tag_rules(config, TAG_LISTS)
+        read_tag_rules(config, TAGS_ONE_BY_ONE)
 
 
 @pytest.mark.parametrize("value", [None, ""])
 def test_include_defaults_to_the_included_tags(value: Any) -> None:
-    assert read_tag_rules({"included_scope": value, "included_tags": ["a"]}, TAG_LISTS).include == INCLUDE_TAGS
+    assert read_tag_rules({"included_scope": value, "included_tags": ["a"]}, TAGS_ONE_BY_ONE).include == INCLUDE_TAGS
 
 
 @pytest.mark.parametrize("value", ["all", "ALL", "TAGS ", 1, ["ALL_DATASETS"]])
 def test_include_is_tags_or_all_datasets(value: Any) -> None:
     with pytest.raises(ValueError, match="included_scope must be TAGS or ALL_DATASETS"):
-        read_tag_rules({"included_scope": value, "included_tags": ["a"]}, TAG_LISTS)
+        read_tag_rules({"included_scope": value, "included_tags": ["a"]}, TAGS_ONE_BY_ONE)
 
 
 def test_all_datasets_needs_no_tag() -> None:
-    rules = read_tag_rules({"included_scope": INCLUDE_ALL_DATASETS}, TAG_LISTS)
+    rules = read_tag_rules({"included_scope": INCLUDE_ALL_DATASETS}, TAGS_ONE_BY_ONE)
 
     assert rules == TagRules([], MATCH_ANY, [], MATCH_ANY, INCLUDE_ALL_DATASETS, [])
 
@@ -88,7 +91,7 @@ def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
         "excluded_tags": ["a"],
     }
 
-    rules = read_tag_rules(config, TAG_LISTS)
+    rules = read_tag_rules(config, TAGS_ONE_BY_ONE)
 
     assert (rules.included_tags, rules.excluded_tags) == ([], ["a"])
     assert rules.ignored_included_tags == ["a", "Stage:Raw"]
@@ -96,11 +99,11 @@ def test_all_datasets_ignores_the_included_tags_and_names_them() -> None:
 
 
 def test_no_included_tag_is_ignored_with_the_included_tags() -> None:
-    assert read_tag_rules({"included_tags": ["a"]}, TAG_LISTS).ignored_included_tags == ()
+    assert read_tag_rules({"included_tags": ["a"]}, TAGS_ONE_BY_ONE).ignored_included_tags == ()
 
 
 def test_a_tag_in_both_lists_does_not_stop_reading_the_form() -> None:
-    rules = read_tag_rules({"included_tags": ["Stage:Raw"], "excluded_tags": ["Stage:Raw"]}, TAG_LISTS)
+    rules = read_tag_rules({"included_tags": ["Stage:Raw"], "excluded_tags": ["Stage:Raw"]}, TAGS_ONE_BY_ONE)
 
     assert rules.included_tags == rules.excluded_tags == ["Stage:Raw"]
     assert tags_in_both(rules) == ["Stage:Raw"]
@@ -109,7 +112,7 @@ def test_a_tag_in_both_lists_does_not_stop_reading_the_form() -> None:
 @pytest.mark.parametrize("value", ["any", "both", 1])
 def test_a_match_is_any_or_all(value: Any) -> None:
     with pytest.raises(ValueError, match="included_match must be ANY or ALL"):
-        read_tag_rules({"included_tags": ["a"], "included_match": value}, TAG_LISTS)
+        read_tag_rules({"included_tags": ["a"], "included_match": value}, TAGS_ONE_BY_ONE)
 
 
 # The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
@@ -135,7 +138,7 @@ def test_a_cat_tags_parameter_with_a_tag_is_refused_with_the_field_that_takes_it
     config: dict[str, Any], message: str
 ) -> None:
     with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
-        read_tag_rules(config, TAG_LISTS)
+        read_tag_rules(config, TAGS_ONE_BY_ONE)
 
 
 # Reading a tag text: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
@@ -217,10 +220,10 @@ def test_a_form_reads_only_its_own_tag_fields() -> None:
         "excluded_tags_text": "Stage:Gold",
     }
 
-    lists = read_tag_rules(config, TAG_LISTS)
+    one_by_one = read_tag_rules(config, TAGS_ONE_BY_ONE)
     texts = read_tag_rules(config, TAG_TEXTS)
 
-    assert (lists.included_tags, lists.excluded_tags) == (["a"], ["k"])
+    assert (one_by_one.included_tags, one_by_one.excluded_tags) == (["a"], ["k"])
     assert (texts.included_tags, texts.excluded_tags) == (["b"], ["Stage:Gold"])
 
 
@@ -281,8 +284,8 @@ def test_an_empty_tag_text_gives_no_tag(value: Any) -> None:
         pytest.param(None, False, id="none"),
     ],
 )
-def test_a_list_of_tags_holds_a_value_when_it_holds_a_tag(value: Any, expected: bool) -> None:
-    assert holds_value({"excluded_tags": value}, TAG_LISTS.excluded) is expected
+def test_a_field_of_tags_typed_one_by_one_holds_a_value_when_it_holds_a_tag(value: Any, expected: bool) -> None:
+    assert holds_value({"excluded_tags": value}, TAGS_ONE_BY_ONE.excluded) is expected
 
 
 @pytest.mark.parametrize(
@@ -303,29 +306,27 @@ def test_a_tag_text_holds_a_value_when_it_is_not_blank(value: Any, expected: boo
 
 
 @pytest.mark.parametrize(
-    ("config", "fields", "other_fields", "message"),
+    ("config", "tag_form", "message"),
     [
         pytest.param(
             {"included_tags": ["tmp"], "excluded_tags_text": "Stage:Gold"},
-            TAG_LISTS,
-            TAG_TEXTS,
+            TagForm(TAGS_ONE_BY_ONE, TAG_TEXTS, "Other Macro"),
             'excluded_tags_text is a field of "Other Macro". Run that macro, or move its tags into "Excluded Tags".',
-            id="a tag text in a form of lists",
+            id="a tag text in a form of tags typed one by one",
         ),
         pytest.param(
             {"included_tags_text": "tmp", "included_tags": ["Stage:Raw"]},
-            TAG_TEXTS,
-            TAG_LISTS,
+            TagForm(TAG_TEXTS, TAGS_ONE_BY_ONE, "Other Macro"),
             'included_tags is a field of "Other Macro". Run that macro, or move its tags into "Included Tags".',
-            id="a list in a form of tag texts",
+            id="tags typed one by one in a form of tag texts",
         ),
     ],
 )
 def test_a_tag_field_of_another_form_with_a_value_is_refused_with_the_macro_that_reads_it(
-    config: dict[str, Any], fields: Any, other_fields: Any, message: str
+    config: dict[str, Any], tag_form: TagForm, message: str
 ) -> None:
     with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
-        refuse_tag_fields_of_another_form(config, fields, other_fields, "Other Macro")
+        refuse_tag_fields_of_another_form(config, tag_form)
 
 
 @pytest.mark.parametrize("value", ["", None])
@@ -333,7 +334,7 @@ def test_an_empty_tag_field_of_another_form_passes(value: Any) -> None:
     # A scenario step saved by the form of 2.0.0-beta holds an empty tag text.
     config = {"included_tags": ["tmp"], "included_tags_text": value, "excluded_tags_text": value}
 
-    refuse_tag_fields_of_another_form(config, TAG_LISTS, TAG_TEXTS, "Other Macro")
+    refuse_tag_fields_of_another_form(config, TagForm(TAGS_ONE_BY_ONE, TAG_TEXTS, "Other Macro"))
 
 
 # Matching

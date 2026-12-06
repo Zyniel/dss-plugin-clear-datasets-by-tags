@@ -229,22 +229,43 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> 
     assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_typed_one_by_one))
 
 
-@pytest.mark.parametrize("value", ["", " ", None])
-def test_an_empty_tag_text_saved_by_the_form_of_2_0_0_beta_passes(value: Any) -> None:
+# The included tag tmp, in the form of each macro.
+INCLUDED_TMP = [
+    pytest.param(MACRO, {"included_tags": ["tmp"]}, id=MACRO.id),
+    pytest.param(CSV_MACRO, {"included_tags_text": "tmp"}, id=CSV_MACRO.id),
+]
+
+
+@pytest.mark.parametrize(
+    ("macro", "config"),
+    [
+        # As a scenario step saved by the form of 2.0.0-beta.
+        pytest.param(
+            MACRO,
+            {"included_tags": ["tmp"], "included_tags_text": "", "excluded_tags_text": " "},
+            id="empty tag texts in Clear Datasets by Tags",
+        ),
+        pytest.param(
+            MACRO,
+            {"included_tags": ["tmp"], "included_tags_text": None, "excluded_tags_text": None},
+            id="no tag texts in Clear Datasets by Tags",
+        ),
+        pytest.param(
+            CSV_MACRO,
+            {"included_tags_text": "tmp", "included_tags": [], "excluded_tags": [""]},
+            id="empty fields of tags typed one by one in the CSV variant",
+        ),
+        pytest.param(
+            CSV_MACRO,
+            {"included_tags_text": "tmp", "included_tags": None, "excluded_tags": None},
+            id="no fields of tags typed one by one in the CSV variant",
+        ),
+    ],
+)
+def test_an_empty_tag_field_of_the_other_macro_passes(macro: MaintenanceMacro, config: dict[str, Any]) -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"])])
-    config = {"included_tags": ["tmp"], "included_tags_text": value, "excluded_tags_text": value, **REAL_RUN}
 
-    run(MACRO, project, config)
-
-    assert project.cleared == ["tmp"]
-
-
-@pytest.mark.parametrize("value", [[], [""], None])
-def test_an_empty_list_of_tags_passes_in_the_csv_variant(value: Any) -> None:
-    project = FakeProject([make_dataset("tmp", ["tmp"])])
-    config = {"included_tags_text": "tmp", "included_tags": value, "excluded_tags": value, **REAL_RUN}
-
-    run(CSV_MACRO, project, config)
+    run(macro, project, {**config, **REAL_RUN})
 
     assert project.cleared == ["tmp"]
 
@@ -252,11 +273,12 @@ def test_an_empty_list_of_tags_passes_in_the_csv_variant(value: Any) -> None:
 # The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
 
 
-@pytest.mark.parametrize("macro", [MACRO, CSV_MACRO], ids=lambda macro: macro.id)
+@pytest.mark.parametrize(("macro", "tags"), INCLUDED_TMP)
 @pytest.mark.parametrize("value", [[], [""], "", None])
-def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(macro: MaintenanceMacro, value: Any) -> None:
+def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(
+    macro: MaintenanceMacro, tags: dict[str, Any], value: Any
+) -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"])])
-    tags: dict[str, Any] = {"included_tags": ["tmp"]} if macro is MACRO else {"included_tags_text": "tmp"}
     config = {**tags, "included_category_tags": value, "excluded_category_tags": value, **REAL_RUN}
 
     run(macro, project, config)
@@ -304,7 +326,7 @@ def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(macro: Mainte
             CSV_MACRO,
             {"included_tags_text": "tmp", "excluded_tags": ["Stage:Gold"]},
             'excluded_tags is a field of "Clear Datasets by Tags"',
-            id="list in the CSV variant",
+            id="tags typed one by one in the CSV variant",
         ),
         # Ignoring the excluded category tags of a scenario would clear the datasets they protect.
         pytest.param(

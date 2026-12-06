@@ -28,7 +28,7 @@ from core.tags import (
     INCLUDE_ALL_DATASETS,
     INCLUDE_CHOICES,
     INCLUDE_LABEL,
-    TagFields,
+    TagForm,
     TaggedDataset,
     TagRules,
     count_datasets_with_tag,
@@ -89,19 +89,6 @@ OPTION_LABELS = {
     "purge_partitioned": "Clear partitioned datasets",
     "purge_without_recipe": "Clear datasets with no recipe",
 }
-
-
-class TagForm(NamedTuple):
-    """Where the form of a macro of this package gives its tags, and the macro of the other fields.
-
-    Clear Datasets by Tags has the fields where tags are typed one by one, and its variant Clear Datasets by Tags (CSV)
-    the tag texts. Each refuses a value in the fields of the other one: see
-    docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
-    """
-
-    fields: TagFields
-    other_fields: TagFields
-    other_macro_label: str  # The macro whose form has the other fields, as the Macros page names it.
 
 
 class Blocker(NamedTuple):
@@ -368,7 +355,7 @@ def run_clearing(
         clearing anything
     :raises RunBlockedError: in a real run, if a blocker stops it, before clearing anything
     """
-    refuse_tag_fields_of_another_form(config, tag_form.fields, tag_form.other_fields, tag_form.other_macro_label)
+    refuse_tag_fields_of_another_form(config, tag_form)
     rules = read_tag_rules(config, tag_form.fields)
     options = read_options(config, project_key)
     simulate = options["simulate"]
