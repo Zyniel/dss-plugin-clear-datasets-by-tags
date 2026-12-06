@@ -5,7 +5,7 @@ A plugin for Dataiku (DSS) with macros to maintain a project: one clears the dat
 ## Plugin and macros
 
 **Plugin**:
-Clear Datasets by Tags, the DSS plugin that holds the macros. Say "the plugin", or "the Clear Datasets by Tags plugin", never its name alone.
+The DSS plugin that holds the macros: the Clear Datasets by Tags plugin. Say "the plugin", or "the Clear Datasets by Tags plugin", never its name alone.
 _Avoid_: DSS Project Maintenance
 
 **Macro**:
