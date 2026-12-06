@@ -2,6 +2,10 @@
 
 ## Agent skills
 
+### Phase skills
+
+The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/triage` and `/retro`, are user-only: they load only when the maintainer's message starts with one of them. When a request is one of these phases, such as "write the spec" or "build issue #12", ask the maintainer to send that skill as its own message, then follow the skill it loads.
+
 ### Issue tracker
 
 Issues are tracked in GitHub Issues for `Zyniel/dss-plugin-clear-datasets-by-tags`, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
@@ -28,7 +32,7 @@ What the Dataiku docs say about macros, scenarios and the API, with links, and w
 
 ### Agents in a release
 
-A release follows the runbook, `docs/releasing.md`. An agent may run the release review, start Prepare release, read the CI, run the integration tests on the release branch, and comment on the release pull request. The maintainer alone approves a run or a pull request, merges, and re-runs Release; the Release workflow alone tags and publishes. An agent never does any of these.
+A release follows the runbook, `docs/releasing.md`. An agent may open the release issue, run the release review, start Prepare release, read the CI, run the integration tests on the release branch, and comment on the release pull request. The maintainer alone approves a run or a pull request, merges the release pull request, and re-runs Release; the Release workflow alone tags and publishes. An agent never does any of these.
 
 - **The release review** runs the skill `mattpocock-skills:code-review`, with the tag of the last release as its fixed point: `gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName'`. Its spec is the notes of the next release, `## Unreleased` in `CHANGELOG.md`: each change that users can notice has an entry, and each entry matches the code.
 - **Prepare release** runs with the version the maintainer gives: `gh workflow run prepare-release.yml --ref main -f version=<version>`.
@@ -36,4 +40,12 @@ A release follows the runbook, `docs/releasing.md`. An agent may run the release
 
 ### Spec of a review
 
-What a run shows (the recap, the log, the JSON recap, the summary dataset) is specified by the user guides and automation guides in `docs/macros/`, as well as by the issue: a Spec review checks the diff against both. It also checks that the diff makes no entry of the notes of the next release false, and that its own entry says what the next release changes compared with the last release. The commits that fix review findings go back to the reviewer that found them, with `SendMessage`: it reviews only those commits, until it has nothing open. When that reviewer is gone, a new one, given the findings and those commits, does the same.
+What a run shows (the recap, the log, the JSON recap, the summary dataset) is specified by the user guides and automation guides in `docs/macros/`, as well as by the issue: a Spec review checks the diff against both. It also checks that the diff makes no entry of the notes of the next release false, and that its own entry says what the next release changes compared with the last release.
+
+### Fixes of a review
+
+The commits that fix review findings go back to the reviewer that found them, Standards or Spec, with `SendMessage`: it reviews those commits as a new diff, on its whole axis, until it has nothing open, since a fix can break what no finding named. When that reviewer is gone, a new one, given the findings and those commits, does the same.
+
+### Merges
+
+An agent merges a pull request other than a release pull request only when the maintainer asks it to, once its CI passes and its reviewers have nothing open.

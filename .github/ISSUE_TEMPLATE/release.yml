@@ -1,0 +1,24 @@
+name: Release
+description: A version to release, step by step, as the runbook docs/releasing.md says.
+title: "Release <version>"
+labels: ["ready-for-human"]
+body:
+  - type: textarea
+    id: what-to-build
+    attributes:
+      label: What to build
+      description: What the version ships since the last release, with its issues and pull requests.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: One box per step of the runbook, docs/releasing.md, from step 2 to step 5. Tick each one as its step passes.
+      value: |
+        - [ ] Step 2: the release review has nothing open.
+        - [ ] Step 3: Prepare release, run with the version, opened the release pull request. For a version chosen in place of the one planned, its ADR came first.
+        - [ ] Step 4: the checklist of the release pull request is ticked.
+        - [ ] Step 5: the merge published the version.
+    validations:
+      required: true

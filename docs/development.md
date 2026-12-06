@@ -76,7 +76,7 @@ Git uses it for your commits in this repository, and for the commits Claude Code
     │   └── release.yml           Tags and publishes a version when its release pull request is merged
     ├── rulesets/                 The rulesets of main and of the tags, as releasing.md applies them
     ├── dependabot.yml            Updates the GitHub Actions, once a month
-    ├── ISSUE_TEMPLATE/           The bug report form
+    ├── ISSUE_TEMPLATE/           The forms of a bug report and of a release
     ├── pull_request_template.md  The checklist of a pull request
     ├── CONTRIBUTING.md           How to contribute
     └── SECURITY.md               How to report a vulnerability
@@ -127,7 +127,7 @@ The tests have the same layout as `python-lib`:
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
-| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip. A new macro gets these tests with nothing to write. |
+| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers and the code name each macro as the glossary says. |
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 
@@ -165,7 +165,7 @@ Two more workflows release a version: `prepare-release.yml` and `release.yml`. S
 
 ## Change an option
 
-Example with an option of Clear Datasets by Tags:
+Example with an option of the Clear Datasets by Tags macro:
 
 1. **Code:** in `macros/clear_datasets_by_tags/clearing.py`, add it to `OPTION_DEFAULTS` and `OPTION_LABELS`. The default value must be the safe side.
 2. **Form:** add it to `python-runnables/clear-datasets-by-tags/runnable.json`, and to the form of its variant, `python-runnables/clear-datasets-by-tags-csv/runnable.json`, at the same place. A test checks that the default value and the label are the same as in the code, in both forms.
@@ -181,4 +181,4 @@ The options of the "Summary" section are the same for all macros, and the "Run" 
 
 ## Release a version
 
-See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), have an agent run the release review, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip.
+See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), open the release issue, have an agent run the release review, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip.
