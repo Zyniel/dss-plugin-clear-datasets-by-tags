@@ -1,6 +1,7 @@
-"""Macro "Clear Datasets by Tags" and its variant: they clear the datasets matching the included tags, not the excluded.
+"""The Clear Datasets by Tags macro and its variant: they clear the datasets with the included tags, not the excluded.
 
-The variant, "Clear Datasets by Tags (CSV)", takes the tags as tag texts, separated by commas.
+The variant, the Clear Datasets by Tags (CSV) macro, takes the tags as tag texts, separated by commas or line
+breaks.
 
 - clearing.py: the work. Reads the form, decides what to do with each dataset, then clears them.
 - recap.py: what the recap holds: JSON recap, summary dataset rows, HTML page, failure message.

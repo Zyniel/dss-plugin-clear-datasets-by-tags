@@ -72,7 +72,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 1. Create `docs/macros/drop-old-partitions/user-guide.md` (for users) and, if the macro runs in scenarios, `automation.md`.
 2. Add a section for the macro to "The macros" of the [README](../README.md), with the image of its recap, then of its form in a folded "The form" block: `docs/images/drop-old-partitions/recap.png` and `form.png`. The refresh of the [screenshots](screenshots.md) takes them on a test DSS. In `tests/screenshots/demo_projects.py`:
    - add to `SALES_DATASETS` the datasets the recap of the macro must show, and a row for each to the table of the screenshots page;
-   - write the form of its run, as the README describes it, and the results the README states: a `NamedTuple` of the results, added to `Results`, and the function that reads them from the JSON recap. The refresh fills only the fields of type `STRINGS` and `BOOLEAN`: for another type, extend `fill_form()` in `tests/screenshots/dss_ui.py`;
+   - write the form of its run, as the README describes it, and the results the README states: a `NamedTuple` of the results, added to `Results`, and the function that reads them from the JSON recap. The refresh fills only the fields of type `STRINGS`, `TEXTAREA` and `BOOLEAN`: for another type, extend `fill_form()` in `tests/screenshots/dss_ui.py`;
    - add the macro to `list_readme_macros()`.
 
    Then run the refresh, and write the captions and the alt texts of the README from the expected results.
@@ -87,7 +87,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 ## Add a variant
 
-A variant does the same work as a macro, from another form, such as Clear Datasets by Tags (CSV), whose form takes the tags as tag texts: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md). It goes in the package of its macro.
+A variant does the same work as a macro, from another form, such as the Clear Datasets by Tags (CSV) macro, whose form takes the tags as tag texts: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md). It goes in the package of its macro.
 
 1. **The id:** the id of its macro, a dash, then what differs, such as `clear-datasets-by-tags-csv`.
 2. **The code:** in `macro.py`, a subclass of the class of the macro, with its own `id` and `label`, and what differs in a class attribute, such as `tag_form`. Then an instance of it, such as `CSV_MACRO`, that `__init__.py` exposes next to `MACRO`.

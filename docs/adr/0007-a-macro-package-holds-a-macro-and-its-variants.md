@@ -17,7 +17,7 @@ Each form refuses a value in the tag fields of the other one, like a form that i
 ## Consequences
 
 - The work, the recap, the JSON recap and the summary dataset are the same for both macros. The JSON recap and the summary dataset give the macro id in `macro`.
-- Calls that worked with 2.0.0-beta are refused: a tag text given to Clear Datasets by Tags. 2.0.0-beta is a pre-release, and 2.1.0 is the first version 2 without -beta, so it can refuse them: see `CODING_STANDARDS.md`. 2.0.0 is never released. The notes of 2.1.0 say what to do before the update.
-- DSS remembers the values of the last run of a form in the browser, those of the fields it no longer shows included ([verification](../verification.md), rows 26 and 35). A run of Clear Datasets by Tags with a tag text, before the update, makes the next run refused: **Reset to default** drops the value.
+- Calls that worked with 2.0.0-beta are refused: a tag text given to the Clear Datasets by Tags macro. 2.0.0-beta is a pre-release, and 2.1.0 is the first version 2 without -beta, so it can refuse them: see `CODING_STANDARDS.md`. 2.0.0 is never released: see ADR-0008. The notes of 2.1.0 say what to do before the update.
+- DSS remembers the values of the last run of a form in the browser, those of the fields it no longer shows included ([verification](../verification.md), rows 26 and 35). A run of the Clear Datasets by Tags macro with a tag text, before the update, makes the next run refused: **Reset to default** drops the value.
 - An empty value passes, such as the empty tag text that a form of 2.0.0-beta saved in a scenario step.
 - A variant has its own folder in `python-runnables`, its own form, and its own section in the README, but no package and no guide of its own: the guides of its macro describe it.

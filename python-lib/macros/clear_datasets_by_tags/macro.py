@@ -1,4 +1,4 @@
-"""The MaintenanceMacros of "Clear Datasets by Tags" and of its variant: what the shared runner calls."""
+"""The MaintenanceMacros of the Clear Datasets by Tags macro and of its variant: what the shared runner calls."""
 
 from collections.abc import Callable
 from typing import Any, Optional

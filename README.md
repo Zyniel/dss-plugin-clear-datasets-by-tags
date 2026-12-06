@@ -43,7 +43,7 @@ Documentation: the [user guide](docs/macros/clear-datasets-by-tags/user-guide.md
 
 <img src="docs/images/clear-datasets-by-tags-csv/form.png" width="600" alt="The form of Clear Datasets by Tags (CSV): included tags temporary and Stage:Prepared on two lines, excluded tag keep, Simulate checked">
 
-The included tags `temporary` and `Stage:Prepared`, on two lines, the excluded tag `keep`, and **Simulate** checked. The recap is that of Clear Datasets by Tags above.
+The included tags `temporary` and `Stage:Prepared`, on two lines, the excluded tag `keep`, and **Simulate** checked. It selects the same datasets as the form of the Clear Datasets by Tags macro above, whose recap shows them.
 
 </details>
 

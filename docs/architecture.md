@@ -22,7 +22,7 @@ python-lib/
     dataset.py             Writes the summary dataset
   macros/                One folder per macro, with its variants
     clear_datasets_by_tags/
-      __init__.py            Exposes MACRO, and CSV_MACRO for its variant Clear Datasets by Tags (CSV)
+      __init__.py            Exposes MACRO, and CSV_MACRO for its variant, the Clear Datasets by Tags (CSV) macro
       macro.py               The classes of the macro and of its variant, which connect the two next files
       clearing.py            The work: read the form, decide, clear
       recap.py               The content of the recap: JSON, rows of the summary dataset, HTML page
@@ -47,7 +47,7 @@ These rules keep the macros independent. `tests/plugin/test_import_rules.py` che
 
 **When to share code?** When a second macro needs it, not before. For example, `clear_dataset()` stays in `clear_datasets_by_tags` while no macro of another package clears datasets.
 
-**A variant** does the same work as a macro, from another form, such as Clear Datasets by Tags (CSV), whose form takes the tags as tag texts. It is in the package of its macro, with its own folder in `python-runnables`, and its id is the id of its macro, a dash, then what differs: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
+**A variant** does the same work as a macro, from another form, such as the Clear Datasets by Tags (CSV) macro, whose form takes the tags as tag texts. It is in the package of its macro, with its own folder in `python-runnables`, and its id is the id of its macro, a dash, then what differs: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
 
 ## What a macro provides
 
@@ -98,7 +98,7 @@ Each macro describes its recap with a `RecapPage` (`recap/page.py`). `recap/html
 2. the banners (`Banner`) of the macro, the notices of the run and the result of the summary dataset, sorted by tone: blue (how to read the run), red (data failed, or a real run would stop), yellow (what to check), grey (for information). A banner gives counts for what the summary dataset holds, and details only for what it cannot give, so that its length does not depend on the size of the project;
 3. the figures (`Metric`), on one line. The figures with a status come first: a click on one filters the table. The figures with none, such as the duration, are on their right. When the figures of the statuses add up to the one of every row (`ALL_STATUSES`), a thin bar shows the share of each;
 4. the settings, folded into one line: the sections (`Section`), such as the tags, with their first 6 chips, then the options (`Option`) that are not at their defaults, or "Options: all at their defaults". Opened, a list of every section and every option. `build_options()` marks an option changed by comparing it with the defaults its form is read with: each macro gives the labels and the `OPTION_DEFAULTS` of its checkboxes, and `build_common_options()` compares the options of every form with `RUN_OPTION_DEFAULTS` and `RECAP_OPTION_DEFAULTS`;
-5. the table (`Table`), described by its columns (`Column`) and its statuses (`Status`). With a second table (`RecapPage.second_table`), such as the Tags table of Clear Datasets by Tags, a switch above them shows one table at a time: two radio buttons and their labels, which CSS alone switches. The figures filter the first table, and a click on one shows it again. A section with `in_second_table` names its first chips only: "+N more" opens the second table.
+5. the table (`Table`), described by its columns (`Column`) and its statuses (`Status`). With a second table (`RecapPage.second_table`), such as the Tags table of the Clear Datasets by Tags macro, a switch above them shows one table at a time: two radio buttons and their labels, which CSS alone switches. The figures filter the first table, and a click on one shows it again. A section with `in_second_table` names its first chips only: "+N more" opens the second table.
 
 Kinds of columns:
 
