@@ -13,6 +13,7 @@ body:
       label: Macro
       options:
         - Clear Datasets by Tags
+        - Clear Datasets by Tags (CSV)
         - Report Dataset Tags
         - The plugin itself (install, settings)
     validations:

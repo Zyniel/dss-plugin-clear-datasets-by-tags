@@ -8,6 +8,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 - `tests/plugin/test_macro_names.py` checks that the docs for developers, the notes of the next release, and the comments and docstrings of the code say "the <name> macro" and "the Clear Datasets by Tags plugin", never a name alone, as the glossary says.
 - A reviewer reviews the commits that fix its findings as a new diff, on its whole axis, until it has nothing open. The pull request template asks for the two-axis review of each pull request. A release has its issue, from the template **Release**, and a version chosen in place of the one planned has its ADR: see [releasing](docs/releasing.md).
+- The bug report form lists the Clear Datasets by Tags (CSV) macro, and a test of `tests/plugin` checks that it lists each macro.
 
 ## 2.1.0 - 2026-12-06
 
