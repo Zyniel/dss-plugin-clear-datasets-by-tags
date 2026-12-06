@@ -6,7 +6,7 @@ A call that still sends a value in `included_category_tags` or `excluded_categor
 
 ## Consequences
 
-- Calls that worked before are refused, so the change needs a major version: 2.0.0.
+- Calls that worked before are refused, so the change needs a major version: version 2, from 2.0.0-beta.
 - An empty list, which old forms saved in each Cat. Tags field, is not refused.
-- The Dataiku docs do not say whether a scenario step still sends the value it saved for a field that the form no longer has. If DSS drops it, the refusal cannot catch it, and the excluded category tags of the step are lost without a word. The notes of 2.0.0 say to move them into the excluded tags before updating, and [verification](../verification.md) records what DSS 13.4.4 does.
+- The Dataiku docs do not say whether a scenario step still sends the value it saved for a field that the form no longer has. If DSS drops it, the refusal cannot catch it, and the excluded category tags of the step are lost without a word. The notes of 2.0.0-beta say to move them into the excluded tags before updating, and [verification](../verification.md) records what DSS 13.4.4 does.
 - A typo in a typed category tag, such as `Stage: Raw` for `Stage:Raw`, shows only as a form tag on no dataset: a notice, and the run goes on (ADR-0002). The simulation is the guard.

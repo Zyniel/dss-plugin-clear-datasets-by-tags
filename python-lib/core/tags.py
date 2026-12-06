@@ -90,7 +90,7 @@ class TagForm(NamedTuple):
 
 
 class GoneTagList(NamedTuple):
-    """A "Cat. Tags" list, gone in 2.0.0: its label in the forms of 1.0.3, and the field that takes its tags."""
+    """A "Cat. Tags" list, gone in 2.0.0-beta: its label in the forms of 1.0.3, and the field that takes its tags."""
 
     gone_label: str
     new_label: str
