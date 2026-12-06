@@ -79,6 +79,15 @@ Its default values.
 
 To build the zip from the sources, see [development](docs/development.md#build-the-zip).
 
+## Update from version 1
+
+Version 2 changes the form of Clear Datasets by Tags, and a scenario step or a script that worked with version 1 can fail after the update:
+
+- The "Included Cat. Tags" and "Excluded Cat. Tags" lists are gone. A category tag is typed in "Included Tags" or "Excluded Tags", as DSS writes it, such as `Stage:Raw`: see [category tags](docs/macros/clear-datasets-by-tags/user-guide.md#category-tags).
+- A scenario step or an API call that still gives a tag in `included_category_tags` or `excluded_category_tags` is refused, and clears nothing.
+
+Before you update, move the tags of the "Cat. Tags" lists into "Included Tags" or "Excluded Tags", in each scenario step and each API call. The [CHANGELOG](CHANGELOG.md) gives each step: read "Before you update" in each version after yours.
+
 ## Quick start
 
 In DSS:
