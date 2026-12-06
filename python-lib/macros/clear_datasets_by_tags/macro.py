@@ -51,7 +51,7 @@ class ClearDatasetsByTagsMacro(MaintenanceMacro):
 
 
 class ClearDatasetsByTagsCsvMacro(ClearDatasetsByTagsMacro):
-    """The variant of Clear Datasets by Tags whose form gives the tags as tag texts, separated by commas.
+    """The variant of the Clear Datasets by Tags macro whose form gives the tags as tag texts.
 
     It does the same work, with the same recap. See docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
     """

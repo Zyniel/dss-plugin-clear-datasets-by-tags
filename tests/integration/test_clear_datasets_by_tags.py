@@ -1,4 +1,4 @@
-"""Clear Datasets by Tags and its variant on a real DSS, as a DSS administrator.
+"""The Clear Datasets by Tags macro and its variant on a real DSS, as a DSS administrator.
 
 Rows 9, 10, 11, 28 and 31 of docs/verification.md.
 """
@@ -174,13 +174,13 @@ def test_a_broken_tag_text_is_refused(scratch_project: Any, connection: str) -> 
             CLEAR,
             {"excluded_tags_text": "Stage:Gold"},
             'excluded_tags_text is a field of "Clear Datasets by Tags (CSV)".',
-            id="a tag text sent to Clear Datasets by Tags, as a call of 2.0.0-beta does",
+            id="a tag text sent to the Clear Datasets by Tags macro, as a call of 2.0.0-beta does",
         ),
         pytest.param(
             CLEAR_CSV,
             {"excluded_tags": ["Stage:Gold"]},
             'excluded_tags is a field of "Clear Datasets by Tags".',
-            id="a list sent to Clear Datasets by Tags (CSV)",
+            id="a list sent to the Clear Datasets by Tags (CSV) macro",
         ),
     ],
 )

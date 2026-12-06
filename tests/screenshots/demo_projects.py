@@ -10,6 +10,7 @@ checks the mark before it deletes one. Each function takes handles of the DSS AP
 helpers of the integration tests do.
 """
 
+from collections.abc import Sequence
 from typing import Any, Callable, NamedTuple, Union
 
 from integration.dss import (
@@ -347,7 +348,7 @@ class ReadmeMacro(NamedTuple):
     expected: Results
     read_results: Callable[[dict[str, Any]], Results]
     # The images of the README: the form and the recap. A variant shows only its form: its recap is that of its macro.
-    images: tuple[str, ...]
+    images: list[str]
 
 
 def read_readme_macro(
@@ -355,13 +356,13 @@ def read_readme_macro(
     form: dict[str, Any],
     expected: Results,
     read_results: Callable[[dict[str, Any]], Results],
-    images: tuple[str, ...] = ("form", "recap"),
+    images: Sequence[str] = ("form", "recap"),
 ) -> ReadmeMacro:
     """Return a macro of the README, with the label and the parameters of its runnable.json."""
     definition = read_form(macro_id)
     label = definition["meta"]["label"]
     params = named_params(definition)
-    return ReadmeMacro(macro_id, runnable_id(macro_id), label, params, form, expected, read_results, images)
+    return ReadmeMacro(macro_id, runnable_id(macro_id), label, params, form, expected, read_results, list(images))
 
 
 def list_readme_macros() -> list[ReadmeMacro]:

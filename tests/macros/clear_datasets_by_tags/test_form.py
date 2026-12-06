@@ -22,7 +22,7 @@ MACROS = pytest.mark.parametrize("macro", [MACRO, CSV_MACRO], ids=lambda macro: 
 OPTION_PARAMS = ["simulate", "purge_shared", "purge_partitioned", "purge_without_recipe"]
 COMMON_PARAMS = ["on_error", "recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"]
 CATEGORY_TAG_HINT = "A category tag is written <category>:<value>, such as Stage:Raw."
-TAG_TEXT_HINT = 'Separated by commas. Put a tag that holds a comma between double quotes: "a,b".'
+TAG_TEXT_HINT = 'Separated by commas or line breaks. Put a tag that holds a comma between double quotes: "a,b".'
 
 
 def included_tag_params_of(macro: ClearDatasetsByTagsMacro) -> list[str]:

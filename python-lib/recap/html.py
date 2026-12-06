@@ -322,7 +322,7 @@ GRID_SCRIPT = """
         });
       });
       // The figures filter the first table only. A click on one also shows that table, if hidden.
-      var metrics = figures.read ? root.querySelectorAll(".dtp-metric[data-status]") : [];
+      var metrics = figures.filter_rows ? root.querySelectorAll(".dtp-metric[data-status]") : [];
       Array.prototype.forEach.call(metrics, function (metric) {
         metric.className += " dtp-metric-filter";
         metric.addEventListener("click", function () {
@@ -379,7 +379,7 @@ class GridCdn(TypedDict):
 class GridFigures(TypedDict):
     """Whether the grid script of a table reads the figures of the recap. The grid script reads it as JSON."""
 
-    read: bool  # Only for the first table: the figures filter its rows.
+    filter_rows: bool  # Only for the first table: the figures filter its rows.
     view_radio: str  # The id of the radio button that shows the first table, checked by a click on a figure. Or "".
 
 
@@ -587,13 +587,13 @@ def render_settings(page: RecapPage, second_view_id: str) -> str:
         for section in page.sections
     ]
     if page.options:
-        changed = "".join(
+        changed_options = "".join(
             f'<span class="dtp-tag dtp-tag-changed">{escape_text(option.label)}: {escape_text(option.value)}</span>'
             for option in page.options
             if option.changed
         )
-        if changed:
-            folded.append(f'<span class="dtp-setting">Options changed: {changed}</span>')
+        if changed_options:
+            folded.append(f'<span class="dtp-setting">Options changed: {changed_options}</span>')
         else:
             folded.append('<span class="dtp-setting">Options: all at their defaults</span>')
     for option in page.options:
@@ -711,7 +711,7 @@ def render_grid_script(root_id: str, number: int, page: RecapPage, grid_cdn: Gri
     if table is None or not table.rows:
         return ""
     first_view = view_radio_id(root_id, 1) if page.second_table is not None else ""
-    figures = GridFigures(read=number == 1, view_radio=first_view if number == 1 else "")
+    figures = GridFigures(filter_rows=number == 1, view_radio=first_view if number == 1 else "")
     columns = [column._asdict() for column in table.columns]
     statuses = {
         status.code: {"label": status.label, "order": index, "icon": render_icon(status)}

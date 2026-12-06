@@ -377,9 +377,9 @@ def test_each_table_has_its_grid_script_and_only_the_first_reads_the_figures() -
 
     first, second = html.split("<script>")[1:]
     assert 'var holder = document.getElementById("dtp-recap-r1-table-1");' in first
-    assert 'var figures = {"read": true, "view_radio": "dtp-recap-r1-view-1"};' in first
+    assert 'var figures = {"filter_rows": true, "view_radio": "dtp-recap-r1-view-1"};' in first
     assert 'var holder = document.getElementById("dtp-recap-r1-table-2");' in second
-    assert 'var figures = {"read": false, "view_radio": ""};' in second
+    assert 'var figures = {"filter_rows": false, "view_radio": ""};' in second
     assert '"csvFileName": "tags.csv"' in second
     # A click on a figure shows the first view again, since the figures filter its rows.
     assert "if (radio) { radio.checked = true; }" in first

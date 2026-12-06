@@ -252,12 +252,12 @@ INCLUDED_TMP = [
         pytest.param(
             MACRO,
             {"included_tags": ["tmp"], "included_tags_text": "", "excluded_tags_text": " "},
-            id="empty tag texts in Clear Datasets by Tags",
+            id="empty tag texts in the Clear Datasets by Tags macro",
         ),
         pytest.param(
             MACRO,
             {"included_tags": ["tmp"], "included_tags_text": None, "excluded_tags_text": None},
-            id="no tag texts in Clear Datasets by Tags",
+            id="no tag texts in the Clear Datasets by Tags macro",
         ),
         pytest.param(
             CSV_MACRO,
@@ -329,7 +329,7 @@ def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(
             MACRO,
             {"excluded_tags_text": "Stage:Gold", **ALL_DATASETS},
             'excluded_tags_text is a field of "Clear Datasets by Tags (CSV)"',
-            id="tag text in Clear Datasets by Tags",
+            id="tag text in the Clear Datasets by Tags macro",
         ),
         pytest.param(
             CSV_MACRO,
