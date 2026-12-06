@@ -2,6 +2,27 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
+## Unreleased
+
+### Before you update
+
+- In each scenario step and each API call that gives a tag text to the Clear Datasets by Tags macro, "Included Tags (text)" or "Excluded Tags (text)" (`included_tags_text`, `excluded_tags_text`), move it to the new Clear Datasets by Tags (CSV) macro, which takes these tag texts: see below. An API call changes its macro id to `pyrunnable_clear-datasets-by-tags_clear-datasets-by-tags-csv`, and gives all its tags in the tag texts. A scenario step is replaced by a new step that runs Clear Datasets by Tags (CSV), with all its tags in its tag texts. Or, before the update, move the tags of the tag text into "Included Tags" or "Excluded Tags", and empty the tag text. After the update, Clear Datasets by Tags has no tag text, and a step or a call that still gives a tag text a value fails, with a message that names the macro that reads it, and clears nothing. As with the "Cat. Tags" lists in 2.0.0-beta, a step saved again in the UI after the update keeps the value: delete the step and add it again.
+- On the Macros page of a project, DSS remembers the values of your last run of Clear Datasets by Tags, in your browser, those of the tag texts included. If that run had a tag text, a run after the update is refused, with the same message, though the form no longer shows it. Click **Reset to default** in the form: it drops these values, and sets the other fields back to their defaults, so fill in your tags again.
+
+### Clear Datasets by Tags
+
+- The tag texts move to a variant of the macro, **Clear Datasets by Tags (CSV)**, in the "Project maintenance" section of the Macros page. Its form is the form of Clear Datasets by Tags, but its "Included Tags" and "Excluded Tags" are tag texts: paste or type many tags at once, separated by commas or line breaks, with the rules of [Tag text](docs/macros/clear-datasets-by-tags/user-guide.md#tag-text). It does the same work, with the same recap, JSON recap and summary dataset, where `macro` gives its id, `clear-datasets-by-tags-csv`. Its parameters keep the names of the tag texts, `included_tags_text` and `excluded_tags_text`. The user guide and the automation guide of Clear Datasets by Tags describe it, with its macro id for the API, and the README shows its form.
+- The form of Clear Datasets by Tags no longer has the tag texts: DSS draws a text field at least five rows high, and a plugin cannot change its height. Its description on the Macros page says to use Clear Datasets by Tags (CSV) to paste the tags as text.
+- Each macro refuses the tags of the other one, in a simulation and in a real run, and clears nothing: Clear Datasets by Tags a value in `included_tags_text` or `excluded_tags_text`, and Clear Datasets by Tags (CSV) a tag in `included_tags` or `excluded_tags`. The message names the parameter and the macro that reads it, such as `excluded_tags_text is a field of "Clear Datasets by Tags (CSV)". Run that macro, or move its tags into "Excluded Tags".` An empty value passes, such as the empty tag text that the form of 2.0.0-beta saved in scenario steps. In 2.0.0-beta, Clear Datasets by Tags merged the tags of a list and of its tag text.
+- The message of a broken tag text names the field by its label in Clear Datasets by Tags (CSV), such as `"Excluded Tags": the quote of tag 2 is not closed.`, no longer `"Excluded Tags (text)"`.
+
+### For developers
+
+- A macro package holds a macro and its variants: ADR-0007 records it. `MACRO` and `CSV_MACRO` are in `macros/clear_datasets_by_tags`, and each `runnable.py` imports its own. The id of a variant is the id of its macro, a dash, then what differs. The plugin tests check each folder of `python-runnables` against the macro of the same id, found by `tests/support/packages.py`, and that a `runnable.py` imports only the package of its macro. `docs/architecture.md` gives the new import rule, `docs/adding-a-macro.md` the steps to add a variant, and `GLOSSARY.md` the word variant. ADR-0006 says where the tag texts are.
+- `core/tags.py` reads the form tags from the fields of the form, `TAG_LISTS` or `TAG_TEXTS`, and `refuse_tag_fields_of_another_form()` refuses a value in the other ones. The two macros differ by their `tag_form`.
+- The README screenshot refresh fills a field of type `TEXTAREA`, and takes the form of Clear Datasets by Tags (CSV), with no recap image: five images. The integration tests run the tag texts on Clear Datasets by Tags (CSV), refuse the tags of the other macro on each one, and check that an editor sees the three macros and a reader none of the two that clear data.
+- `docs/verification.md` gives what the Dataiku docs say of `python-lib` and of the height of a `TEXTAREA` field, and what DSS 13.0.0, 13.4.4 and 15.2.0 draw (row 37). DSS 13.4.4 shows Clear Datasets by Tags (CSV) in "Project maintenance", passes a line break of its tag text to the macro, and still sends the tag text of a step saved by 2.0.0-beta, which Clear Datasets by Tags refuses (rows 38 to 40).
+
 ## 2.0.0-beta - 2026-12-05
 
 ### Before you update

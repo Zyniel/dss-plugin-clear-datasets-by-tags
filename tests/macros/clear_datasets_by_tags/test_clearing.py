@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from core.macro import RunBlockedError
-from macros.clear_datasets_by_tags import MACRO
+from core.macro import MaintenanceMacro, RunBlockedError
+from macros.clear_datasets_by_tags import CSV_MACRO, MACRO
 from macros.clear_datasets_by_tags.clearing import (
     SKIP_EXTERNAL,
     SKIP_PARTITIONED,
@@ -119,16 +119,18 @@ def test_all_datasets_without_excluded_tags_clears_every_dataset_the_rules_allow
 
 
 @pytest.mark.parametrize(
-    "included",
+    ("macro", "included"),
     [
-        pytest.param({"included_tags": ["tmp", "Stage:Raw"]}, id="typed one by one"),
-        pytest.param({"included_tags": ["tmp"], "included_tags_text": "tmp, Stage:Raw"}, id="tag text"),
+        pytest.param(MACRO, {"included_tags": ["tmp", "Stage:Raw"]}, id="typed one by one"),
+        pytest.param(CSV_MACRO, {"included_tags_text": "tmp, Stage:Raw"}, id="tag text"),
     ],
 )
-def test_all_datasets_ignores_the_included_tags_with_a_notice(included: dict[str, Any]) -> None:
+def test_all_datasets_ignores_the_included_tags_with_a_notice(
+    macro: MaintenanceMacro, included: dict[str, Any]
+) -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"]), make_dataset("other", [])])
 
-    recap, _ = run(MACRO, project, {**included, **ALL_DATASETS, **REAL_RUN})
+    recap, _ = run(macro, project, {**included, **ALL_DATASETS, **REAL_RUN})
 
     assert project.cleared == ["other", "tmp"]
     assert (recap["included_scope"], recap["included_tags"], recap["included_tag_counts"]) == ("ALL_DATASETS", [], {})
@@ -186,7 +188,8 @@ def test_several_tags_in_both_lists_are_named() -> None:
     assert notices_of(recap) == ["2 tags are both included and excluded. They count as excluded: a, b."]
 
 
-# The tag texts: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+# The tag texts of Clear Datasets by Tags (CSV): see docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md and
+# docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
 
 def make_stage_project() -> FakeProject:
@@ -202,27 +205,23 @@ def make_stage_project() -> FakeProject:
 
 
 def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
-    """Return the JSON recap without the fields that change from one run to the next."""
-    run_fields = ("run_id", "started_at", "duration_seconds")
+    """Return the JSON recap without the fields that change from one run or one macro to the next."""
+    run_fields = ("run_id", "started_at", "duration_seconds", "macro")
     datasets = [{key: value for key, value in row.items() if key != "duration_seconds"} for row in summary["datasets"]]
     return {**{key: value for key, value in summary.items() if key not in run_fields}, "datasets": datasets}
 
 
 def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> None:
-    # The recap holds the merged lists, with no new field: the JSON recap, the summary dataset and the HTML recap
+    # The two macros give the same recap, but for the macro: the JSON recap, the summary dataset and the HTML recap
     # are built from it.
     typed_one_by_one = {"included_tags": ["Stage:Raw", "tmp"], "excluded_tags": ["Stage:Gold"], **REAL_RUN}
-    in_texts = {
-        "included_tags": ["Stage:Raw"],
-        "included_tags_text": 'tmp, "Stage:Raw"',
-        "excluded_tags_text": "Stage:Gold",
-        **REAL_RUN,
-    }
+    in_texts = {"included_tags_text": 'Stage:Raw\ntmp, "Stage:Raw"', "excluded_tags_text": "Stage:Gold", **REAL_RUN}
     project = make_stage_project()
 
-    recap, _ = run(MACRO, project, in_texts)
+    recap, _ = run(CSV_MACRO, project, in_texts)
     recap_typed_one_by_one, _ = run(MACRO, make_stage_project(), typed_one_by_one)
 
+    assert (recap["macro"], recap_typed_one_by_one["macro"]) == ("clear-datasets-by-tags-csv", "clear-datasets-by-tags")
     assert project.cleared == ["raw", "tmp"]
     assert status_of(recap, "raw_gold") == STATUS_EXCLUDED
     assert (recap["included_tags"], recap["included_tag_counts"]) == (["Stage:Raw", "tmp"], {"Stage:Raw": 2, "tmp": 1})
@@ -230,15 +229,37 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> 
     assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_typed_one_by_one))
 
 
+@pytest.mark.parametrize("value", ["", " ", None])
+def test_an_empty_tag_text_saved_by_the_form_of_2_0_0_beta_passes(value: Any) -> None:
+    project = FakeProject([make_dataset("tmp", ["tmp"])])
+    config = {"included_tags": ["tmp"], "included_tags_text": value, "excluded_tags_text": value, **REAL_RUN}
+
+    run(MACRO, project, config)
+
+    assert project.cleared == ["tmp"]
+
+
+@pytest.mark.parametrize("value", [[], [""], None])
+def test_an_empty_list_of_tags_passes_in_the_csv_variant(value: Any) -> None:
+    project = FakeProject([make_dataset("tmp", ["tmp"])])
+    config = {"included_tags_text": "tmp", "included_tags": value, "excluded_tags": value, **REAL_RUN}
+
+    run(CSV_MACRO, project, config)
+
+    assert project.cleared == ["tmp"]
+
+
 # The "Cat. Tags" lists, gone: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
 
 
+@pytest.mark.parametrize("macro", [MACRO, CSV_MACRO], ids=lambda macro: macro.id)
 @pytest.mark.parametrize("value", [[], [""], "", None])
-def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(value: Any) -> None:
+def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(macro: MaintenanceMacro, value: Any) -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"])])
-    config = {"included_tags": ["tmp"], "included_category_tags": value, "excluded_category_tags": value, **REAL_RUN}
+    tags: dict[str, Any] = {"included_tags": ["tmp"]} if macro is MACRO else {"included_tags_text": "tmp"}
+    config = {**tags, "included_category_tags": value, "excluded_category_tags": value, **REAL_RUN}
 
-    run(MACRO, project, config)
+    run(macro, project, config)
 
     assert project.cleared == ["tmp"]
 
@@ -248,43 +269,65 @@ def test_an_empty_cat_tags_parameter_saved_by_an_older_form_passes(value: Any) -
 
 @pytest.mark.parametrize("simulate", [True, False])
 @pytest.mark.parametrize(
-    ("config", "message"),
+    ("macro", "config", "message"),
     [
         # To clear every dataset except the excluded ones, "All datasets" must be chosen.
-        pytest.param({"excluded_tags": ["Stage:Gold"]}, "Give at least one included tag", id="excluded tags only"),
         pytest.param(
-            {"included_tags": ["tmp"], "excluded_tags_text": 'Stage:Raw, "Stage:Gold'},
+            MACRO, {"excluded_tags": ["Stage:Gold"]}, "Give at least one included tag", id="excluded tags only"
+        ),
+        pytest.param(
+            CSV_MACRO,
+            {"included_tags_text": "tmp", "excluded_tags_text": 'Stage:Raw, "Stage:Gold'},
             "the quote of tag 2 is not closed",
             id="broken tag text",
         ),
         pytest.param(
+            CSV_MACRO,
             {"included_tags_text": "tmp, Stage:Gold\u200b", **ALL_DATASETS},
             "tag 2 holds an invisible character",
             id="broken tag text, hidden by All datasets",
         ),
         pytest.param(
-            {"included_tags": ["tmp"], "excluded_tags_text": ["Stage:Gold"]},
+            CSV_MACRO,
+            {"included_tags_text": "tmp", "excluded_tags_text": ["Stage:Gold"]},
             "excluded_tags_text must be a text",
             id="tag text that is not a text",
         ),
+        # Ignoring the excluded tags of the other form would clear the datasets they protect.
+        pytest.param(
+            MACRO,
+            {"excluded_tags_text": "Stage:Gold", **ALL_DATASETS},
+            'excluded_tags_text is a field of "Clear Datasets by Tags (CSV)"',
+            id="tag text in Clear Datasets by Tags",
+        ),
+        pytest.param(
+            CSV_MACRO,
+            {"included_tags_text": "tmp", "excluded_tags": ["Stage:Gold"]},
+            'excluded_tags is a field of "Clear Datasets by Tags"',
+            id="list in the CSV variant",
+        ),
         # Ignoring the excluded category tags of a scenario would clear the datasets they protect.
         pytest.param(
+            MACRO,
             {"included_tags": ["tmp"], "included_category_tags": ["Stage:Raw"]},
             "included_category_tags",
             id="included Cat. Tags",
         ),
         pytest.param(
+            CSV_MACRO,
             {"excluded_category_tags": ["Stage:Gold"], **ALL_DATASETS},
             "excluded_category_tags",
             id="excluded Cat. Tags",
         ),
     ],
 )
-def test_a_refused_form_changes_nothing(config: dict[str, Any], message: str, simulate: bool) -> None:
+def test_a_refused_form_changes_nothing(
+    macro: MaintenanceMacro, config: dict[str, Any], message: str, simulate: bool
+) -> None:
     project = make_stage_project()
 
     with pytest.raises(ValueError, match=re.escape(message)):
-        run(MACRO, project, {**config, "simulate": simulate})
+        run(macro, project, {**config, "simulate": simulate})
 
     assert project.cleared == []
 

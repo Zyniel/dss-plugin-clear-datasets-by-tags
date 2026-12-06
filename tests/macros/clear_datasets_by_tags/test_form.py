@@ -1,73 +1,91 @@
-"""Tests of the macro form, runnable.json: its parameters agree with the code."""
+"""Tests of the forms of the macro and of its variant, their runnable.json: their parameters agree with the code."""
+
+import pytest
 
 from core.tags import (
-    EXCLUDED_TAGS_LABEL,
     INCLUDE_ALL_DATASETS,
     INCLUDE_CHOICES,
     INCLUDE_LABEL,
     INCLUDE_TAGS,
-    INCLUDED_TAGS_LABEL,
     MATCH_ANY,
     MATCH_CHOICES,
+    TAG_LISTS,
     TAG_TEXTS,
 )
-from macros.clear_datasets_by_tags import MACRO
+from macros.clear_datasets_by_tags import CSV_MACRO, MACRO
 from macros.clear_datasets_by_tags.clearing import OPTION_DEFAULTS, OPTION_LABELS
+from macros.clear_datasets_by_tags.macro import ClearDatasetsByTagsMacro
 from support.forms import named_params, read_form
 
-# The parameters of the form, top to bottom.
-INCLUDED_TAG_PARAMS = ["included_tags", "included_tags_text", "included_match"]
-TAG_PARAMS = ["included_scope", *INCLUDED_TAG_PARAMS, "excluded_tags", "excluded_tags_text", "excluded_match"]
+MACROS = pytest.mark.parametrize("macro", [MACRO, CSV_MACRO], ids=lambda macro: macro.id)
+# The parameters of the forms after the tags, top to bottom.
 OPTION_PARAMS = ["simulate", "purge_shared", "purge_partitioned", "purge_without_recipe"]
 COMMON_PARAMS = ["on_error", "recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"]
+CATEGORY_TAG_HINT = "A category tag is written <category>:<value>, such as Stage:Raw."
+TAG_TEXT_HINT = 'Separated by commas. Put a tag that holds a comma between double quotes: "a,b".'
 
 
-def test_the_parameters_in_their_order() -> None:
-    form = read_form(MACRO.id)
+def included_tag_params_of(macro: ClearDatasetsByTagsMacro) -> list[str]:
+    """Return the parameters of the included tags of the form of a macro, top to bottom."""
+    return [macro.tag_form.fields.included.name, "included_match"]
 
-    assert list(named_params(form)) == TAG_PARAMS + OPTION_PARAMS + COMMON_PARAMS
+
+@MACROS
+def test_the_parameters_in_their_order(macro: ClearDatasetsByTagsMacro) -> None:
+    form = read_form(macro.id)
+    excluded_tag_params = [macro.tag_form.fields.excluded.name, "excluded_match"]
+    tag_params = ["included_scope", *included_tag_params_of(macro), *excluded_tag_params]
+
+    assert list(named_params(form)) == tag_params + OPTION_PARAMS + COMMON_PARAMS
     assert form["params"][0]["name"] == "included_scope"  # "Include" and the tags come first, in no section.
     assert form["permissions"] == ["WRITE_CONF"]
+
+
+def test_the_macro_gives_its_tags_one_by_one_and_its_variant_as_tag_texts() -> None:
+    assert (MACRO.tag_form.fields, CSV_MACRO.tag_form.fields) == (TAG_LISTS, TAG_TEXTS)
+    assert (MACRO.tag_form.other_macro_label, CSV_MACRO.tag_form.other_macro_label) == (CSV_MACRO.label, MACRO.label)
+
+
+@MACROS
+def test_the_form_tags_have_the_type_and_the_labels_of_the_code(macro: ClearDatasetsByTagsMacro) -> None:
+    # The refusals name the fields by the labels of the code.
+    params = named_params(read_form(macro.id))
+
+    for field in macro.tag_form.fields:
+        param = params[field.name]
+        assert (param["type"], param["label"]) == ("TEXTAREA" if field.is_text else "STRINGS", field.label)
 
 
 def test_each_field_of_tags_typed_one_by_one_starts_from_its_own_empty_list() -> None:
     # A DSS form once sent a tag picked in one field in both: each field gets its own default.
     params = named_params(read_form(MACRO.id))
 
-    for name in ["included_tags", "excluded_tags"]:
-        assert (params[name]["type"], params[name]["defaultValue"]) == ("STRINGS", [])
-
-
-def test_the_form_tags_have_the_labels_of_the_code() -> None:
-    # The refusal of a "Cat. Tags" parameter names the field that takes its tags, by the label of the code.
-    params = named_params(read_form(MACRO.id))
-
-    assert params["included_tags"]["label"] == INCLUDED_TAGS_LABEL
-    assert params["excluded_tags"]["label"] == EXCLUDED_TAGS_LABEL
+    for field in TAG_LISTS:
+        assert params[field.name]["defaultValue"] == [], field.name
 
 
 def test_the_form_tags_say_how_to_write_a_category_tag() -> None:
     params = named_params(read_form(MACRO.id))
-    category_tag_hint = "A category tag is written <category>:<value>, such as Stage:Raw."
 
-    assert params["included_tags"]["description"] == f"Tags of the datasets to clear. {category_tag_hint}"
-    assert params["excluded_tags"]["description"] == f"Datasets with these tags are never cleared. {category_tag_hint}"
-
-
-def test_each_tag_text_is_a_text_area_with_the_label_of_the_code_and_the_visibility_of_its_list() -> None:
-    # The refusal of a broken tag text names it by the label of the code.
-    params = named_params(read_form(MACRO.id))
-    description = 'Separated by commas. Put a tag that holds a comma between double quotes: "a,b".'
-
-    for list_name, tag_text in TAG_TEXTS.items():
-        param = params[tag_text.name]
-        assert (param["type"], param["label"], param["description"]) == ("TEXTAREA", tag_text.label, description)
-        assert param.get("visibilityCondition") == params[list_name].get("visibilityCondition"), list_name
+    assert params["included_tags"]["description"] == f"Tags of the datasets to clear. {CATEGORY_TAG_HINT}"
+    assert params["excluded_tags"]["description"] == f"Datasets with these tags are never cleared. {CATEGORY_TAG_HINT}"
 
 
-def test_each_match_list_has_the_choices_of_the_code() -> None:
+def test_the_tag_texts_say_how_to_separate_the_tags_and_to_write_a_category_tag() -> None:
+    params = named_params(read_form(CSV_MACRO.id))
+
+    assert params["included_tags_text"]["description"] == (
+        f"Tags of the datasets to clear. {TAG_TEXT_HINT} {CATEGORY_TAG_HINT}"
+    )
+    assert params["excluded_tags_text"]["description"] == (
+        f"Datasets with these tags are never cleared. {TAG_TEXT_HINT} {CATEGORY_TAG_HINT}"
+    )
+
+
+@MACROS
+def test_each_match_list_has_the_choices_of_the_code(macro: ClearDatasetsByTagsMacro) -> None:
     # "Any" and "All", as the user guide and the recap say them: the label of the list names the tags.
-    params = named_params(read_form(MACRO.id))
+    params = named_params(read_form(macro.id))
 
     for name in ["included_match", "excluded_match"]:
         expected = [{"value": value, "label": label} for value, label in MATCH_CHOICES.items()]
@@ -75,8 +93,9 @@ def test_each_match_list_has_the_choices_of_the_code() -> None:
         assert params[name]["defaultValue"] == MATCH_ANY, name
 
 
-def test_option_defaults_and_labels_match_the_code() -> None:
-    params = named_params(read_form(MACRO.id))
+@MACROS
+def test_option_defaults_and_labels_match_the_code(macro: ClearDatasetsByTagsMacro) -> None:
+    params = named_params(read_form(macro.id))
 
     for option, default in OPTION_DEFAULTS.items():
         assert params[option]["defaultValue"] is default, option
@@ -84,8 +103,9 @@ def test_option_defaults_and_labels_match_the_code() -> None:
         assert params[option]["label"] == label, option
 
 
-def test_include_has_the_choices_of_the_code_and_hides_the_included_tags() -> None:
-    params = named_params(read_form(MACRO.id))
+@MACROS
+def test_include_has_the_choices_of_the_code_and_hides_the_included_tags(macro: ClearDatasetsByTagsMacro) -> None:
+    params = named_params(read_form(macro.id))
     scope = params["included_scope"]
 
     assert (scope["type"], scope["label"], scope["defaultValue"], scope["mandatory"]) == (
@@ -96,5 +116,5 @@ def test_include_has_the_choices_of_the_code_and_hides_the_included_tags() -> No
     )
     assert scope["selectChoices"] == [{"value": value, "label": label} for value, label in INCLUDE_CHOICES.items()]
     # "!=": a form without the value, such as one DSS remembered before "Include" existed, still shows the tags.
-    for name in INCLUDED_TAG_PARAMS:
+    for name in included_tag_params_of(macro):
         assert params[name]["visibilityCondition"] == f"model.included_scope != '{INCLUDE_ALL_DATASETS}'", name

@@ -1,10 +1,9 @@
 """Tests of the plugin files, run on every macro: a new macro gets them without writing a test.
 
 For each folder of python-runnables, they check its runnable.json and its runnable.py against the
-macro package of the same name. They also check plugin.json and the plugin zip.
+macro of the same id, in its macro package. They also check plugin.json and the plugin zip.
 """
 
-import importlib
 import re
 import subprocess
 import sys
@@ -29,6 +28,7 @@ from support.dataiku_stub import ROOT, RUNNABLES, install_fake_dataiku, load_mod
 from support.fakes import PROJECT_KEY, FakeClient, FakeProject
 from support.files import read_json
 from support.forms import named_params, read_form
+from support.packages import MACRO_PACKAGES, find_package, list_macros
 
 PLUGIN_ID = "clear-datasets-by-tags"
 # The heading of the macros of the plugin on the Macros page of a project.
@@ -45,16 +45,11 @@ VISIBILITY_CONDITION = re.compile(r"model\.(\w+)(?: != '(\w+)')?")
 ERROR_CHOICE_PARAMS = {"on_error": RUN_ERROR_CHOICES, "on_recap_error": RECAP_ERROR_CHOICES}
 
 MACRO_FOLDERS = sorted(path.name for path in RUNNABLES.iterdir() if path.is_dir() and path.name != "__pycache__")
-MACRO_PACKAGES = sorted(
-    path.name for path in (ROOT / "python-lib" / "macros").iterdir() if (path / "__init__.py").is_file()
-)
 
 
 def macro_of(folder: str) -> MaintenanceMacro:
-    """Return the MACRO of the package named after a folder of python-runnables."""
-    module = importlib.import_module(f"macros.{folder.replace('-', '_')}")
-    macro: MaintenanceMacro = module.MACRO
-    return macro
+    """Return the macro of a folder of python-runnables: the macro of the same id, in its macro package."""
+    return next(macro for macro in list_macros(find_package(folder)) if macro.id == folder)
 
 
 # plugin.json
@@ -92,9 +87,20 @@ def test_the_plugin_settings_have_nothing_for_the_tags_of_the_forms() -> None:
 # Each macro
 
 
-def test_each_macro_folder_has_its_macro_package_and_back() -> None:
+def test_each_macro_folder_has_its_macro_and_back() -> None:
     assert MACRO_FOLDERS
-    assert [folder.replace("-", "_") for folder in MACRO_FOLDERS] == MACRO_PACKAGES
+    assert sorted(macro.id for package in MACRO_PACKAGES for macro in list_macros(package)) == MACRO_FOLDERS
+
+
+@pytest.mark.parametrize("package", MACRO_PACKAGES)
+def test_a_macro_package_holds_the_macro_of_its_name_and_its_variants(package: str) -> None:
+    # A variant does the same work from another form: its id is the id of its macro, a dash, then what differs. See
+    # docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
+    macro_id = package.replace("_", "-")
+    ids = [macro.id for macro in list_macros(package)]
+
+    assert macro_id in ids
+    assert all(id_ == macro_id or id_.startswith(f"{macro_id}-") for id_ in ids), ids
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
@@ -260,7 +266,7 @@ def test_plugin_zip_holds_the_plugin_and_nothing_else() -> None:
     for folder in MACRO_FOLDERS:
         assert f"python-runnables/{folder}/runnable.json" in names
         assert f"python-runnables/{folder}/runnable.py" in names
-        assert f"python-lib/macros/{folder.replace('-', '_')}/__init__.py" in names
+        assert f"python-lib/macros/{find_package(folder)}/__init__.py" in names
     assert "python-lib/core/runner.py" in names
     assert {name.split("/")[0] for name in names} == {
         "plugin.json",

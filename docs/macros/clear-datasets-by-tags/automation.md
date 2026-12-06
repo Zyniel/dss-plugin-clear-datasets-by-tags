@@ -1,6 +1,6 @@
 # Clear Datasets by Tags: automation
 
-Run the macro from a scenario or from the API, and read its results as data.
+Run the macro from a scenario or from the API, and read its results as data. Its variant, Clear Datasets by Tags (CSV), works the same way: only its macro id and the parameters of its tags differ.
 
 ## Scenarios
 
@@ -36,7 +36,7 @@ All columns are text:
 |---|---|
 | `run_id` | Id of the run, the same for all its rows. |
 | `run_started_at` | Start of the run in UTC, for example `2026-11-02T19:10:00Z`. |
-| `macro` | Id of the macro: `clear-datasets-by-tags`. |
+| `macro` | Id of the macro: `clear-datasets-by-tags`, or `clear-datasets-by-tags-csv` for Clear Datasets by Tags (CSV). |
 | `project_key` | The project where the macro ran. |
 | `run_by` | The login of the user who ran it. |
 | `simulate` | `true` or `false`. |
@@ -94,22 +94,36 @@ recap = json.loads(block.group(1))
 print(recap["counts"])
 ```
 
+With Clear Datasets by Tags (CSV), give the tags as tag texts:
+
+```python
+macro = project.get_macro("pyrunnable_clear-datasets-by-tags_clear-datasets-by-tags-csv")
+run_id = macro.run(
+    params={
+        "included_tags_text": "temporary, Department:Marketing",
+        "excluded_tags_text": "keep",
+        "simulate": False,
+    }
+)
+```
+
 A failed run, for example with a form that is not valid, raises an error in `get_result`, with its message.
 
 ### Macro id
 
-`pyrunnable_clear-datasets-by-tags_clear-datasets-by-tags`
+- Clear Datasets by Tags: `pyrunnable_clear-datasets-by-tags_clear-datasets-by-tags`
+- Clear Datasets by Tags (CSV): `pyrunnable_clear-datasets-by-tags_clear-datasets-by-tags-csv`
 
 ### Parameters
 
 | Parameter | Type | Default |
 |---|---|---|
 | `included_scope` | `"TAGS"` (Datasets with the included tags) or `"ALL_DATASETS"` (All datasets) | `"TAGS"` |
-| `included_tags` | list of texts. A category tag is `"<category>:<value>"`. | none |
-| `included_tags_text` | text: tags separated by commas or line breaks, as in [Tag text](user-guide.md#tag-text) | none |
+| `included_tags` | Clear Datasets by Tags only. List of texts. A category tag is `"<category>:<value>"`. | none |
+| `included_tags_text` | Clear Datasets by Tags (CSV) only. Text: tags separated by commas or line breaks, as in [Tag text](user-guide.md#tag-text) | none |
 | `included_match` | `"ANY"` or `"ALL"` | `"ANY"` |
-| `excluded_tags` | list of texts. A category tag is `"<category>:<value>"`. | none |
-| `excluded_tags_text` | text: tags separated by commas or line breaks, as in [Tag text](user-guide.md#tag-text) | none |
+| `excluded_tags` | Clear Datasets by Tags only. List of texts. A category tag is `"<category>:<value>"`. | none |
+| `excluded_tags_text` | Clear Datasets by Tags (CSV) only. Text: tags separated by commas or line breaks, as in [Tag text](user-guide.md#tag-text) | none |
 | `excluded_match` | `"ANY"` or `"ALL"` | `"ANY"` |
 | `simulate` | boolean | `true` |
 | `purge_partitioned` | boolean | `false` |
@@ -125,9 +139,11 @@ A missing parameter takes its default value. A category tag is written as DSS st
 
 **`included_category_tags` and `excluded_category_tags` are gone**, with the "Cat. Tags" lists of the form. A call that still gives a tag in one is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter, and the list that takes its tags: move them into `included_tags` or `excluded_tags`. An empty list, which the forms saved in scenarios, is accepted. A scenario step keeps the value when it is saved again in the UI: delete the step and add it again.
 
-**The tag texts**, `included_tags_text` and `excluded_tags_text`, follow the rules of [Tag text](user-guide.md#tag-text): commas and line breaks separate the tags, and a tag that holds a comma goes between double quotes, such as `"\"a,b\""` in JSON. The tags of a list and of its tag text are merged, duplicates dropped. A broken tag text, or a value that is not a text, such as a list, is refused, in a simulation and in a real run, and clears nothing. With `"ALL_DATASETS"`, `included_tags_text` is ignored, but a broken one is refused too.
+**The tag texts** of Clear Datasets by Tags (CSV), `included_tags_text` and `excluded_tags_text`, follow the rules of [Tag text](user-guide.md#tag-text): commas and line breaks separate the tags, and a tag that holds a comma goes between double quotes, such as `"\"a,b\""` in JSON. A tag given twice counts once. A broken tag text, or a value that is not a text, such as a list, is refused, in a simulation and in a real run, and clears nothing. With `"ALL_DATASETS"`, `included_tags_text` is ignored, but a broken one is refused too.
 
-With `included_scope` `"TAGS"`, at least one included tag is needed, in `included_tags` or `included_tags_text`. With `"ALL_DATASETS"`, the included tags are ignored. See the table of [Select the datasets](user-guide.md#select-the-datasets).
+**Each macro refuses the tag parameters of the other one.** A call to Clear Datasets by Tags with a value in `included_tags_text` or `excluded_tags_text`, or a call to Clear Datasets by Tags (CSV) with a tag in `included_tags` or `excluded_tags`, is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter and the macro that reads it. An empty value passes, such as the empty tag text that the form of 2.0.0-beta saved in scenarios. A call of 2.0.0-beta that gives a tag text to Clear Datasets by Tags moves to Clear Datasets by Tags (CSV): change its macro id, and give all its tags in the tag texts.
+
+With `included_scope` `"TAGS"`, at least one included tag is needed, in `included_tags`, or in `included_tags_text` for Clear Datasets by Tags (CSV). With `"ALL_DATASETS"`, the included tags are ignored. See the table of [Select the datasets](user-guide.md#select-the-datasets).
 
 **Excluded tags only:** a call with excluded tags only is refused, and clears nothing. To clear every dataset except the excluded ones, add `"included_scope": "ALL_DATASETS"`.
 
@@ -149,7 +165,7 @@ The same JSON is in the hidden block of the HTML and on the `RECAP_JSON` line of
 | `run_id`, `macro`, `project_key`, `run_by`, `started_at`, `simulate` | The run. |
 | `options` | The options used, with the same names as the parameters. |
 | `included_scope` | `"TAGS"` or `"ALL_DATASETS"`. |
-| `included_tags`, `included_match`, `excluded_tags`, `excluded_match` | The tags read in the form, each list merged with its tag text, and "Any" or "All". With `"ALL_DATASETS"`, `included_tags` is empty. |
+| `included_tags`, `included_match`, `excluded_tags`, `excluded_match` | The tags read in the form, duplicates dropped, and "Any" or "All". For Clear Datasets by Tags (CSV), the tags of its tag texts. With `"ALL_DATASETS"`, `included_tags` is empty. |
 | `included_tag_counts`, `excluded_tag_counts` | The number of datasets that have each tag. |
 | `sharing_checked`, `recipes_checked` | If each check was possible. |
 | `notices` | What the reader must know. The run continued. |

@@ -24,6 +24,9 @@ class WorkFailure(NamedTuple):
 class MaintenanceMacro(ABC):
     """A macro of the plugin. Each macro package defines a subclass, and one instance of it named MACRO.
 
+    A package can also hold variants of its macro, which do the same work from another form, such as CSV_MACRO: see
+    docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
+
     The recap is a dict. run() returns it, with at least:
 
     - "options": the options of the form, including those of read_recap_options(), and of

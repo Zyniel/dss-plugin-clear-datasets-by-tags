@@ -1,10 +1,11 @@
-"""The MaintenanceMacro of "Clear Datasets by Tags": what the shared runner calls."""
+"""The MaintenanceMacros of "Clear Datasets by Tags" and of its variant: what the shared runner calls."""
 
 from collections.abc import Callable
 from typing import Any, Optional
 
 from core.macro import MaintenanceMacro, WorkFailure
-from macros.clear_datasets_by_tags.clearing import run_clearing
+from core.tags import TAG_LISTS, TAG_TEXTS
+from macros.clear_datasets_by_tags.clearing import TagForm, run_clearing
 from macros.clear_datasets_by_tags.recap import (
     SUMMARY_COLUMNS,
     build_recap_page,
@@ -14,21 +15,27 @@ from macros.clear_datasets_by_tags.recap import (
 )
 from recap.page import RecapPage
 
+# The names of the two macros on the Macros page, as in their runnable.json. A test checks the forms.
+LABEL = "Clear Datasets by Tags"
+CSV_LABEL = "Clear Datasets by Tags (CSV)"
+
 
 class ClearDatasetsByTagsMacro(MaintenanceMacro):
     """Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones.
 
-    Each method calls the function of the same name in clearing.py or recap.py.
+    Its form gives the tags typed one by one. Each method calls the function of the same name in clearing.py or
+    recap.py.
     """
 
     id = "clear-datasets-by-tags"
-    label = "Clear Datasets by Tags"
+    label = LABEL
     summary_columns = SUMMARY_COLUMNS
+    tag_form = TagForm(TAG_LISTS, TAG_TEXTS, CSV_LABEL)
 
     def run(
         self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
     ) -> dict[str, Any]:
-        return run_clearing(project, project_key, config, progress_callback)
+        return run_clearing(project, project_key, config, progress_callback, self.tag_form)
 
     def describe_counts(self, recap: dict[str, Any]) -> str:
         return describe_counts(recap)
@@ -43,4 +50,16 @@ class ClearDatasetsByTagsMacro(MaintenanceMacro):
         return describe_failures(recap)
 
 
+class ClearDatasetsByTagsCsvMacro(ClearDatasetsByTagsMacro):
+    """The variant of Clear Datasets by Tags whose form gives the tags as tag texts, separated by commas.
+
+    It does the same work, with the same recap. See docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
+    """
+
+    id = "clear-datasets-by-tags-csv"
+    label = CSV_LABEL
+    tag_form = TagForm(TAG_TEXTS, TAG_LISTS, LABEL)
+
+
 MACRO = ClearDatasetsByTagsMacro()
+CSV_MACRO = ClearDatasetsByTagsCsvMacro()

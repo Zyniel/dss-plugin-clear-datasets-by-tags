@@ -1,4 +1,7 @@
-"""Clear Datasets by Tags on a real DSS, as a DSS administrator. Rows 9, 10, 11, 28 and 31 of docs/verification.md."""
+"""Clear Datasets by Tags and its variant on a real DSS, as a DSS administrator.
+
+Rows 9, 10, 11, 28 and 31 of docs/verification.md.
+"""
 
 import re
 from typing import Any
@@ -7,6 +10,7 @@ import pytest
 
 from integration.dss import (
     CLEAR,
+    CLEAR_CSV,
     ROW_COUNT,
     add_built_dataset,
     add_uploaded_dataset,
@@ -124,7 +128,8 @@ def test_a_cat_tags_parameter_with_a_tag_is_refused(scratch_project: Any, connec
     assert count_rows(scratch_project, "gold") == ROW_COUNT
 
 
-# The tag texts: see docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
+# The tag texts of Clear Datasets by Tags (CSV): see docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md
+# and docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
 
 def test_tag_texts_select_and_exclude_datasets(scratch_project: Any, connection: str) -> None:
@@ -133,15 +138,10 @@ def test_tag_texts_select_and_exclude_datasets(scratch_project: Any, connection:
     add_built_dataset(scratch_project, "kept", ["Stage:Raw", "keep"], connection)
     add_built_dataset(scratch_project, "other", ["other"], connection)
 
-    config = {
-        "included_tags": ["Stage:Raw"],
-        "included_tags_text": 'Stage:Raw\n"tmp, old"',
-        "excluded_tags_text": "keep",
-        "simulate": False,
-    }
-    recap = run_macro(scratch_project, CLEAR, config)
+    config = {"included_tags_text": 'Stage:Raw\n"tmp, old"', "excluded_tags_text": "keep", "simulate": False}
+    recap = run_macro(scratch_project, CLEAR_CSV, config)
 
-    assert recap["outcome"] == "SUCCESS"
+    assert (recap["outcome"], recap["macro"]) == ("SUCCESS", "clear-datasets-by-tags-csv")
     assert (recap["included_tags"], recap["excluded_tags"]) == (["Stage:Raw", "tmp, old"], ["keep"])
     assert {row["name"]: row["status"] for row in recap["datasets"]} == {
         "raw": "CLEARED",
@@ -160,8 +160,37 @@ def test_a_broken_tag_text_is_refused(scratch_project: Any, connection: str) -> 
     add_built_dataset(scratch_project, "gold", ["Stage:Gold"], connection)
 
     config = {"included_scope": "ALL_DATASETS", "excluded_tags_text": '"Stage:Gold', "simulate": False}
-    message = '"Excluded Tags (text)": the quote of tag 1 is not closed.'
+    message = '"Excluded Tags": the quote of tag 1 is not closed.'
     with pytest.raises(dss_error(), match=re.escape(message)):
-        run_macro(scratch_project, CLEAR, config)
+        run_macro(scratch_project, CLEAR_CSV, config)
+
+    assert count_rows(scratch_project, "gold") == ROW_COUNT
+
+
+@pytest.mark.parametrize(
+    ("macro", "tags", "message"),
+    [
+        pytest.param(
+            CLEAR,
+            {"excluded_tags_text": "Stage:Gold"},
+            'excluded_tags_text is a field of "Clear Datasets by Tags (CSV)".',
+            id="a tag text sent to Clear Datasets by Tags, as a call of 2.0.0-beta does",
+        ),
+        pytest.param(
+            CLEAR_CSV,
+            {"excluded_tags": ["Stage:Gold"]},
+            'excluded_tags is a field of "Clear Datasets by Tags".',
+            id="a list sent to Clear Datasets by Tags (CSV)",
+        ),
+    ],
+)
+def test_the_tags_of_the_other_macro_are_refused(
+    scratch_project: Any, connection: str, macro: str, tags: dict[str, Any], message: str
+) -> None:
+    # Ignoring them would clear the dataset that their excluded tag protects.
+    add_built_dataset(scratch_project, "gold", ["Stage:Gold"], connection)
+
+    with pytest.raises(dss_error(), match=re.escape(message)):
+        run_macro(scratch_project, macro, {**tags, "included_scope": "ALL_DATASETS", "simulate": False})
 
     assert count_rows(scratch_project, "gold") == ROW_COUNT

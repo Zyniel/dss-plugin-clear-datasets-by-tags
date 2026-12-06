@@ -5,19 +5,24 @@ from typing import Any
 
 import pytest
 
+from core.macro import MaintenanceMacro
 from core.runner import RunFailedError
-from macros.clear_datasets_by_tags import MACRO
+from macros.clear_datasets_by_tags import CSV_MACRO, MACRO
 from macros.clear_datasets_by_tags.recap import SUMMARY_COLUMNS
 from support.dataiku_stub import install_fake_dataiku, load_runnable_class
 from support.fakes import PROJECT_KEY, FakeClient, FakeProject, make_dataset
 
 
 def run_runnable(
-    monkeypatch: pytest.MonkeyPatch, project: FakeProject, config: dict[str, Any], opened: list[Any]
+    monkeypatch: pytest.MonkeyPatch,
+    project: FakeProject,
+    config: dict[str, Any],
+    opened: list[Any],
+    macro: MaintenanceMacro = MACRO,
 ) -> tuple[str, list[int]]:
-    """Run the runnable.py of the macro with the fake dataiku package, and return its HTML and its progress."""
+    """Run the runnable.py of a macro with the fake dataiku package, and return its HTML and its progress."""
     install_fake_dataiku(monkeypatch, FakeClient(project), opened)
-    runnable_class = load_runnable_class(MACRO.id)
+    runnable_class = load_runnable_class(macro.id)
     settings = {"ag_grid_url": "https://repo.example.com/ag-grid.js", "ag_grid_integrity": ""}
     runnable = runnable_class(PROJECT_KEY, config, settings)
     assert runnable.get_progress_target() == (100, "NONE")
@@ -49,6 +54,19 @@ def test_the_runnable_clears_writes_the_summary_dataset_and_returns_the_recap(mo
         ("tmp", "CLEARED"),
     ]
     assert "<strong>Summary written.</strong> 3 rows in dataset recap." in html
+
+
+def test_the_runnable_of_the_csv_variant_clears_by_its_tag_texts(monkeypatch: pytest.MonkeyPatch) -> None:
+    project = FakeProject(
+        [make_dataset("tmp", ["tmp"]), make_dataset("raw", ["Stage:Raw"]), make_dataset("kept", ["tmp", "keep"])]
+    )
+    config = {"included_tags_text": "tmp\nStage:Raw", "excluded_tags_text": "keep", "simulate": False}
+
+    html, progress = run_runnable(monkeypatch, project, config, [], CSV_MACRO)
+
+    assert project.cleared == ["raw", "tmp"]
+    assert "Clear Datasets by Tags (CSV) · Project TEST" in html
+    assert progress[-1] == 100
 
 
 def test_on_error_fail_counts_the_failed_datasets(

@@ -11,6 +11,7 @@ import pytest
 
 from integration.dss import (
     CLEAR,
+    CLEAR_CSV,
     REPORT,
     ROW_COUNT,
     add_built_dataset,
@@ -23,10 +24,10 @@ from integration.dss import (
 )
 
 
-def test_an_editor_sees_both_macros(scratch_project: Any, editor: Any) -> None:
+def test_an_editor_sees_the_three_macros(scratch_project: Any, editor: Any) -> None:
     project = give_access(scratch_project, editor, write=True)
 
-    assert {CLEAR, REPORT} <= list_macro_ids(project)
+    assert {CLEAR, CLEAR_CSV, REPORT} <= list_macro_ids(project)
 
 
 def test_an_editor_clears_without_reading_the_sharing(scratch_project: Any, editor: Any, connection: str) -> None:
@@ -58,7 +59,7 @@ def test_a_reader_sees_only_the_report_dataset_tags_macro(scratch_project: Any, 
     macro_ids = list_macro_ids(project)
 
     assert REPORT in macro_ids
-    assert CLEAR not in macro_ids
+    assert not {CLEAR, CLEAR_CSV} & macro_ids
 
 
 def test_a_reader_cannot_clear_data(scratch_project: Any, reader: Any, connection: str) -> None:

@@ -5,11 +5,11 @@ The tag rules of a macro form start with "Include", the parameter included_scope
 - TAGS: the datasets with the included tags. At least one included tag is needed;
 - ALL_DATASETS: every dataset of the project. The included tags are ignored.
 
-Then come two lists, included and excluded, of three fields each:
+Then come two lists, included and excluded, of two fields each:
 
-- included_tags, excluded_tags: the form tags. A category tag is typed as DSS writes it, "<category>:<value>";
-- included_tags_text, excluded_tags_text: the tag texts, more form tags in one text, separated by commas. Each
-  list merges them with the form tags of its first field;
+- the form tags, in the fields of TAG_LISTS or of TAG_TEXTS, as the form has them: included_tags and excluded_tags,
+  typed one by one, or included_tags_text and excluded_tags_text, tag texts separated by commas. A category tag is
+  typed as DSS writes it, "<category>:<value>";
 - included_match, excluded_match: ANY or ALL.
 
 Among the selected datasets, the ones matching the excluded tags are excluded. Without excluded tags,
@@ -47,19 +47,33 @@ INVISIBLE_CATEGORIES = ("Cc", "Cf", "Zl", "Zp")
 INVISIBLE_CHARACTER_NAMES = {"\t": "a tab", "\n": "a line break", "\r": "a line break"}
 
 
-class TagText(NamedTuple):
-    """The tag text of a list of form tags: its parameter and its label in the form."""
+class TagField(NamedTuple):
+    """A field of a form where the form tags of a list are given: its parameter and its label in the form."""
 
     name: str
     label: str
+    # A tag text, of type TEXTAREA, where tags are separated by commas. Else a list of tags typed one by one, of type
+    # STRINGS.
+    is_text: bool
 
 
-# The tag text of each list of tags, by the parameter of the field where its tags are typed one by one. A test
-# checks the form. The parameter names stay for good: scenarios and API calls use them.
-TAG_TEXTS = {
-    "included_tags": TagText("included_tags_text", f"{INCLUDED_TAGS_LABEL} (text)"),
-    "excluded_tags": TagText("excluded_tags_text", f"{EXCLUDED_TAGS_LABEL} (text)"),
-}
+class TagFields(NamedTuple):
+    """The fields where a form gives its included and its excluded tags."""
+
+    included: TagField
+    excluded: TagField
+
+
+# The fields of the form tags, typed one by one or as tag texts: a form has one of the two. A test checks the forms.
+# The parameter names stay for good: scenarios and API calls use them.
+TAG_LISTS = TagFields(
+    TagField("included_tags", INCLUDED_TAGS_LABEL, is_text=False),
+    TagField("excluded_tags", EXCLUDED_TAGS_LABEL, is_text=False),
+)
+TAG_TEXTS = TagFields(
+    TagField("included_tags_text", INCLUDED_TAGS_LABEL, is_text=True),
+    TagField("excluded_tags_text", EXCLUDED_TAGS_LABEL, is_text=True),
+)
 
 
 class GoneTagList(NamedTuple):
@@ -163,7 +177,7 @@ def split_tag_text(text: str, label: str) -> list[str]:
     return entries
 
 
-def read_tag_text(config: dict[str, Any], tag_text: TagText) -> list[str]:
+def read_tag_text(config: dict[str, Any], field: TagField) -> list[str]:
     """Return the tags of a tag text of the form, the text field where tags are separated by commas.
 
     See docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
@@ -171,20 +185,54 @@ def read_tag_text(config: dict[str, Any], tag_text: TagText) -> list[str]:
     :raises ValueError: if the value is not a text, such as a list sent by an API call, or if the tag text is broken,
         or if a tag holds an invisible character, with its label and the place of the tag
     """
-    text = config.get(tag_text.name)
+    text = config.get(field.name)
     if text is None:
         text = ""
     if not isinstance(text, str):
-        raise ValueError(f"{tag_text.name} must be a text, not {text!r}.")
-    return [tag for tag in split_tag_text(text, tag_text.label) if tag]
+        raise ValueError(f"{field.name} must be a text, not {text!r}.")
+    return [tag for tag in split_tag_text(text, field.label) if tag]
 
 
-def read_form_tags(config: dict[str, Any], key: str) -> list[str]:
-    """Return the form tags of a list: the tags of its first field and of its tag text, merged without duplicates.
+def read_form_tags(config: dict[str, Any], field: TagField) -> list[str]:
+    """Return the form tags of a field, typed one by one or in a tag text, without duplicates.
 
-    :raises ValueError: if the tag text is not a text, or is broken: see read_tag_text()
+    :raises ValueError: if a tag text is not a text, or is broken: see read_tag_text()
     """
-    return list(dict.fromkeys(read_tag_field(config, key) + read_tag_text(config, TAG_TEXTS[key])))
+    tags = read_tag_text(config, field) if field.is_text else read_tag_field(config, field.name)
+    return list(dict.fromkeys(tags))
+
+
+def holds_value(config: dict[str, Any], field: TagField) -> bool:
+    """Tell whether a field of the form holds a value: a tag in a list, or a text that is not blank in a tag text.
+
+    A value of another type in a tag text, such as a list sent by an API call, is a value too.
+    """
+    if not field.is_text:
+        return bool(read_tag_field(config, field.name))
+    value = config.get(field.name)
+    return bool(value.strip()) if isinstance(value, str) else bool(value)
+
+
+def refuse_tag_fields_of_another_form(
+    config: dict[str, Any], fields: TagFields, other_fields: TagFields, other_macro_label: str
+) -> None:
+    """Refuse a value in the tag fields of the form of another macro, which this form does not have.
+
+    Ignoring it would clear the datasets that its excluded tags protect. An empty value passes, such as the empty
+    tag text that a scenario step saved: see docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
+
+    :param fields: the tag fields of this form
+    :param other_fields: the tag fields of the other form
+    :param other_macro_label: the macro whose form has the other fields, as the Macros page names it
+    :raises ValueError: if a field of the other form holds a value, with the macro that reads it and the field of
+        this form that takes its tags
+    """
+    for other_field, field in zip(other_fields, fields):
+        if holds_value(config, other_field):
+            raise ValueError(
+                f'{other_field.name} is a field of "{other_macro_label}". Run that macro, or move its tags into '
+                f'"{field.label}".'
+            )
 
 
 def refuse_category_tag_lists(config: dict[str, Any]) -> None:
@@ -225,12 +273,13 @@ def read_include(config: dict[str, Any]) -> str:
     return include
 
 
-def read_tag_rules(config: dict[str, Any]) -> TagRules:
+def read_tag_rules(config: dict[str, Any], fields: TagFields) -> TagRules:
     """Return the tag rules: which datasets "Include" selects, the included and excluded tags, and how each matches.
 
     With "All datasets", the included tags are ignored, and kept in ignored_included_tags. A tag in both
     lists does not stop the run: the excluded tags still apply, which is the safe side. See tags_in_both().
 
+    :param fields: the fields where the form gives its tags: TAG_LISTS or TAG_TEXTS
     :raises ValueError: if a "Cat. Tags" list holds a tag, if "Include" or a match is not one of its choices, if
         "Include" asks for the included tags and there is none, or if a tag text is not a text or is broken, even a
         hidden one
@@ -238,7 +287,7 @@ def read_tag_rules(config: dict[str, Any]) -> TagRules:
     refuse_category_tag_lists(config)
     include = read_include(config)
     # Read even when "All datasets" ignores them, so that a broken tag text is refused, hidden or not.
-    included_tags = read_form_tags(config, "included_tags")
+    included_tags = read_form_tags(config, fields.included)
     ignored_included_tags: Sequence[str] = ()
     if include == INCLUDE_ALL_DATASETS:
         included_tags, ignored_included_tags = [], included_tags
@@ -248,7 +297,7 @@ def read_tag_rules(config: dict[str, Any]) -> TagRules:
     return TagRules(
         included_tags,
         read_match(config, "included_match"),
-        read_form_tags(config, "excluded_tags"),
+        read_form_tags(config, fields.excluded),
         read_match(config, "excluded_match"),
         include,
         ignored_included_tags,

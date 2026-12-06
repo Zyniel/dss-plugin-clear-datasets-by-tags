@@ -1,6 +1,6 @@
 """The demo projects of the README screenshots, SALES and FINANCE, and the results the README states for them.
 
-A refresh builds them on the test DSS, runs both macros on SALES through the API, checks the results below, and
+A refresh builds them on the test DSS, runs the macros on SALES through the API, checks the results below, and
 deletes the projects at the end. The datasets and their tags are those of the screenshots taken by hand on DSS 13.4.4.
 When a change of the plugin changes a result on purpose, change the expected results and the README captions
 together: see docs/screenshots.md.
@@ -104,6 +104,9 @@ Results = Union[ClearResults, ReportResults]
 
 # The forms of the runs, as the README describes them.
 CLEAR_FORM = {"included_tags": ["temporary"], "excluded_tags": ["keep"], "simulate": True}
+# Two included tags on two lines, as pasted: Stage:Prepared is only on a dataset that has temporary too, so the results
+# are those of CLEAR_FORM.
+CLEAR_CSV_FORM = {"included_tags_text": "temporary\nStage:Prepared", "excluded_tags_text": "keep", "simulate": True}
 REPORT_FORM: dict[str, Any] = {}  # The default values.
 
 # The results the README states. Change them together with the README captions.
@@ -343,20 +346,30 @@ class ReadmeMacro(NamedTuple):
     form: dict[str, Any]
     expected: Results
     read_results: Callable[[dict[str, Any]], Results]
+    # The images of the README: the form and the recap. A variant shows only its form: its recap is that of its macro.
+    images: tuple[str, ...]
 
 
 def read_readme_macro(
-    macro_id: str, form: dict[str, Any], expected: Results, read_results: Callable[[dict[str, Any]], Results]
+    macro_id: str,
+    form: dict[str, Any],
+    expected: Results,
+    read_results: Callable[[dict[str, Any]], Results],
+    images: tuple[str, ...] = ("form", "recap"),
 ) -> ReadmeMacro:
     """Return a macro of the README, with the label and the parameters of its runnable.json."""
     definition = read_form(macro_id)
     label = definition["meta"]["label"]
-    return ReadmeMacro(macro_id, runnable_id(macro_id), label, named_params(definition), form, expected, read_results)
+    params = named_params(definition)
+    return ReadmeMacro(macro_id, runnable_id(macro_id), label, params, form, expected, read_results, images)
 
 
 def list_readme_macros() -> list[ReadmeMacro]:
     """Return the macros the README shows, in the order of the README."""
     return [
         read_readme_macro("clear-datasets-by-tags", CLEAR_FORM, EXPECTED_CLEAR, read_clear_results),
+        read_readme_macro(
+            "clear-datasets-by-tags-csv", CLEAR_CSV_FORM, EXPECTED_CLEAR, read_clear_results, images=("form",)
+        ),
         read_readme_macro("report-dataset-tags", REPORT_FORM, EXPECTED_REPORT, read_report_results),
     ]

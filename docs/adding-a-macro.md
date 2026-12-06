@@ -23,7 +23,7 @@ Create `python-lib/macros/drop_old_partitions/` with:
 Rules:
 
 - **Use the shared code:** `core/options.py` to read the form, `core/project.py` to read the project, `core/tags.py` to select datasets by tags, `recap/page.py` to describe the recap, `recap/text.py` for the text of the messages.
-- **Never import another macro.** If code of another macro is useful, move it to `core` or `recap`, with its tests.
+- **Never import another macro package.** If code of another package is useful, move it to `core` or `recap`, with its tests. A variant of the macro, which does the same work from another form, goes in the same package: see [Add a variant](#add-a-variant).
 - **Simulate by default.** A macro that changes data simulates by default ("Simulate" checked). Choose the default of each other option with care: an API call that sends no value gets it. A macro that only reads has no "Simulate" option.
 - **Stop at the first error when asked.** When `options["on_error"]` is `ON_ERROR_STOP` ("Raise exception"), stop the work at the first failure, and mark the items not tried. The runner then ends the run in error.
 - **Decide before you act.** Find all the blockers before you change anything, then raise `RunBlockedError` if there is one.
@@ -84,3 +84,13 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 2. Check that the macro is in the **Project maintenance** section.
 3. Run it as a simulation, then for real, on a test project.
 4. Write the results in [verification](verification.md).
+
+## Add a variant
+
+A variant does the same work as a macro, from another form, such as Clear Datasets by Tags (CSV), whose form takes the tags as tag texts: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md). It goes in the package of its macro.
+
+1. **The id:** the id of its macro, a dash, then what differs, such as `clear-datasets-by-tags-csv`.
+2. **The code:** in `macro.py`, a subclass of the class of the macro, with its own `id` and `label`, and what differs in a class attribute, such as `tag_form`. Then an instance of it, such as `CSV_MACRO`, that `__init__.py` exposes next to `MACRO`.
+3. **The form and the entry point:** steps 3 and 4, in `python-runnables/<id of the variant>/`. Its `runnable.py` imports the instance of the variant from the package of its macro.
+4. **The tests:** steps 5 and 7, in the tests of its macro. `tests/plugin` already checks its form, its `runnable.py` and the import rules.
+5. **The documentation:** the user guide and the automation guide of its macro describe it, and the README gives it a section with the screenshot of its form.
