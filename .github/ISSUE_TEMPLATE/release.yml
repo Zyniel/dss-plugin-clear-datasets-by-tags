@@ -1,0 +1,28 @@
+name: Release
+description: A version to release, and the acceptance criteria of its runbook, docs/releasing.md.
+title: "Release <version>"
+labels: ["ready-for-human"]
+body:
+  - type: textarea
+    id: what-to-build
+    attributes:
+      label: What to build
+      description: >-
+        What the version ships since the last release, with its issues and pull requests. A call that it refuses, and
+        a version that it leaves unreleased, with the ADR that records it.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Tick each one as its step of the runbook passes.
+      value: |
+        - [ ] An agent ran the release review of everything since the last release, with the notes of the next release as its spec. What it found is fixed on `main`, and both reviewers have nothing open.
+        - [ ] When the version leaves a planned version unreleased, an ADR records the choice.
+        - [ ] Prepare release, run with the version, opened the release pull request.
+        - [ ] The maintainer approved its CI run, and it passed.
+        - [ ] The integration tests passed on the release branch, on the test DSS, with `install_plugin: true`. Their result is in a comment on the release pull request.
+        - [ ] The merge published the version, with the plugin zip and the notes. While the release pull request was open, nothing else was merged into `main`.
+    validations:
+      required: true
