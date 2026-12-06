@@ -14,7 +14,7 @@ from recap.html import (
     AG_GRID_DEFAULT_URL,
     ICON_SHAPES,
     STYLE,
-    build_common_option_chips,
+    build_common_options,
     read_grid_cdn,
     render_recap_html,
     to_html_script_json,
@@ -34,6 +34,7 @@ from recap.page import (
     Chip,
     Column,
     Metric,
+    Option,
     RecapPage,
     Section,
     Table,
@@ -153,51 +154,121 @@ def test_no_banner_when_there_is_nothing_to_say() -> None:
     assert "dtp-banner" not in html.split("</style>")[1]
 
 
-def test_metrics_with_their_tone_and_status_filter() -> None:
-    metrics = [Metric("Done", "2", TONE_SUCCESS, STATUS_DONE), Metric("Duration", "0.42 s")]
+def test_the_figures_are_one_strip_with_the_facts_on_its_right() -> None:
+    metrics = [
+        Metric("Done", "2", TONE_SUCCESS, STATUS_DONE),
+        Metric("Selected", "2", status=ALL_STATUSES),
+        Metric("Scanned", "5"),
+        Metric("Duration", "0.42 s"),
+    ]
+
+    html = html_of(make_page(metrics=metrics))
+
+    # The figures with a status filter the table; the facts, with none, do not.
+    assert (
+        '<div class="dtp-figures"><div class="dtp-strip">'
+        '<span class="dtp-metric" data-status="DONE"><span class="dtp-metric-value dtp-success">2</span> '
+        '<span class="dtp-metric-label">Done</span></span>'
+        '<span class="dtp-metric" data-status="ALL"><span class="dtp-metric-value">2</span> '
+        '<span class="dtp-metric-label">Selected</span></span></div>'
+        '<div class="dtp-facts">'
+        '<span class="dtp-metric"><span class="dtp-metric-value">5</span> '
+        '<span class="dtp-metric-label">Scanned</span></span>'
+        '<span class="dtp-metric"><span class="dtp-metric-value">0.42 s</span> '
+        '<span class="dtp-metric-label">Duration</span></span></div></div>'
+    ) in html
+
+
+def test_a_bar_shows_the_share_of_each_status_when_they_add_up_to_every_row() -> None:
+    metrics = [
+        Metric("Failed", "1", status=STATUS_FAILED),  # No tone of its own: the one of its status.
+        Metric("Done", "3", TONE_SUCCESS, STATUS_DONE),
+        Metric("Other", "0", status="OTHER"),  # Not shown: no share.
+        Metric("Selected", "4", status=ALL_STATUSES),
+    ]
 
     html = html_of(make_page(metrics=metrics))
 
     assert (
-        '<div class="dtp-metric" data-status="DONE"><span class="dtp-metric-value dtp-success">2</span>'
-        '<span class="dtp-metric-label">Done</span></div>'
+        '<div class="dtp-split" aria-hidden="true">'
+        '<span class="dtp-fill-danger" style="flex-grow: 1" title="Failed: 1"></span>'
+        '<span class="dtp-fill-success" style="flex-grow: 3" title="Done: 3"></span></div>'
     ) in html
-    assert '<div class="dtp-metric"><span class="dtp-metric-value">0.42 s</span>' in html
+    # A figure for every row that the statuses do not add up to, or no such figure: no bar.
+    more_rows = [*metrics[:3], Metric("Selected", "5", status=ALL_STATUSES)]
+    assert '<div class="dtp-split"' not in html_of(make_page(metrics=more_rows))
+    assert '<div class="dtp-split"' not in html_of(make_page(metrics=metrics[:3]))
 
 
-def test_sections_with_a_note_chips_and_text() -> None:
+def test_the_settings_fold_into_one_line_with_the_tags_and_the_changed_options() -> None:
+    tags = (Chip("typo", TONE_CAUTION), *(Chip(f"tag{index}") for index in range(1, 8)))
     sections = [
-        Section("Included tags", "(Matching Any)", (Chip("a (1)"), Chip("typo (0)", TONE_CAUTION))),
-        Section("Excluded tags", text="None."),
+        Section("Included tags", "(Matching Any)", tags),
+        Section("Excluded tags", "(Matching All)", (Chip("keep"),)),
     ]
+    options = [Option("Clear shared datasets", "yes"), Option("Clear partitioned datasets", "yes", changed=True)]
 
-    html = html_of(make_page(sections=sections))
+    html = html_of(make_page(sections=sections, options=options))
 
-    # Only the title is in bold.
-    assert '<h3>Included tags <span class="dtp-note">(Matching Any)</span></h3>' in html
-    assert ".dtp-recap h3 .dtp-note { font-weight: 400; }" in STYLE
-    assert '<span class="dtp-tag">a (1)</span><span class="dtp-tag dtp-tag-caution">typo (0)</span>' in html
-    assert '<div class="dtp-section"><h3>Excluded tags</h3>None.</div>' in html
+    # Closed, it names the first 6 tags of each list, and only the options that are not at their defaults.
+    assert '<details class="dtp-settings"><summary>' in html
+    folded = html[html.index("<summary>") : html.index("</summary>")]
+    first_six = '<span class="dtp-tag dtp-tag-caution">typo</span>' + "".join(
+        f'<span class="dtp-tag">tag{index}</span>' for index in range(1, 6)
+    )
+    assert (
+        f'<span class="dtp-setting">Included tags <span class="dtp-note">(Matching Any)</span>: {first_six}'
+        '<span class="dtp-more">+2 more</span></span>'
+    ) in folded
+    assert '<span class="dtp-setting">Excluded tags <span class="dtp-note">(Matching All)</span>: ' in folded
+    assert (
+        '<span class="dtp-setting">Options changed: '
+        '<span class="dtp-tag dtp-tag-changed">Clear partitioned datasets: yes</span></span>'
+    ) in folded
+    assert "Clear shared datasets" not in folded
+    # Open, it lists every setting, and marks the options that are not at their defaults.
+    listed = html[html.index("</summary>") : html.index("</details>")]
+    assert '<dt>Included tags <span class="dtp-note">(Matching Any)</span></dt><dd>' in listed
+    assert '<span class="dtp-tag">tag7</span></dd>' in listed
+    assert "<dt>Clear shared datasets</dt><dd>yes</dd>" in listed
+    assert '<dt>Clear partitioned datasets</dt><dd>yes <span class="dtp-changed">changed</span></dd>' in listed
 
 
-def test_the_common_options_of_every_form() -> None:
-    options = {"on_error": "FAIL", "recap_dataset": "recap", "recap_append": False, "on_recap_error": "CONTINUE"}
-    assert build_common_option_chips(options) == [
-        Chip("If an error occurs: Continue, run ends in error"),
-        Chip("Summary dataset: recap, replaced by this run"),
-        Chip("If the summary is not written: Continue"),
+def test_the_settings_say_when_every_option_is_at_its_default() -> None:
+    sections = [Section("Include", text="All datasets of the project.")]
+
+    html = html_of(make_page(sections=sections, options=[Option("Clear shared datasets", "yes")]))
+
+    assert '<span class="dtp-setting">Include: All datasets of the project.</span>' in html
+    assert '<span class="dtp-setting">Options: all at their defaults</span>' in html
+    assert "<dt>Include</dt><dd>All datasets of the project.</dd>" in html
+
+
+def test_no_settings_without_options_or_sections() -> None:
+    assert "dtp-settings" not in html_of(make_page()).split("</style>")[1]
+
+
+def test_the_common_options_of_every_form_say_which_are_not_at_their_defaults() -> None:
+    options = {"on_error": "FAIL", "recap_dataset": "recap", "recap_append": False, "on_recap_error": "FAIL"}
+    assert build_common_options(options) == [
+        Option("If an error occurs", "Continue, run ends in error"),
+        Option("Summary dataset", "recap, replaced by this run", changed=True),
+        Option("If the summary is not written", "Fail the run", changed=True),
     ]
 
     # No summary dataset: what to do if it is not written does not matter.
-    options = {"on_error": "CONTINUE", "recap_dataset": None, "recap_append": True, "on_recap_error": "FAIL"}
-    assert build_common_option_chips(options) == [
-        Chip("If an error occurs: Continue, run ends as success"),
-        Chip("Summary dataset: none"),
+    options = {"on_error": "CONTINUE", "recap_dataset": None, "recap_append": False, "on_recap_error": "FAIL"}
+    assert build_common_options(options) == [
+        Option("If an error occurs", "Continue, run ends as success", changed=True),
+        Option("Summary dataset", "none"),
     ]
 
     # A form without the "Run" section, such as the one of a macro that only reads.
-    options = {"recap_dataset": None, "recap_append": True, "on_recap_error": "CONTINUE"}
-    assert build_common_option_chips(options) == [Chip("Summary dataset: none")]
+    options = {"recap_dataset": "recap", "recap_append": True, "on_recap_error": "CONTINUE"}
+    assert build_common_options(options) == [
+        Option("Summary dataset", "recap, earlier runs kept", changed=True),
+        Option("If the summary is not written", "Continue"),
+    ]
 
 
 def test_the_font_is_set_for_a_downloaded_recap_too() -> None:
@@ -260,6 +331,77 @@ def test_without_rows_the_empty_message_replaces_the_table_and_the_grid() -> Non
     assert "<script>" not in html
 
 
+# Two tables
+
+
+def make_second_table(rows: Any = None) -> Table:
+    """Return a second table of two rows, one per tag, with a note."""
+    rows = [{"tag": "a", "status": STATUS_DONE}, {"tag": "b", "status": STATUS_FAILED}] if rows is None else rows
+    columns = [Column("tag", "Tag", pinned=True), Column("status", "Status", COLUMN_STATUS)]
+    return Table("Tags", columns, STATUSES, rows, "No tag.", "Search tags", "tags.csv", note="Counts overlap.")
+
+
+def test_a_single_table_keeps_its_title() -> None:
+    html = html_of(make_page())
+
+    assert '<h3>Datasets</h3><div class="dtp-view" id="dtp-recap-r1-table-1"><div class="dtp-static-table">' in html
+    assert 'class="dtp-switch"' not in html
+
+
+def test_a_second_table_makes_a_switch_that_shows_one_table_at_a_time() -> None:
+    html = html_of(make_page(second_table=make_second_table()))
+
+    # Radio buttons and their labels: CSS alone switches the views, also in a downloaded recap.
+    assert (
+        '<div class="dtp-views">'
+        '<input type="radio" class="dtp-view-radio dtp-view-radio-1" name="dtp-recap-r1-view" id="dtp-recap-r1-view-1" '
+        'checked><input type="radio" class="dtp-view-radio dtp-view-radio-2" name="dtp-recap-r1-view" '
+        'id="dtp-recap-r1-view-2"><div class="dtp-switch">'
+        '<label class="dtp-view-tab dtp-view-tab-1" for="dtp-recap-r1-view-1">Datasets<span class="dtp-count">2</span>'
+        '</label><label class="dtp-view-tab dtp-view-tab-2" for="dtp-recap-r1-view-2">Tags<span class="dtp-count">2'
+        "</span></label></div>"
+        '<div class="dtp-view dtp-view-1" id="dtp-recap-r1-table-1"><div class="dtp-static-table">'
+    ) in html
+    assert (
+        '<div class="dtp-view dtp-view-2" id="dtp-recap-r1-table-2"><p class="dtp-table-note">Counts overlap.</p>'
+        '<div class="dtp-static-table">'
+    ) in html
+    assert "<h3>" not in html
+    # A hidden view keeps its width, so that AG Grid lays out its columns.
+    assert ".dtp-view-radio-1:checked ~ .dtp-view-2" in STYLE
+    assert "height: 0; overflow: hidden; visibility: hidden;" in STYLE
+
+
+def test_each_table_has_its_grid_script_and_only_the_first_reads_the_figures() -> None:
+    html = html_of(make_page(second_table=make_second_table()))
+
+    first, second = html.split("<script>")[1:]
+    assert 'var holder = document.getElementById("dtp-recap-r1-table-1");' in first
+    assert 'var figures = {"read": true, "view_radio": "dtp-recap-r1-view-1"};' in first
+    assert 'var holder = document.getElementById("dtp-recap-r1-table-2");' in second
+    assert 'var figures = {"read": false, "view_radio": ""};' in second
+    assert '"csvFileName": "tags.csv"' in second
+    # A click on a figure shows the first view again, since the figures filter its rows.
+    assert "if (radio) { radio.checked = true; }" in first
+    # One AG Grid for both tables outside DSS.
+    assert "script[data-dtp-ag-grid]" in first
+
+
+def test_more_tags_than_the_line_names_open_the_second_table() -> None:
+    tags = tuple(Chip(f"tag{index}") for index in range(1, 9))
+    sections = [Section("Included tags", "(Matching Any)", tags, in_second_table=True)]
+
+    html = html_of(make_page(sections=sections, second_table=make_second_table()))
+
+    more = '<label class="dtp-more" for="dtp-recap-r1-view-2">+2 more</label>'
+    folded = html[html.index("<summary>") : html.index("</summary>")]
+    assert more in folded
+    # Opened, the list names the same tags: the second table has them all.
+    listed = html[html.index("<dl>") : html.index("</dl>")]
+    assert more in listed
+    assert "tag7" not in listed
+
+
 # Escaping
 
 
@@ -269,8 +411,10 @@ def test_free_text_is_escaped_and_angularjs_is_kept_out() -> None:
         [make_row(attack, detail=attack, tags=[attack], type=attack)],
         banners=[Banner(TONE_MUTED, attack, attack)],
         metrics=[Metric(attack, attack)],
-        sections=[Section(attack, attack, (Chip(attack),), attack)],
+        sections=[Section(attack, attack, (Chip(attack),), attack), Section(attack, chips=(Chip(attack),) * 8)],
         summary={"name": attack},
+        options=[Option(attack, attack, changed=True)],
+        second_table=make_second_table([{"tag": attack, "status": attack}])._replace(title=attack, note=attack),
     )
 
     html = html_of(page, project_key=attack, run_by=attack, notices=[Banner(TONE_CAUTION, attack, attack)])
@@ -282,10 +426,10 @@ def test_free_text_is_escaped_and_angularjs_is_kept_out() -> None:
     # Everything that could hold {{...}} is inside the element AngularJS leaves alone.
     assert html.index(root) < html.index("{{")
     assert html.rindex("{{") < html.index("</div><script>")
-    # The grid script after it holds no data: it reads the escaped JSON block of the table.
-    grid_script = grid_script_of(html)
-    assert "alert" not in grid_script
-    assert "constructor" not in grid_script
+    # The grid scripts after it hold no data: each reads the escaped JSON block of its table.
+    for grid_script in html[html.index("</div><script>") :].split("<script>")[1:]:
+        assert "alert" not in grid_script
+        assert "constructor" not in grid_script
 
 
 def test_json_for_a_script_element_cannot_close_it_and_reads_back_the_same() -> None:
@@ -317,7 +461,7 @@ def test_the_grid_script_enhances_the_static_table_of_this_run() -> None:
 
     assert 'document.getElementById("dtp-recap-r1")' in script
     assert '<div class="dtp-static-table"><table>' in html
-    assert '<div class="dtp-metric" data-status="ALL">' in html
+    assert '<span class="dtp-metric" data-status="ALL">' in html
     assert '"FAILED": {"label": "Failed", "order": 0, "icon": "\\u003csvg class=\\"dtp-danger\\"' in script
     assert '{"field": "seconds", "header": "Duration (s)", "kind": "number", "width": 150' in script
     assert 'var texts = {"search": "Search datasets", "csvFileName": "sample.csv"};' in script

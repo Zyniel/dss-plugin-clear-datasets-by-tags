@@ -6,12 +6,13 @@ Each macro fills a RecapPage. recap/html.py lays it out the same way for every m
 2. the banners of the macro, the notices and the problems of the run, and the summary dataset when it was
    written, sorted by tone;
 3. the figures (metrics);
-4. the sections, such as the options and the tags;
-5. the table, interactive in DSS.
+4. the settings of the run, folded into one line: the sections, such as the tags, then the options changed from
+   their defaults. Opened, every section and every option;
+5. the table, interactive in DSS. With a second table, a switch shows one of them at a time.
 """
 
 from collections.abc import Sequence
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, Optional
 
 # Colours of statuses, figures, chips and banners.
 TONE_SUCCESS = "success"  # Green.
@@ -67,10 +68,18 @@ class Metric(NamedTuple):
 
 
 class Chip(NamedTuple):
-    """A short text in a grey box, such as an option and its value. TONE_CAUTION makes it stand out."""
+    """A short text in a grey box, such as a tag. TONE_CAUTION makes it stand out."""
 
     text: str
     tone: str = ""
+
+
+class Option(NamedTuple):
+    """An option of the form of the run, with its value as the recap shows it."""
+
+    label: str
+    value: str
+    changed: bool = False  # Not the default value of the form: the recap names it.
 
 
 class Section(NamedTuple):
@@ -80,6 +89,8 @@ class Section(NamedTuple):
     note: str = ""
     chips: Sequence[Chip] = ()  # A list, or the empty default: a list default would be shared by every section.
     text: str = ""
+    # Each chip is a row of the second table: the recap names the first ones, and the rest are a link to it.
+    in_second_table: bool = False
 
 
 class Status(NamedTuple):
@@ -103,7 +114,7 @@ class Column(NamedTuple):
 
 
 class Table(NamedTuple):
-    """The table of the recap. Without rows, the empty message replaces it."""
+    """A table of the recap. Without rows, the empty message replaces it."""
 
     title: str
     columns: list[Column]
@@ -112,6 +123,7 @@ class Table(NamedTuple):
     empty_message: str
     search_placeholder: str
     csv_file_name: str
+    note: str = ""  # A line above the table, on how to read it.
 
 
 class RecapPage(NamedTuple):
@@ -125,3 +137,6 @@ class RecapPage(NamedTuple):
     # The banners of the problems of the run. The runner sets them (core/problems.py), not the macro: they show after
     # the notices of the same colour, as the user guide lists them.
     problem_banners: Sequence[Banner] = ()
+    options: Sequence[Option] = ()  # The options of the form of the run, in its order.
+    # Another view of the run, such as one row per tag. The figures filter the first table only.
+    second_table: Optional[Table] = None

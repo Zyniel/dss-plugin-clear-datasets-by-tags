@@ -1,11 +1,13 @@
 """What the recap of "Clear Datasets by Tags" holds: the JSON recap, the summary dataset, the HTML page."""
 
-from typing import Any, Optional
+from collections import Counter
+from typing import Any, NamedTuple, Optional
 
 from core.macro import WorkFailure
 from core.project import format_projects
 from core.tags import INCLUDE_ALL_DATASETS, INCLUDE_LABEL, MATCH_CHOICES
 from macros.clear_datasets_by_tags.clearing import (
+    OPTION_DEFAULTS,
     OPTION_LABELS,
     RISK_SHARING_NOT_CHECKED,
     SKIP_STOPPED,
@@ -18,7 +20,7 @@ from macros.clear_datasets_by_tags.clearing import (
     count_by_status,
 )
 from recap.dataset import format_flag
-from recap.html import build_common_option_chips
+from recap.html import build_options
 from recap.page import (
     ALL_STATUSES,
     COLUMN_LONG_TEXT,
@@ -44,7 +46,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count, format_duration, format_yes_no
+from recap.text import format_count, format_duration
 
 # Every column is stored as text: see write_recap_dataset().
 SUMMARY_COLUMNS = [
@@ -88,8 +90,39 @@ COLUMNS = [
     Column("duration", "Duration (s)", COLUMN_NUMBER, width=110),
 ]
 
+# The statuses of a tag in the Tags table. A tag on no dataset first: it selects or excludes nothing, it may be a typo.
+TAG_ON_NO_DATASET = "ON_NO_DATASET"
+TAG_ON_DATASETS = "ON_DATASETS"
+TAG_STATUSES = [
+    Status(TAG_ON_NO_DATASET, "On no dataset", TONE_CAUTION, ICON_WARNING),
+    Status(TAG_ON_DATASETS, "On datasets", TONE_SUCCESS, ICON_CHECK),
+]
+
+# The first columns of the Tags table. A column per figure of a status follows.
+TAG_COLUMNS = [
+    Column("tag", "Tag", width=150, pinned=True),
+    Column("list", "List", width=85),
+    Column("status", "Status", COLUMN_STATUS, width=135),
+    Column("datasets", "Datasets", COLUMN_NUMBER, width=90),
+]
+
+TAGS_NOTE = (
+    "Datasets: the datasets of the project with the tag. The other counts: the selected datasets with the tag, "
+    "by status. A dataset can carry several tags, so these counts do not add up to the figures."
+)
+
 # The options of this macro shown in the recap, in the order of the form. Simulate has its banner.
 SHOWN_OPTIONS = ["purge_shared", "purge_partitioned", "purge_without_recipe"]
+
+
+class TagList(NamedTuple):
+    """A list of tags of the form of the run, as its recap shows it: in the settings, and in the Tags table."""
+
+    name: str  # "Included" or "Excluded", as the List column of the Tags table shows it.
+    row_field: str  # The field of a dataset row with the tags of this list that the dataset carries.
+    match: str  # A key of MATCH_CHOICES.
+    tag_counts: dict[str, int]  # The datasets of the project with each tag, in the order of the form.
+    highlight_unmatched: bool  # A tag on no dataset stands out in the settings.
 
 
 def round_duration(duration: Any) -> Any:
@@ -270,31 +303,39 @@ def build_metrics(recap: dict[str, Any]) -> list[Metric]:
     return metrics
 
 
-def build_tag_section(title: str, match: str, tag_counts: dict[str, int], highlight_unmatched: bool) -> Section:
-    """Return a list of tags with how it matches and the number of datasets carrying each tag."""
+def build_tag_lists(recap: dict[str, Any]) -> list[TagList]:
+    """Return the lists of tags of the run: the included tags, unless it includes all datasets, then the excluded tags.
+
+    An included tag on no dataset selects nothing: it stands out, it may be a typo.
+    """
+    tag_lists = []
+    if recap["included_scope"] != INCLUDE_ALL_DATASETS:
+        tag_lists.append(
+            TagList("Included", "included_tags", recap["included_match"], recap["included_tag_counts"], True)
+        )
+    if recap["excluded_tags"]:
+        tag_lists.append(
+            TagList("Excluded", "excluded_tags", recap["excluded_match"], recap["excluded_tag_counts"], False)
+        )
+    return tag_lists
+
+
+def build_tag_section(tag_list: TagList) -> Section:
+    """Return a list of tags with how it matches. The Tags table has the number of datasets of each tag."""
     chips = [
-        Chip(f"{tag} ({count})", TONE_CAUTION if highlight_unmatched and not count else "")
-        for tag, count in tag_counts.items()
+        Chip(tag, TONE_CAUTION if tag_list.highlight_unmatched and not count else "")
+        for tag, count in tag_list.tag_counts.items()
     ]
-    return Section(title, f"(Matching {MATCH_CHOICES[match]})", chips)
+    note = f"(Matching {MATCH_CHOICES[tag_list.match]})"
+    return Section(f"{tag_list.name} tags", note, chips, in_second_table=True)
 
 
 def build_sections(recap: dict[str, Any]) -> list[Section]:
-    """Return the options of the run, then the included and excluded tags."""
-    options = recap["options"]
-    option_chips = [Chip(f"{OPTION_LABELS[option]}: {format_yes_no(options[option])}") for option in SHOWN_OPTIONS]
-    sections = [Section("Options", chips=option_chips + build_common_option_chips(options))]
-
+    """Return the included tags, or that the run includes all datasets, then the excluded tags."""
+    sections = []
     if recap["included_scope"] == INCLUDE_ALL_DATASETS:
         sections.append(Section(INCLUDE_LABEL, text="All datasets of the project."))
-    else:
-        # An included tag on no dataset selects nothing: it stands out, it may be a typo.
-        sections.append(build_tag_section("Included tags", recap["included_match"], recap["included_tag_counts"], True))
-    if recap["excluded_tags"]:
-        sections.append(
-            build_tag_section("Excluded tags", recap["excluded_match"], recap["excluded_tag_counts"], False)
-        )
-    return sections
+    return sections + [build_tag_section(tag_list) for tag_list in build_tag_lists(recap)]
 
 
 def build_table(recap: dict[str, Any]) -> Table:
@@ -329,12 +370,62 @@ def build_table(recap: dict[str, Any]) -> Table:
     )
 
 
+def build_tag_table(recap: dict[str, Any], metrics: list[Metric]) -> Optional[Table]:
+    """Return one row per tag of the form, or None if the form has no tag.
+
+    A row gives the list of the tag, whether it is on a dataset of the project, how many, then the selected datasets
+    with the tag in each status of the figures, from the rows of the recap. A count of 0 shows nothing.
+
+    :param metrics: the figures of the run: a column follows each figure of a status, in their order
+    """
+    tag_lists = build_tag_lists(recap)
+    if not tag_lists:
+        return None
+
+    statuses = [metric.status for metric in metrics if metric.status in STATUS_LABELS]
+    selected: Counter[tuple[str, str, str]] = Counter(
+        (tag_list.row_field, tag, row["status"])
+        for row in recap["datasets"]
+        for tag_list in tag_lists
+        for tag in row[tag_list.row_field]
+    )
+    rows = []
+    for tag_list in tag_lists:
+        for tag, count in tag_list.tag_counts.items():
+            row: dict[str, Any] = {
+                "tag": tag,
+                "list": tag_list.name,
+                "status": TAG_ON_DATASETS if count else TAG_ON_NO_DATASET,
+                "datasets": count,
+            }
+            row.update({status.lower(): selected[(tag_list.row_field, tag, status)] or None for status in statuses})
+            rows.append(row)
+    # Wide enough for the label and the icons of the header.
+    status_columns = [
+        Column(status.lower(), STATUS_LABELS[status], COLUMN_NUMBER, width=max(95, 8 * len(STATUS_LABELS[status]) + 20))
+        for status in statuses
+    ]
+    return Table(
+        title="Tags",
+        columns=TAG_COLUMNS + status_columns,
+        statuses=TAG_STATUSES,
+        rows=rows,
+        empty_message="The form has no tag.",
+        search_placeholder="Search tags",
+        csv_file_name="clear-datasets-by-tags-tags.csv",
+        note=TAGS_NOTE,
+    )
+
+
 def build_recap_page(recap: dict[str, Any]) -> RecapPage:
-    """Return what the HTML recap shows."""
+    """Return what the HTML recap shows: the selected datasets, and, if the form has tags, the Tags table."""
+    metrics = build_metrics(recap)
     return RecapPage(
         banners=build_banners(recap),
-        metrics=build_metrics(recap),
+        metrics=metrics,
         sections=build_sections(recap),
         table=build_table(recap),
         summary=build_summary(recap),
+        options=build_options(recap["options"], {name: OPTION_LABELS[name] for name in SHOWN_OPTIONS}, OPTION_DEFAULTS),
+        second_table=build_tag_table(recap, metrics),
     )

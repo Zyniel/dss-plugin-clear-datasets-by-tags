@@ -4,6 +4,7 @@ from typing import Any, Optional
 
 from core.macro import WorkFailure
 from macros.report_dataset_tags.report import (
+    OPTION_DEFAULTS,
     OPTION_LABELS,
     STATUS_LABELS,
     STATUS_UNKNOWN,
@@ -11,7 +12,7 @@ from macros.report_dataset_tags.report import (
     STATUS_UNUSED,
     STATUS_USED,
 )
-from recap.html import build_common_option_chips
+from recap.html import build_options
 from recap.page import (
     ALL_STATUSES,
     COLUMN_LONG_TEXT,
@@ -33,7 +34,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count, format_duration, format_yes_no
+from recap.text import format_count, format_duration
 
 # One row per tag and dataset. An unused tag has a row with no dataset, and a dataset with no tag
 # has a row with no tag. Every column is stored as text: see write_recap_dataset().
@@ -153,12 +154,9 @@ def describe_failures(recap: dict[str, Any]) -> Optional[WorkFailure]:
 
 
 def build_metrics(recap: dict[str, Any]) -> list[Metric]:
-    """Return the headline figures of the run."""
+    """Return the headline figures of the run: the tags by status, the datasets with no tag, then the facts."""
     counts = count_totals(recap)
     metrics = [
-        Metric("Datasets", str(counts["datasets"])),
-        Metric("Tagged", str(counts["tagged"])),
-        Metric("Untagged", str(counts["untagged"]), TONE_CAUTION if counts["untagged"] else "", STATUS_UNTAGGED),
         Metric("Tags", str(counts["tags"]), status=ALL_STATUSES),
         Metric("Used", str(counts["used"]), TONE_SUCCESS, STATUS_USED),
     ]
@@ -166,8 +164,13 @@ def build_metrics(recap: dict[str, Any]) -> list[Metric]:
         metrics.append(Metric("Unknown", str(counts["unknown"]), TONE_DANGER, STATUS_UNKNOWN))
     if recap["options"]["show_unused_tags"]:
         metrics.append(Metric("Unused", str(counts["unused"]), TONE_MUTED, STATUS_UNUSED))
-    metrics.append(Metric("Duration", format_duration(recap["duration"])))
-    return metrics
+    return [
+        *metrics,
+        Metric("Untagged", str(counts["untagged"]), TONE_CAUTION if counts["untagged"] else "", STATUS_UNTAGGED),
+        Metric("Datasets", str(counts["datasets"])),
+        Metric("Tagged", str(counts["tagged"])),
+        Metric("Duration", format_duration(recap["duration"])),
+    ]
 
 
 def build_category_chips(recap: dict[str, Any]) -> list[Chip]:
@@ -190,12 +193,9 @@ def build_category_chips(recap: dict[str, Any]) -> list[Chip]:
 
 
 def build_sections(recap: dict[str, Any]) -> list[Section]:
-    """Return the options of the run, then the tag categories on the datasets."""
-    options = recap["options"]
-    option_chips = [Chip(f"{label}: {format_yes_no(options[option])}") for option, label in OPTION_LABELS.items()]
+    """Return the tag categories on the datasets."""
     category_chips = build_category_chips(recap)
     return [
-        Section("Options", chips=option_chips + build_common_option_chips(options)),
         Section(
             "Tag categories", chips=category_chips, text="" if category_chips else "No category tag on the datasets."
         ),
@@ -289,4 +289,5 @@ def build_recap_page(recap: dict[str, Any]) -> RecapPage:
         sections=build_sections(recap),
         table=build_table(recap),
         summary=build_summary(recap),
+        options=build_options(recap["options"], OPTION_LABELS, OPTION_DEFAULTS),
     )

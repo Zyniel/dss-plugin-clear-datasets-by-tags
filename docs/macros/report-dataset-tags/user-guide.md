@@ -54,9 +54,8 @@ At the top: the macro, the project, who ran it and when (UTC). Yellow banners sh
 
 Then:
 
-- **The figures:** "Datasets", "Tagged", "Untagged", "Tags", "Used", "Unknown" (only when the categories were read), "Unused" (only when "Show unused tags" is checked) and "Duration". Click a figure to show only these rows in the table. "Tags" shows all rows again.
-- **The options** of the run.
-- **The tag categories** on the datasets, with their number of tags and of datasets. A category that DSS does not know is yellow.
+- **The figures**, on one line: "Tags", "Used", "Unknown" (only when the categories were read), "Unused" (only when "Show unused tags" is checked) and "Untagged". Click a figure to show only these rows in the table. "Tags" shows all rows again. On their right: "Datasets", "Tagged" and "Duration". With no dataset untagged, a thin bar under them shows the share of each status of the tags.
+- **The settings**, on one line: the first 6 tag categories on the datasets, with their number of tags and of datasets, then "+N more". A category that DSS does not know is yellow. Then the options you changed from their defaults, or "Options: all at their defaults". Click the line to see every category, and every option with its value, and "changed" after the ones not at their defaults.
 - **The table**, with unknown tags first. In DSS, the table is interactive: sort, filter, search, and "Export CSV".
   - "Aggregate by tag" checked: one row per tag, with its number of datasets and their names. One row with an empty Tag column gives the datasets with no tag.
   - "Aggregate by tag" unchecked: one row per tag and dataset, with the type of the dataset. An unused tag has a row with no dataset. Each dataset with no tag has a row with an empty Tag column.
