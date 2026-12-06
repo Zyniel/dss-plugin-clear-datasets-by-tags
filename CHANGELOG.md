@@ -15,6 +15,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 - The form of Clear Datasets by Tags no longer has the tag texts: DSS draws a text field at least five rows high, and a plugin cannot change its height.
 - Each macro refuses the tags of the other one, in a simulation and in a real run, and clears nothing: Clear Datasets by Tags a value in `included_tags_text` or `excluded_tags_text`, and Clear Datasets by Tags (CSV) a tag in `included_tags` or `excluded_tags`. The message names the parameter and the macro that reads it, such as `excluded_tags_text is a field of "Clear Datasets by Tags (CSV)". Run that macro, or move its tags into "Excluded Tags".` An empty value passes, such as the empty tag text that the form of 2.0.0-beta saved in scenario steps. In 2.0.0-beta, Clear Datasets by Tags merged the tags of a list and of its tag text.
 - The message of a broken tag text names the field by its label in Clear Datasets by Tags (CSV), such as `"Excluded Tags": the quote of tag 2 is not closed.`, no longer `"Excluded Tags (text)"`.
+- The README says what version 2 changes for a user of version 1, in a section of its own, [Update from version 1](README.md#update-from-version-1): the "Cat. Tags" lists are gone, and their tags move into "Included Tags" or "Excluded Tags" before the update.
 
 ### For developers
 
