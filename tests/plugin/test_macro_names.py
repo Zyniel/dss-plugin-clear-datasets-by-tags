@@ -26,19 +26,24 @@ NAME = re.compile("|".join(re.escape(name) for name in sorted(MACRO_NAMES | {PLU
 # Where a name stands as written elsewhere: code, or a quote.
 QUOTED = re.compile(r'`[^`]*`|"[^"]*"')
 
-# The README and the guides for admins, left to the reviews, and the CHANGELOG, whose notes of the next release have
-# their own test.
-UNCHECKED_DOCS = {ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "docs" / "admin-guide.md"}
+# The README and the guides for admins and users, left to the reviews, and the CHANGELOG, whose notes of the next
+# release have their own test.
+UNCHECKED_DOCS = {
+    ROOT / "README.md",
+    ROOT / "CHANGELOG.md",
+    ROOT / "docs" / "admin-guide.md",
+    *ROOT.glob("docs/macros/**/*.md"),
+}
 DEVELOPER_DOCS = sorted(
     path
     for path in [*ROOT.glob("*.md"), *ROOT.glob(".github/*.md"), *ROOT.glob("docs/**/*.md")]
-    if path not in UNCHECKED_DOCS and not path.is_relative_to(ROOT / "docs" / "macros")
+    if path not in UNCHECKED_DOCS
 )
 CODE = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**/*.py")])
 
 
 def find_names_alone(text: str) -> list[str]:
-    """Return each name of a macro or of the plugin, with its context, not written "the <name> macro" or plugin."""
+    """Return, with its context, each name not written "the <name> macro" or "the <name> plugin"."""
     text = " ".join(QUOTED.sub("", text).split())
     found = []
     for match in NAME.finditer(text):
