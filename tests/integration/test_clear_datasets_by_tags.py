@@ -128,7 +128,8 @@ def test_a_cat_tags_parameter_with_a_tag_is_refused(scratch_project: Any, connec
     assert count_rows(scratch_project, "gold") == ROW_COUNT
 
 
-# The tag texts of Clear Datasets by Tags (CSV): see docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md
+# The tag texts of the Clear Datasets by Tags (CSV) macro: see
+# docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md
 # and docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
 
