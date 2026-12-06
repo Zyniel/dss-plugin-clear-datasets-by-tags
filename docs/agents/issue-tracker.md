@@ -17,3 +17,4 @@ The map of `/wayfinder` is one issue labelled `wayfinder:map`. Its tickets are i
 
 - **Frontier**: the open sub-issues of the map (`gh issue view <map> --json subIssues`) with no assignee and no open issue in their `blockedBy`. The first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the first write of the session.
+- **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then a pointer to it, its gist and its link, in the Decisions-so-far of the map.
