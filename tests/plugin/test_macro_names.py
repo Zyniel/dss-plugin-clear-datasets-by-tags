@@ -1,8 +1,9 @@
 """Tests that the docs for developers, the notes of the next release and the code name each macro as the glossary says.
 
-The glossary says "the <name> macro", and "the Clear Datasets by Tags plugin", never a name alone. The guides for
-users and admins, the README, docs/admin-guide.md and docs/macros, name each macro as DSS shows it: they are not
-checked, and neither are the notes of released versions, which never change.
+The glossary says "the <name> macro", and "the Clear Datasets by Tags plugin", never a name alone. These tests check
+the docs for developers, the notes of the next release, and the comments and docstrings of python-lib and
+python-runnables. The README, docs/admin-guide.md and the guides of docs/macros are left to the reviews, and the notes
+of released versions never change.
 """
 
 import ast
@@ -22,20 +23,22 @@ PLUGIN_NAME = read_json(ROOT / "plugin.json")["meta"]["label"]
 MACRO_NAMES = {read_json(path)["meta"]["label"] for path in RUNNABLES.glob("*/runnable.json")}
 # The longest first, so that "Clear Datasets by Tags (CSV)" is found whole.
 NAME = re.compile("|".join(re.escape(name) for name in sorted(MACRO_NAMES | {PLUGIN_NAME}, key=len, reverse=True)))
-# Where a name stands as written elsewhere: code, a quote, a link, or a label of the UI in bold.
-QUOTED = re.compile(r'`[^`]*`|"[^"]*"|\[[^\]]*\]\([^)]*\)|\*\*[^*]*\*\*')
+# Where a name stands as written elsewhere: code, or a quote.
+QUOTED = re.compile(r'`[^`]*`|"[^"]*"')
 
-GUIDES = {ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "docs" / "admin-guide.md"}
+# The README and the guides for admins, left to the reviews, and the CHANGELOG, whose notes of the next release have
+# their own test.
+UNCHECKED_DOCS = {ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "docs" / "admin-guide.md"}
 DEVELOPER_DOCS = sorted(
     path
     for path in [*ROOT.glob("*.md"), *ROOT.glob(".github/*.md"), *ROOT.glob("docs/**/*.md")]
-    if path not in GUIDES and not path.is_relative_to(ROOT / "docs" / "macros")
+    if path not in UNCHECKED_DOCS and not path.is_relative_to(ROOT / "docs" / "macros")
 )
 CODE = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**/*.py")])
 
 
 def find_names_alone(text: str) -> list[str]:
-    """Return each name of a macro or of the plugin, with its context, that is not "the <name> macro" or plugin."""
+    """Return each name of a macro or of the plugin, with its context, not written "the <name> macro" or plugin."""
     text = " ".join(QUOTED.sub("", text).split())
     found = []
     for match in NAME.finditer(text):
@@ -49,7 +52,7 @@ def markdown_lines(text: str) -> Iterator[tuple[int, str]]:
     """Yield the number and text of each line of Markdown, but its headings and its code blocks."""
     in_code = False
     for number, line in enumerate(text.splitlines(), 1):
-        if line.startswith("```"):
+        if line.lstrip().startswith("```"):
             in_code = not in_code
         elif not in_code and not line.lstrip().startswith("#"):
             yield number, line
@@ -68,7 +71,7 @@ def python_texts(path: Path) -> Iterator[tuple[int, str]]:
             yield token.start[0], token.string
 
 
-def names_alone(texts: Iterable[tuple[int, str]]) -> list[str]:
+def describe_names_alone(texts: Iterable[tuple[int, str]]) -> list[str]:
     """Return "line <n>: <context>" for each name alone in the texts."""
     return [f"line {number}: ...{context}..." for number, text in texts for context in find_names_alone(text)]
 
@@ -80,11 +83,13 @@ def names_alone(texts: Iterable[tuple[int, str]]) -> list[str]:
         pytest.param("Its variant, the Clear Datasets by Tags (CSV) macro, takes text.", False, id="variant"),
         pytest.param("The Report Dataset Tags macros of two projects.", False, id="macros"),
         pytest.param("Install the Clear Datasets by Tags plugin.", False, id="plugin"),
-        pytest.param('Select "Report Dataset Tags", or **Plugins > Clear Datasets by Tags**.', False, id="quoted"),
+        pytest.param('Select "Report Dataset Tags", or `Clear Datasets by Tags`.', False, id="quoted"),
         pytest.param("A docstring of the Clear Datasets\n    by Tags macro.", False, id="wrapped"),
         pytest.param("The variant Clear Datasets by Tags (CSV) takes text.", True, id="variant alone"),
         pytest.param("A run of Report Dataset Tags.", True, id="macro alone"),
         pytest.param("The Report Dataset Tags plugin.", True, id="a macro as the plugin"),
+        pytest.param("The variant **Clear Datasets by Tags (CSV)** takes text.", True, id="bold"),
+        pytest.param("See [Report Dataset Tags](docs/report.md).", True, id="link"),
     ],
 )
 def test_a_name_is_alone_unless_it_is_the_name_macro_or_quoted(text: str, alone: bool) -> None:
@@ -93,14 +98,14 @@ def test_a_name_is_alone_unless_it_is_the_name_macro_or_quoted(text: str, alone:
 
 @pytest.mark.parametrize("path", DEVELOPER_DOCS, ids=lambda path: path.relative_to(ROOT).as_posix())
 def test_the_docs_for_developers_name_each_macro_as_the_glossary_says(path: Path) -> None:
-    assert names_alone(markdown_lines(path.read_text(encoding="utf-8"))) == []
+    assert describe_names_alone(markdown_lines(path.read_text(encoding="utf-8"))) == []
 
 
 def test_the_notes_of_the_next_release_name_each_macro_as_the_glossary_says() -> None:
     notes = release.changelog_section(release.read_changelog(ROOT), release.UNRELEASED) or ""
-    assert names_alone(markdown_lines(notes)) == []
+    assert describe_names_alone(markdown_lines(notes)) == []
 
 
 @pytest.mark.parametrize("path", CODE, ids=lambda path: path.relative_to(ROOT).as_posix())
 def test_the_comments_and_docstrings_name_each_macro_as_the_glossary_says(path: Path) -> None:
-    assert names_alone(python_texts(path)) == []
+    assert describe_names_alone(python_texts(path)) == []
