@@ -24,6 +24,7 @@ from macros.clear_datasets_by_tags.recap import (
     describe_failures,
 )
 from recap.html import render_recap_html
+from recap.page import Option
 from support.fakes import FakeProject, make_dataset
 from support.pages import metric_value, read_summary
 from support.runs import run
@@ -65,7 +66,16 @@ def make_recap(rows: list[dict[str, Any]], **values: Any) -> dict[str, Any]:
         "run_by": "jdoe",
         "started_at": "2026-11-02T19:10:00Z",
         "simulate": False,
-        "options": {},
+        "options": {
+            "simulate": False,
+            "purge_shared": True,
+            "purge_partitioned": False,
+            "purge_without_recipe": False,
+            "on_error": "FAIL",
+            "recap_dataset": "",
+            "recap_append": True,
+            "on_recap_error": "CONTINUE",
+        },
         "included_scope": "TAGS",
         "included_tags": ["a"],
         "included_match": "ANY",
@@ -356,7 +366,7 @@ def test_excluded_datasets_are_counted_and_listed() -> None:
     assert '<span class="dtp-status"><svg class="dtp-muted"' in html
     assert "</svg>Excluded</span></td>" in html
     assert "All datasets of the project." in html
-    assert "<h3>Included tags" not in html
+    assert '<span class="dtp-setting">Included tags' not in html
 
 
 def test_the_table_row_joins_the_detail_and_the_risks() -> None:
@@ -394,8 +404,8 @@ def test_every_status_and_column_of_the_table_is_known() -> None:
 def test_nothing_selected_shows_a_message() -> None:
     html = recap_html(FakeProject([make_dataset("ds", ["other"])]), {"included_tags": ["a"]})
 
-    assert "No dataset of this project matches the included tags." in html
-    assert "<table>" not in html
+    # The view of the selected datasets has no table. The Tags view has one, with the tag on no dataset.
+    assert '-table-1"><p>No dataset of this project matches the included tags.</p></div>' in html
     assert (
         '<div class="dtp-banner"><strong>No dataset selected.</strong> Included tags on no dataset: a.</div>'
     ) in html
@@ -413,28 +423,97 @@ def test_an_included_tag_on_no_dataset_stands_out_and_the_match_is_shown() -> No
 
     html = recap_html(project, config)
 
-    assert '<h3>Included tags <span class="dtp-note">(Matching Any)</span></h3>' in html
-    assert '<h3>Excluded tags <span class="dtp-note">(Matching All)</span></h3>' in html
-    assert '<span class="dtp-tag">a (1)</span>' in html
-    assert '<span class="dtp-tag dtp-tag-caution">typo (0)</span>' in html
-    assert '<span class="dtp-tag">keep (1)</span>' in html
-    assert '<span class="dtp-tag">NoInList (0)</span>' in html
+    assert '<span class="dtp-setting">Included tags <span class="dtp-note">(Matching Any)</span>: ' in html
+    assert '<span class="dtp-setting">Excluded tags <span class="dtp-note">(Matching All)</span>: ' in html
+    # Without their counts: the Tags view has them.
+    assert '<span class="dtp-tag">a</span>' in html
+    assert '<span class="dtp-tag dtp-tag-caution">typo</span>' in html
+    assert '<span class="dtp-tag">keep</span>' in html
+    assert '<span class="dtp-tag">NoInList</span>' in html
     assert "<strong>2 tags are on no dataset.</strong> Included: typo. Excluded: NoInList.</div>" in html
     assert "would stop" not in html
 
 
-def test_notices_and_options_are_shown() -> None:
-    project = FakeProject([make_dataset("ds", ["a"])], is_admin=False)
-    config = {"included_tags": ["a"], "purge_shared": True, "recap_dataset": "recap"}
+def test_the_tags_table_counts_the_selected_datasets_of_each_tag_by_status() -> None:
+    rows = [
+        make_row("d1", STATUS_CLEARED, included_tags=["a", "b"]),
+        make_row("d2", STATUS_FAILED, included_tags=["a"]),
+        make_row("d3", STATUS_EXCLUDED, included_tags=["b"], excluded_tags=["keep"]),
+    ]
+    recap = make_recap(
+        rows,
+        included_tags=["a", "b", "typo"],
+        included_tag_counts={"a": 2, "b": 3, "typo": 0},
+        excluded_tags=["keep"],
+        excluded_tag_counts={"keep": 4},
+    )
 
-    html = recap_html(project, config)
+    tags = build_recap_page(recap).second_table
+
+    assert tags is not None
+    assert tags.title == "Tags"
+    # Datasets: of the project. Then one column per figure of a status, in the order of the figures.
+    headers = ["Tag", "List", "Status", "Datasets", "Cleared", "Failed", "Skipped", "Excluded"]
+    assert [column.header for column in tags.columns] == headers
+    none = {"cleared": None, "failed": None, "skipped": None, "excluded": None}
+    assert tags.rows == [
+        {"tag": "a", "list": "Included", "status": "ON_DATASETS", "datasets": 2, **none, "cleared": 1, "failed": 1},
+        {"tag": "b", "list": "Included", "status": "ON_DATASETS", "datasets": 3, **none, "cleared": 1, "excluded": 1},
+        {"tag": "typo", "list": "Included", "status": "ON_NO_DATASET", "datasets": 0, **none},
+        {"tag": "keep", "list": "Excluded", "status": "ON_DATASETS", "datasets": 4, **none, "excluded": 1},
+    ]
+    # The tags on no dataset first: one may be a typo.
+    assert [status.label for status in tags.statuses] == ["On no dataset", "On datasets"]
+    assert "do not add up to the figures" in tags.note
+    assert tags.csv_file_name == "clear-datasets-by-tags-tags.csv"
+
+
+def test_the_tags_table_of_a_simulation_counts_the_datasets_to_clear() -> None:
+    recap = make_recap([make_row("d1", STATUS_WOULD_BE_CLEARED)], simulate=True)
+
+    tags = build_recap_page(recap).second_table
+
+    assert tags is not None
+    assert [column.header for column in tags.columns][4:] == ["Cleared (Simulate)", "Skipped"]
+    assert tags.rows == [
+        {"tag": "a", "list": "Included", "status": "ON_DATASETS", "datasets": 1, "would_be_cleared": 1, "skipped": None}
+    ]
+
+
+def test_the_tags_table_lists_the_tags_of_the_form_only() -> None:
+    every_dataset = {"included_scope": "ALL_DATASETS", "included_tags": [], "included_tag_counts": {}}
+
+    assert build_recap_page(make_recap([], **every_dataset)).second_table is None
+    recap = make_recap([], **every_dataset, excluded_tags=["keep"], excluded_tag_counts={"keep": 0})
+    tags = build_recap_page(recap).second_table
+    assert tags is not None
+    assert [(row["tag"], row["list"]) for row in tags.rows] == [("keep", "Excluded")]
+
+
+def test_a_notice_is_shown() -> None:
+    project = FakeProject([make_dataset("ds", ["a"])], is_admin=False)
+
+    html = recap_html(project, {"included_tags": ["a"]})
 
     assert '<div class="dtp-banner"><strong>Sharing not checked.</strong> ' in html
-    assert '<span class="dtp-tag">Clear partitioned datasets: no</span>' in html
-    assert '<span class="dtp-tag">Clear shared datasets: yes</span>' in html
-    assert '<span class="dtp-tag">If an error occurs: Continue, run ends in error</span>' in html
-    assert '<span class="dtp-tag">If the summary is not written: Continue</span>' in html
-    assert '<span class="dtp-tag">Summary dataset: recap, earlier runs kept</span>' in html
+
+
+def test_the_options_say_which_are_not_at_the_defaults_of_the_form() -> None:
+    config = {"included_tags": ["a"], "purge_shared": True, "purge_partitioned": True, "recap_dataset": "recap"}
+    recap, _ = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), config)
+
+    page = build_recap_page(recap)
+
+    # In the order of the form. "Simulate" is not one: it has its banner.
+    assert page.options == [
+        Option("Clear shared datasets", "yes"),
+        Option("Clear partitioned datasets", "yes", changed=True),
+        Option("Clear datasets with no recipe", "no"),
+        Option("If an error occurs", "Continue, run ends in error"),
+        Option("Summary dataset", "recap, earlier runs kept", changed=True),
+        Option("If the summary is not written", "Continue"),
+    ]
+    assert [section.title for section in page.sections] == ["Included tags"]
 
 
 def test_the_hidden_json_block_holds_the_summary() -> None:

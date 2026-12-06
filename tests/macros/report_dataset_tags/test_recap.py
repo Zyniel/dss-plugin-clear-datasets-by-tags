@@ -16,7 +16,7 @@ from macros.report_dataset_tags.recap import (
     describe_failures,
 )
 from recap.html import render_recap_html
-from recap.page import COLUMN_TAGS
+from recap.page import COLUMN_TAGS, Option
 from support.fakes import FakeProject, make_dataset
 from support.pages import metric_value
 from support.runs import run
@@ -148,14 +148,32 @@ def test_the_html_recap_gives_the_figures_categories_and_options() -> None:
     assert "Report Dataset Tags · Project TEST · Run by jdoe" in html
     assert [metric_value(html, label) for label in ["Datasets", "Tagged", "Untagged"]] == ["4", "2", "2"]
     assert [metric_value(html, label) for label in ["Tags", "Used", "Unknown", "Unused"]] == ["4", "2", "1", "1"]
-    assert '<div class="dtp-metric" data-status="UNTAGGED">' in html
+    assert '<span class="dtp-metric" data-status="UNTAGGED">' in html
     assert '<span class="dtp-tag">Stage: 2 tags, 2 datasets</span>' in html
-    assert '<span class="dtp-tag">Show unused tags: yes</span>' in html
-    assert '<span class="dtp-tag">Aggregate by tag: yes</span>' in html
+    assert "<dt>Show unused tags</dt><dd>yes</dd>" in html
     table = html[html.index("<table>") : html.index("</table>")]
     assert '<td class="dtp-wrap">c, d</td>' in table  # Dataset names as plain text.
     assert "dtp-tag" not in table
     assert "Simulation" not in html
+
+
+def test_the_figures_of_the_tags_come_first_then_the_datasets_with_no_tag() -> None:
+    page = build_recap_page(make_recap())
+
+    # The strip reads "4 Tags | 2 Used | 1 Unknown | 1 Unused | 2 Untagged", then "4 Datasets · 2 Tagged · Duration".
+    labels = ["Tags", "Used", "Unknown", "Unused", "Untagged", "Datasets", "Tagged", "Duration"]
+    assert [metric.label for metric in page.metrics] == labels
+
+
+def test_the_options_say_which_are_not_at_the_defaults_of_the_form() -> None:
+    page = build_recap_page(make_recap({"aggregate_by_tag": False}))
+
+    assert page.options == [
+        Option("Show unused tags", "yes"),
+        Option("Aggregate by tag", "no", changed=True),
+        Option("Summary dataset", "none"),
+    ]
+    assert [section.title for section in page.sections] == ["Tag categories"]
 
 
 def test_an_unknown_category_stands_out_and_unchecked_figures_are_hidden() -> None:

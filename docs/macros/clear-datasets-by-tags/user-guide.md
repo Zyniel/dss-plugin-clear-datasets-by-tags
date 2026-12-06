@@ -150,12 +150,15 @@ Banners give counts for what the table and the summary dataset hold. They give d
 
 Then:
 
-- **The figures:** "Cleared" and "Failed" (or "Cleared (Simulate)" in a simulation), "Skipped", "Excluded" if there are excluded tags, "Selected", "Scanned" and "Duration". Click a figure to show only these datasets in the table. "Selected" shows them all again.
-- **The options** of the run.
-- **The tags**, included and excluded, with "Any" or "All", and the number of datasets that have each tag. An included tag on no dataset is yellow: maybe it has a typo. With "All datasets", "Include: All datasets of the project" replaces the included tags.
-- **The table:** one row per selected dataset, failures first. In DSS, it is interactive: sort with the header of a column, filter with its menu, search all columns with the box above, and save the rows with "Export CSV". The CSV contains the status as text, without the icon.
+- **The figures**, on one line: "Cleared" and "Failed" (or "Cleared (Simulate)" in a simulation), "Skipped", "Excluded" if there are excluded tags, and "Selected". Click a figure to show only these datasets in the table. "Selected" shows them all again. On their right: "Scanned" and "Duration". A thin bar under them shows the share of each status.
+- **The settings**, on one line: the included and excluded tags, with "Any" or "All", the first 6 of each list, then "+N more". An included tag on no dataset is yellow: maybe it has a typo. With "All datasets", "Include: All datasets of the project" replaces the included tags. Then the options you changed from their defaults, or "Options: all at their defaults". Click the line to see every option with its value, and "changed" after the ones not at their defaults.
+- **The table**, in two views when the form has tags. Click a view above the table to show it:
+  - **Selected datasets:** one row per selected dataset, failures first.
+  - **Tags:** one row per tag of the form, the tags on no dataset first. It gives the list of the tag, "On no dataset" or "On datasets", the datasets of the project with the tag, then the selected datasets with the tag in each status of the figures. A dataset can carry several tags, so these counts do not add up to the figures. "+N more" in the settings opens this view. A click on a figure shows the selected datasets again.
 
-"Download" saves the recap as an HTML file. Opened alone, it loads AG Grid from the internet to show the same interactive table. Offline, or if an administrator turned it off, it shows a simple table.
+  In DSS, each table is interactive: sort with the header of a column, filter with its menu, search all columns with the box above, and save the rows with "Export CSV". The CSV contains the status as text, without the icon.
+
+"Download" saves the recap as an HTML file. Opened alone, it loads AG Grid from the internet to show the same interactive tables. Offline, or if an administrator turned it off, it shows simple tables. The views and the settings open the same way.
 
 | Status | Meaning |
 |---|---|

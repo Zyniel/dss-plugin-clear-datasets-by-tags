@@ -6,10 +6,10 @@ from typing import Any
 
 
 def metric_value(html: str, label: str) -> str:
-    """Return the value shown above the label of a figure."""
+    """Return the value shown before the label of a figure."""
     before_label = html[: html.index(f'<span class="dtp-metric-label">{label}<')]
     value_start = before_label.rindex('">') + 2
-    return before_label[value_start:].replace("</span>", "")
+    return before_label[value_start:].replace("</span>", "").strip()
 
 
 def read_banner_titles(html: str) -> list[str]:
