@@ -145,7 +145,7 @@ A tag typed in a list of tags of a form, one by one or in a tag text.
 _Avoid_: filter, selector
 
 **Tag text**:
-The text field of a list of tags in the Clear Datasets by Tags (CSV) macro, where tags are separated by commas, to paste many at once.
+The text field of a list of tags in the Clear Datasets by Tags (CSV) macro, where tags are separated by commas or line breaks, to paste many at once.
 _Avoid_: CSV field, pasted tags
 
 **Match**:

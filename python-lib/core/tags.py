@@ -8,8 +8,8 @@ The tag rules of a macro form start with "Include", the parameter included_scope
 Then come two lists, included and excluded, of two fields each:
 
 - the form tags, in the fields of TAGS_ONE_BY_ONE or of TAG_TEXTS, as the form has them: included_tags and
-  excluded_tags, typed one by one, or included_tags_text and excluded_tags_text, tag texts separated by commas. A
-  category tag is typed as DSS writes it, "<category>:<value>";
+  excluded_tags, typed one by one, or included_tags_text and excluded_tags_text, tag texts separated by commas or
+  line breaks. A category tag is typed as DSS writes it, "<category>:<value>";
 - included_match, excluded_match: ANY or ALL.
 
 Among the selected datasets, the ones matching the excluded tags are excluded. Without excluded tags,
@@ -52,8 +52,8 @@ class TagField(NamedTuple):
 
     name: str
     label: str
-    # A tag text, of type TEXTAREA, where tags are separated by commas. Else a field where tags are typed one by one,
-    # of type STRINGS.
+    # A tag text, of type TEXTAREA, where commas or line breaks separate the tags. Else a field where tags are typed
+    # one by one, of type STRINGS.
     is_text: bool
 
 
@@ -191,7 +191,7 @@ def split_tag_text(text: str, label: str) -> list[str]:
 
 
 def read_tag_text(config: dict[str, Any], field: TagField) -> list[str]:
-    """Return the tags of a tag text of the form, the text field where tags are separated by commas.
+    """Return the tags of a tag text of the form, the text field where commas or line breaks separate the tags.
 
     See docs/adr/0006-tag-text-follows-csv-and-refuses-what-a-recap-cannot-show.md.
 
