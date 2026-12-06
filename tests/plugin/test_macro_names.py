@@ -43,7 +43,7 @@ CODE = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**
 
 
 def find_names_alone(text: str) -> list[str]:
-    """Return, with its context, each name not written "the <name> macro" or "the <name> plugin"."""
+    """Return, with its context, each name not written "the <name> macro", or "the <name> plugin" for the plugin."""
     text = " ".join(QUOTED.sub("", text).split())
     found = []
     for match in NAME.finditer(text):
