@@ -21,7 +21,7 @@ from macros.clear_datasets_by_tags.clearing import (
     STATUS_SKIPPED,
     STATUS_WOULD_BE_CLEARED,
 )
-from macros.clear_datasets_by_tags.recap import build_summary
+from macros.clear_datasets_by_tags.recap import SUMMARY_COLUMNS, build_summary
 from recap.page import TONE_MUTED
 from support.fakes import FakeProject, make_dataset
 from support.runs import row_of, run, status_of
@@ -211,6 +211,13 @@ def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
     return {**{key: value for key, value in summary.items() if key not in run_fields}, "datasets": datasets}
 
 
+def without_run_columns(rows: list[list[str]]) -> list[list[str]]:
+    """Return the rows of the summary dataset without the columns that change from one run or one macro to the next."""
+    run_columns = ("run_id", "run_started_at", "macro", "clear_duration_seconds")
+    kept = [index for index, column in enumerate(SUMMARY_COLUMNS) if column not in run_columns]
+    return [[row[index] for index in kept] for row in rows]
+
+
 def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> None:
     # The two macros give the same recap, but for the macro: the JSON recap, the summary dataset and the HTML recap
     # are built from it.
@@ -227,6 +234,8 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> 
     assert (recap["included_tags"], recap["included_tag_counts"]) == (["Stage:Raw", "tmp"], {"Stage:Raw": 2, "tmp": 1})
     assert (recap["excluded_tags"], recap["excluded_tag_counts"]) == (["Stage:Gold"], {"Stage:Gold": 1})
     assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_typed_one_by_one))
+    rows, rows_typed_one_by_one = CSV_MACRO.build_recap_rows(recap), MACRO.build_recap_rows(recap_typed_one_by_one)
+    assert without_run_columns(rows) == without_run_columns(rows_typed_one_by_one)
 
 
 # The included tag tmp, in the form of each macro.

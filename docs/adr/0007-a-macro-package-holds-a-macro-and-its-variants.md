@@ -6,7 +6,7 @@ Both macros are in the package `macros/clear_datasets_by_tags`, as instances `MA
 
 The rule of the [architecture](../architecture.md) changes: a macro package never imports another one, and it holds one macro and its variants. The id of a variant is the id of its macro, a dash, then what differs. `tests/plugin` checks it.
 
-Each form refuses a value in the tag fields of the other one, like a form that is not valid, and nothing changes. Its message names the parameter, and the macro that reads it. The parameters keep their names, `included_tags_text` and `excluded_tags_text`: a scenario step or an API call of 2.0.0-beta that uses a tag text changes only its macro id.
+Each form refuses a value in the tag fields of the other one, like a form that is not valid, and nothing changes. Its message names the parameter, and the macro that reads it. The parameters keep their names, `included_tags_text` and `excluded_tags_text`: a scenario step or an API call of 2.0.0-beta that uses a tag text changes its macro id, and gives all its tags in the tag texts: 2.0.0-beta merged a tag text with the tags typed one by one, which the variant refuses.
 
 ## Considered options
 

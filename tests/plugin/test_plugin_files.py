@@ -216,12 +216,24 @@ def test_the_texts_say_clear_not_purge(path: str) -> None:
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
-def test_the_runnable_loads_in_dss(folder: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_runnable_loads_in_dss_and_runs_the_macro_of_its_folder(
+    folder: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     install_fake_dataiku(monkeypatch, FakeClient(FakeProject([])))
+    runnable_class = load_runnable_class(folder)
+    macros_run: list[MaintenanceMacro] = []
 
-    runnable = load_runnable_class(folder)(PROJECT_KEY, {}, {})
+    def record_macro(macro: MaintenanceMacro, *args: Any, **kwargs: Any) -> str:
+        macros_run.append(macro)
+        return ""
+
+    # The runner of core/runner.py, as runnable.py imported it.
+    monkeypatch.setitem(runnable_class.run.__globals__, "run_macro", record_macro)
+    runnable = runnable_class(PROJECT_KEY, {}, {})
+    runnable.run(lambda percent: None)
 
     assert runnable.get_progress_target() == (100, "NONE")
+    assert macros_run == [macro_of(folder)]
 
 
 # The plugin zip
