@@ -70,6 +70,9 @@ NOTHING_TO_CHECK = (
 # The form intros, whose guide link names the version, and every file that holds the version: those of the copy.
 FORM_INTROS = [f"python-runnables/{folder}/{FORM_INTRO_FILE}" for folder in FORM_INTRO_FOLDERS]
 VERSION_FILES = [*release.VERSION_LINES, *FORM_INTROS]
+# The folders of the copy that git and Python write, and no test copies: Python writes the bytecode of
+# build_plugin_zip.py, which release.py imports.
+NOT_COPIED = {".git", "__pycache__"}
 # The CI has no git identity: the commits of the tests get one of their own.
 GIT_IDENTITY = ["-c", "user.name=Tests", "-c", "user.email=tests@example.com"]
 
@@ -194,8 +197,10 @@ def write_changelog(repo: Path, changelog: str) -> None:
 
 
 def read_copied_files(repo: Path) -> dict[str, str]:
-    """Return the text of each file of the copy of the repository, but those of git, by path from its root."""
-    paths = [path for path in repo.rglob("*") if path.is_file() and ".git" not in path.relative_to(repo).parts]
+    """Return the text of each file of the copy of the repository, but those of NOT_COPIED, by path from its root."""
+    paths = [
+        path for path in repo.rglob("*") if path.is_file() and not NOT_COPIED.intersection(path.relative_to(repo).parts)
+    ]
     return {path.relative_to(repo).as_posix(): path.read_text(encoding="utf-8") for path in paths}
 
 
