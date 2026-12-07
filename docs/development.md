@@ -123,7 +123,7 @@ The tests have the same layout as `python-lib`:
 
 | Folder | Content |
 |---|---|
-| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper to run a macro (`runs.py`), the folders of the macros and their forms (`forms.py`), helpers to read an HTML recap (`pages.py`) and a JSON file (`files.py`), and the smallest possible macro (`sample_macro.py`). A helper that two test files need goes here. |
+| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper to run a macro (`runs.py`), the folders of the macros and their forms (`forms.py`), helpers to read an HTML recap (`pages.py`) and a JSON file (`files.py`), the smallest possible macro (`sample_macro.py`), and the option `--recap-same-as` (`recap_same_as.py`). A helper that two test files need goes here. |
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
@@ -131,7 +131,15 @@ The tests have the same layout as `python-lib`:
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 
-`tests/conftest.py` shares the fixtures of the integration tests with every test folder, and adds the `--screenshots` option. pytest takes pytest plugins and options only from the `conftest.py` files it loads at startup, and the one at the root of the tests is always among them.
+`tests/conftest.py` shares the fixtures of the integration tests with every test folder, adds the `--screenshots` option, and names the plugin `tests/support/recap_same_as.py`, which adds `--recap-same-as`. pytest takes pytest plugins and options only from the `conftest.py` files it loads at startup and the plugins they name, and the one at the root of the tests is always among them.
+
+A refactoring of the recap shows the same recap as before. To check it, give a git ref to `--recap-same-as`:
+
+```bash
+uv run pytest tests/recap tests/macros tests/core --recap-same-as=origin/main
+```
+
+Each recap that a test renders is rendered again by `render_recap_html()` of the ref, from the same recap, page and grid CDN, and a test whose recaps differ fails, with their first difference. A line before the summary of pytest says how many recaps were compared. Both renders take the page and the grid CDN from the working copy: a change of the pages that the macros build is not compared, nor a change of `build_options()` or `read_grid_cdn()`, which are in `recap/html.py` but give the page and the grid CDN.
 
 To run only a part:
 

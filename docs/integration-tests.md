@@ -19,7 +19,7 @@ Tests that run the macros on a real DSS, in `tests/integration`. The other tests
 
 ## The config file
 
-It holds API keys and a password: never commit it. Put it outside the repository, or at its root as `dss-integration.json`, which git ignores.
+It holds API keys and a password: never commit it. Put it outside the repository, or at its root as `dss-integration.json`, which git ignores. A worktree, such as one of `.claude/worktrees`, has no copy of it: set `DSS_INTEGRATION_CONFIG` to the path of the one at the root of the main checkout.
 
 ```json
 {

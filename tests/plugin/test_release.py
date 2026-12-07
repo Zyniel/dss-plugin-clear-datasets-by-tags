@@ -503,8 +503,9 @@ def test_a_pull_request_that_changes_the_plugin_and_not_the_notes_fails_and_name
         f"- {CHANGED_PLUGIN_FILE}\n"
         "- python-runnables/clear-datasets-by-tags/runnable.json\n"
         "- python-runnables/clear-datasets-by-tags/runnable.py\n"
-        'Describe the change for users under "## Unreleased" in CHANGELOG.md. If users cannot notice it, add the '
-        "label no-changelog to the pull request instead.\n"
+        'Describe the change under "## Unreleased" in CHANGELOG.md: for users, or under "### For developers" if '
+        "users cannot notice it. If it adds nothing to these notes, add the label no-changelog to the pull request "
+        "instead.\n"
     )
 
 

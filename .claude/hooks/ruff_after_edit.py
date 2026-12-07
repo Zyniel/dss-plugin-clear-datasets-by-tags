@@ -2,7 +2,8 @@
 
 It reads the input of the hook on stdin. When the edited file is a Python file of the repository, it runs
 ruff check and ruff format --check on it. If one fails, it prints their output and exits with 2: Claude Code
-then shows it to Claude, which fixes the file before it goes on. check.py runs the same checks on every file.
+then shows it to Claude, which fixes the file before it goes on. check.py runs the same checks on every file, with
+the rules this hook leaves out.
 """
 
 import json
@@ -12,6 +13,9 @@ from pathlib import Path
 
 # This file is .claude/hooks/ruff_after_edit.py.
 ROOT = Path(__file__).resolve().parents[2]
+# An import not used yet (F401), or that comes before the old definition goes (F811): a state that a change made in
+# several edits goes through. check.py still finds the one left at the end.
+RULES_LEFT_OUT = "F401,F811"
 
 
 def run_ruff(arguments: list[str], path: Path) -> subprocess.CompletedProcess[str]:
@@ -31,7 +35,7 @@ def main() -> int:
         return 0
 
     problems = []
-    lint = run_ruff(["check", "--quiet"], path)
+    lint = run_ruff(["check", "--quiet", "--ignore", RULES_LEFT_OUT], path)
     if lint.returncode != 0:
         problems.append(lint.stdout + lint.stderr)
     if run_ruff(["format", "--check", "--quiet"], path).returncode != 0:

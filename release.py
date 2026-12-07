@@ -42,8 +42,9 @@ RELEASE_BRANCH_PREFIX = "release/"
 # The files and folders of the plugin: what the plugin zip holds, but its README and its license. A pull request that
 # changes them adds to the notes of the next release. A folder ends with "/", for git and for the reader.
 PLUGIN_PATHS = ["plugin.json", *(f"{folder}/" for folder in PLUGIN_FOLDERS)]
-# The label of a pull request whose change users cannot notice: the CI does not check its notes. ci.yml checks the
-# same name. It is the name of the label on GitHub, so it stays: "changelog" means the file CHANGELOG.md, not the notes.
+# The label of a pull request whose change adds nothing to the notes of the next release: the CI does not check
+# them. ci.yml checks the same name. It is the name of the label on GitHub, so it stays: "changelog" means the file
+# CHANGELOG.md, not the notes.
 NO_CHANGELOG_LABEL = "no-changelog"
 # A version is X.Y.Z, or X.Y.Z-beta for a pre-release, and nothing else. As in semantic versioning, which Dataiku
 # recommends for a plugin, a number has no leading zero.
@@ -344,8 +345,9 @@ def check_pull_request(root: Path, base: str, head: str) -> str:
     files = "".join(f"- {name}\n" for name in plugin_files)
     raise ReleaseError(
         f"The pull request changes the plugin, and not the notes of the next release. It changes:\n{files}"
-        f'Describe the change for users under "{UNRELEASED}" in {CHANGELOG_FILE}. If users cannot notice it, add the '
-        f"label {NO_CHANGELOG_LABEL} to the pull request instead."
+        f'Describe the change under "{UNRELEASED}" in {CHANGELOG_FILE}: for users, or under "### For developers" if '
+        f"users cannot notice it. If it adds nothing to these notes, add the label {NO_CHANGELOG_LABEL} to the pull "
+        "request instead."
     )
 
 
