@@ -214,7 +214,7 @@ The zip of the plugin that DSS installs, named after its version.
 _Avoid_: package, build, artifact
 
 **Notes**:
-What changed for users in a version: its section of the CHANGELOG, which its release shows.
+What changed in a version: its section of the CHANGELOG, which its release shows. Its sections for users come first, and `For developers`, the changes that users cannot notice, last.
 _Avoid_: changelog (the whole file), release description
 
 **Notes of the next release**:

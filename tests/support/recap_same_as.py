@@ -1,0 +1,131 @@
+"""The pytest option --recap-same-as: each recap the tests render is compared with the one of a git ref.
+
+A refactoring of the recap shows the same recap as before. With --recap-same-as=<ref>, such as origin/main, each call
+to render_recap_html() also renders the same recap and page with recap/html.py of the ref, and a test whose recaps
+differ fails, at their first difference. Only recap/html.py comes from the ref: both renders take the page, which the
+macros build, and the rest of python-lib from the working copy.
+"""
+
+import subprocess
+import sys
+from collections.abc import Generator
+from types import ModuleType
+from typing import Any, Optional, TypedDict
+
+import pytest
+
+import recap.html
+from recap.html import GridCdn
+from recap.page import RecapPage
+from support.dataiku_stub import ROOT
+
+OPTION = "--recap-same-as"
+HTML_FILE = "python-lib/recap/html.py"
+# The characters of each recap shown on each side of their first difference.
+CONTEXT = 60
+
+
+class ComparedRecaps(TypedDict):
+    """The recaps compared with those of the ref, filled in as the tests run."""
+
+    ref: str
+    count: int
+    different: int
+    differences: list[str]  # Those of the running test, not yet reported.
+
+
+COMPARED = pytest.StashKey[ComparedRecaps]()
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Add --recap-same-as. tests/conftest.py names this plugin, so pytest loads it at startup."""
+    parser.addoption(
+        OPTION,
+        metavar="REF",
+        help="Also render each recap with recap/html.py of a git ref, such as origin/main, and fail a test whose "
+        "recap differs.",
+    )
+
+
+def read_html_at(ref: str) -> ModuleType:
+    """Return recap/html.py of a git ref as a module, which imports the rest of python-lib from the working copy.
+
+    :raises pytest.UsageError: when git cannot read the file at the ref
+    """
+    shown = subprocess.run(
+        ["git", "show", f"{ref}:{HTML_FILE}"], cwd=ROOT, capture_output=True, encoding="utf-8", check=False
+    )
+    if shown.returncode:
+        raise pytest.UsageError(f"{OPTION}: git cannot read {HTML_FILE} at {ref}: {shown.stderr.strip()}")
+    module = ModuleType("recap_html_at_ref")
+    module.__file__ = f"{ref}:{HTML_FILE}"
+    exec(compile(shown.stdout, module.__file__, "exec"), module.__dict__)
+    return module
+
+
+def describe_difference(at_ref: str, now: str) -> str:
+    """Return where two recaps first differ, with the text around it in each."""
+    index = next((i for i, (old, new) in enumerate(zip(at_ref, now)) if old != new), min(len(at_ref), len(now)))
+    start = max(0, index - CONTEXT)
+    return (
+        f"they differ at character {index}:\n"
+        f"  at the ref:       ...{at_ref[start : index + CONTEXT]}...\n"
+        f"  working copy:     ...{now[start : index + CONTEXT]}..."
+    )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """With the option, make each call to render_recap_html() compare its recap with the one of the ref."""
+    ref = config.getoption(OPTION)
+    if not ref:
+        return
+    html_at_ref = read_html_at(ref)
+    compared = ComparedRecaps(ref=ref, count=0, different=0, differences=[])
+    config.stash[COMPARED] = compared
+    render = recap.html.render_recap_html
+
+    def render_and_compare(recap_data: dict[str, Any], page: RecapPage, grid_cdn: Optional[GridCdn] = None) -> str:
+        html = render(recap_data, page, grid_cdn)
+        compared["count"] += 1
+        try:
+            html_of_ref = html_at_ref.render_recap_html(recap_data, page, grid_cdn)
+        except Exception as error:
+            # The ref cannot render a page of the working copy: that is a difference too.
+            difference = f"recap/html.py of the ref fails on it: {type(error).__name__}: {error}"
+        else:
+            if html_of_ref == html:
+                return html
+            difference = describe_difference(html_of_ref, html)
+        compared["different"] += 1
+        compared["differences"].append(f"A recap of this test differs from the one of {ref}: {difference}")
+        return html
+
+    # The modules that imported render_recap_html before this hook, such as core.runner, and recap.html itself.
+    for module in list(sys.modules.values()):
+        if getattr(module, "render_recap_html", None) is render:
+            module.__dict__["render_recap_html"] = render_and_compare
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item: pytest.Item) -> Generator[None, None, None]:
+    """Fail a test that passed, when one of its recaps differs from the one of the ref."""
+    compared = item.config.stash.get(COMPARED, None)
+    try:
+        result = yield
+    finally:
+        differences = compared["differences"][:] if compared else []
+        if compared:
+            compared["differences"].clear()
+    if differences:
+        pytest.fail("\n".join(differences), pytrace=False)
+    return result
+
+
+def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter, config: pytest.Config) -> None:
+    """Say how many recaps were compared with those of the ref, and how many differ."""
+    compared = config.stash.get(COMPARED, None)
+    if compared:
+        terminalreporter.write_line(
+            f"{OPTION}={compared['ref']}: {compared['count']} recaps compared with recap/html.py of the ref, "
+            f"{compared['different']} different."
+        )
