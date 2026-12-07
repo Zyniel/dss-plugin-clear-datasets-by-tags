@@ -127,7 +127,7 @@ The tests have the same layout as `python-lib`:
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
-| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers and the code name each macro as the glossary says. |
+| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release and the code name each macro as the glossary says. |
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 
