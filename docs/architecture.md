@@ -95,8 +95,8 @@ DSS shows the message of the error as the result of the run.
 Each macro describes its recap with a `RecapPage` (`recap/page.py`). `recap/html.py` builds the page the same way for all macros:
 
 1. the context: macro, project, who ran it, when;
-2. the banners (`Banner`) of the macro, the notices of the run and the result of the summary dataset, sorted by tone: blue (how to read the run), red (data failed, or a real run would stop), yellow (what to check), grey (for information). A banner gives counts for what the summary dataset holds, and details only for what it cannot give, so that its length does not depend on the size of the project;
-3. the figures (`Metric`), on one line. The figures with a status come first: a click on one filters the table. The figures with none, such as the duration, are on their right. When the figures of the statuses add up to the one of every row (`ALL_STATUSES`), a thin bar shows the share of each;
+2. the banners (`Banner`) of the macro, the notices of the run and the result of the summary dataset, sorted by tone. A banner gives counts for what the summary dataset holds, and details only for what it cannot give, so that its length does not depend on the size of the project;
+3. the figures (`Metric`), on one line. The figures with a status come first: a click on one filters the table. The figures with none, such as the duration, are on their right. When the figures of the statuses add up to the one of every row (`ALL_STATUSES`), a thin bar shows the share of each. A figure has no tone of its own: `render_metric()` gives it the tone of its status;
 4. the settings, folded into one line: the sections (`Section`), such as the tags, with their first 6 chips, then the options (`Option`) that are not at their defaults, or "Options: all at their defaults". Opened, a list of every section and every option. `build_options()` marks an option changed by comparing it with the defaults its form is read with: each macro gives the labels and the `OPTION_DEFAULTS` of its checkboxes, and `build_common_options()` compares the options of every form with `RUN_OPTION_DEFAULTS` and `RECAP_OPTION_DEFAULTS`;
 5. the table (`Table`), described by its columns (`Column`) and its statuses (`Status`). With a second table (`RecapPage.second_table`), such as the Tags table of the Clear Datasets by Tags macro, a switch above them shows one table at a time: two radio buttons and their labels, which CSS alone switches. The figures filter the first table, and a click on one shows it again. A section with `in_second_table` names its first chips only: "+N more" opens the second table.
 
@@ -109,6 +109,8 @@ Kinds of columns:
 | `COLUMN_STATUS` | The icon and the label of the status. The table is sorted by status, failures first. |
 | `COLUMN_TAGS` | A list, shown as chips. |
 | `COLUMN_NUMBER` | A number, aligned on the right. `None` shows nothing. |
+
+The tones, what each one means, the order of the banners, and the parts that take a tone are in [the design of a recap](recap-design.md).
 
 The HTML contains a simple table. In DSS, a script replaces it with an AG Grid table: sort, filters, search, CSV export. Each table has its script, which reads the rows of its own element; only the script of the first table reads the figures. DSS 13 provides AG Grid in its pages (`window.agGrid`). A downloaded recap, opened alone, loads AG Grid Community once from the URL of the plugin settings, for every table. Without AG Grid, the simple table stays. A hidden view keeps its width (height 0), so that AG Grid lays out the columns of its table.
 

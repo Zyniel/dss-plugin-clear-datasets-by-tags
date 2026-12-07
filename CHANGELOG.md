@@ -4,8 +4,14 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ## Unreleased
 
+### Every macro
+
+- Each figure that filters the table is in the colour of its status, as in the bar under the figures and in the table: in the recap of the Clear Datasets by Tags macro, "Cleared (Simulate)" is blue and "Skipped" yellow. A figure of 0 is black. In 2.1.0, only some figures had a colour, and "0 Failed" was red.
+- Yellow text and icons are darker, so that they are easier to read, such as "Skipped" and "Untagged".
+
 ### For developers
 
+- [The design of a recap](docs/recap-design.md) gives the colours of a recap: what each one means, its shades, and the parts that take one. A Spec review checks a diff against it, as it does against the user guides. A figure (`Metric`) no longer has a tone: the recap colours it with the tone of its status. `tests/recap/test_html.py` checks the colours of the figures, and that each colour of text reaches 4.5:1 on white.
 - `tests/plugin/test_macro_names.py` checks that the docs for developers, the notes of the next release, and the comments and docstrings of the code say "the <name> macro" and "the Clear Datasets by Tags plugin", never a name alone, as the glossary says.
 - A reviewer reviews the commits that fix its findings as a new diff, on its whole axis, until it has nothing open. The pull request template asks for the two-axis review of each pull request. A release has its issue, from the template **Release**, and a version chosen in place of the one planned has its ADR: see [releasing](docs/releasing.md).
 - The bug report form lists the Clear Datasets by Tags (CSV) macro. `tests/plugin/test_plugin_files.py` checks that the bug report form, the README and the rights table of the admin guide name each macro.

@@ -40,7 +40,7 @@ A release follows the runbook, `docs/releasing.md`. An agent may open the releas
 
 ### Spec of a review
 
-What a run shows (the recap, the log, the JSON recap, the summary dataset) is specified by the user guides and automation guides in `docs/macros/`, as well as by the issue: a Spec review checks the diff against both. It also checks that the diff makes no entry of the notes of the next release false, and that its own entry says what the next release changes compared with the last release.
+What a run shows (the recap, the log, the JSON recap, the summary dataset) is specified by the user guides and automation guides in `docs/macros/`, the colours of the recap by `docs/recap-design.md`, as well as by the issue: a Spec review checks the diff against all of them. It also checks that the diff makes no entry of the notes of the next release false, and that its own entry says what the next release changes compared with the last release.
 
 ### Fixes of a review
 

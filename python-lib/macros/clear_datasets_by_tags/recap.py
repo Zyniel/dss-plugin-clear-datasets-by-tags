@@ -284,20 +284,20 @@ def build_metrics(recap: dict[str, Any]) -> list[Metric]:
     """Return the headline figures of the run."""
     counts = count_by_status(recap["datasets"])
 
-    def status_metric(status: str, tone: str = "") -> Metric:
+    def status_metric(status: str) -> Metric:
         # Clicking the figure shows the datasets of this status: it has the label of the table.
-        return Metric(STATUS_LABELS[status], str(counts[status]), tone, status)
+        return Metric(STATUS_LABELS[status], str(counts[status]), status)
 
     metrics = []
     if recap["simulate"]:
         metrics.append(status_metric(STATUS_WOULD_BE_CLEARED))
     else:
-        metrics.append(status_metric(STATUS_CLEARED, TONE_SUCCESS))
-        metrics.append(status_metric(STATUS_FAILED, TONE_DANGER))
+        metrics.append(status_metric(STATUS_CLEARED))
+        metrics.append(status_metric(STATUS_FAILED))
     metrics.append(status_metric(STATUS_SKIPPED))
     if recap["excluded_tags"]:
-        metrics.append(status_metric(STATUS_EXCLUDED, TONE_MUTED))
-    metrics.append(Metric("Selected", str(len(recap["datasets"])), status=ALL_STATUSES))
+        metrics.append(status_metric(STATUS_EXCLUDED))
+    metrics.append(Metric("Selected", str(len(recap["datasets"])), ALL_STATUSES))
     metrics.append(Metric("Scanned", str(recap["scanned_count"])))
     metrics.append(Metric("Duration", format_duration(recap["duration"])))
     return metrics

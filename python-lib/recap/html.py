@@ -136,7 +136,7 @@ STYLE = """
 .dtp-recap .dtp-danger { color: #c0272d; }
 .dtp-recap .dtp-muted { color: #5c6670; }
 .dtp-recap .dtp-pending { color: #2f6fd8; }
-.dtp-recap .dtp-caution { color: #b26a00; }
+.dtp-recap .dtp-caution { color: #9a5b00; }
 .dtp-recap .dtp-status { align-items: center; display: inline-flex; gap: 5px; white-space: nowrap; }
 .dtp-recap .dtp-status svg { flex: none; height: 14px; width: 14px; }
 .dtp-recap .dtp-toolbar { display: flex; gap: 8px; margin: 0 0 8px; }
@@ -477,10 +477,17 @@ def build_run_banners(recap: dict[str, Any]) -> list[Banner]:
     return banners
 
 
-def render_metric(metric: Metric) -> str:
-    """Return the HTML of one headline figure. With a status, the interactive table can filter on it."""
+def render_metric(metric: Metric, tones: dict[str, str]) -> str:
+    """Return the HTML of one headline figure. With a status, the interactive table can filter on it.
+
+    Its number has the colour of its status, unless it is 0: a colour always means rows to look at. The figure of
+    every row, a status the table does not have, and a figure without a status have none.
+
+    :param tones: the tone of each status of the table
+    """
     status_attribute = f' data-status="{escape(metric.status)}"' if metric.status else ""
-    tone_class = f" dtp-{metric.tone}" if metric.tone else ""
+    tone = tones.get(metric.status, "") if metric.value != "0" else ""
+    tone_class = f" dtp-{tone}" if tone else ""
     return (
         f'<span class="dtp-metric"{status_attribute}>'
         f'<span class="dtp-metric-value{tone_class}">{escape_text(metric.value)}</span> '
@@ -489,11 +496,13 @@ def render_metric(metric: Metric) -> str:
     )
 
 
-def render_split(page: RecapPage) -> str:
+def render_split(page: RecapPage, tones: dict[str, str]) -> str:
     """Return a thin bar of the share of each status of the figures, or "".
 
     Only when the figures of the statuses add up to the figure that shows every row: otherwise the bar would not
-    be a split of the rows. A figure takes its own tone, or else the one of its status in the table.
+    be a split of the rows. A share takes the tone of its status in the table, as its figure does.
+
+    :param tones: the tone of each status of the table
     """
     every_row = [metric for metric in page.metrics if metric.status == ALL_STATUSES]
     shares = [metric for metric in page.metrics if metric.status and metric.status != ALL_STATUSES]
@@ -503,9 +512,8 @@ def render_split(page: RecapPage) -> str:
     total = int(every_row[0].value)
     if not total or sum(int(metric.value) for metric in shares) != total:
         return ""
-    tones = {status.code: status.tone for status in page.table.statuses}
     fills = "".join(
-        f'<span class="dtp-fill-{metric.tone or tones.get(metric.status) or TONE_MUTED}" '
+        f'<span class="dtp-fill-{tones.get(metric.status) or TONE_MUTED}" '
         f'style="flex-grow: {int(metric.value)}" title="{escape_text(metric.label)}: {int(metric.value)}"></span>'
         for metric in shares
         if int(metric.value)
@@ -519,13 +527,14 @@ def render_figures(page: RecapPage) -> str:
     The figures with a status filter the table: they are the segments of the strip. The facts, with no status, are
     plain text.
     """
-    filters = "".join(render_metric(metric) for metric in page.metrics if metric.status)
-    facts = "".join(render_metric(metric) for metric in page.metrics if not metric.status)
+    tones = {status.code: status.tone for status in page.table.statuses}
+    filters = "".join(render_metric(metric, tones) for metric in page.metrics if metric.status)
+    facts = "".join(render_metric(metric, tones) for metric in page.metrics if not metric.status)
     if not filters and not facts:
         return ""
     strip = f'<div class="dtp-strip">{filters}</div>' if filters else ""
     facts_html = f'<div class="dtp-facts">{facts}</div>' if facts else ""
-    return f'<div class="dtp-figures">{strip}{facts_html}</div>{render_split(page)}'
+    return f'<div class="dtp-figures">{strip}{facts_html}</div>{render_split(page, tones)}'
 
 
 def render_chip(chip: Chip) -> str:
