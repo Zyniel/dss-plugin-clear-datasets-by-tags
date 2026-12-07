@@ -150,7 +150,7 @@ Banners give counts for what the table and the summary dataset hold. They give d
 
 Then:
 
-- **The figures**, on one line: "Cleared" and "Failed" (or "Cleared (Simulate)" in a simulation), "Skipped", "Excluded" if there are excluded tags, and "Selected". Click a figure to show only these datasets in the table. "Selected" shows them all again. On their right: "Scanned" and "Duration". A thin bar under them shows the share of each status.
+- **The figures**, on one line: "Cleared" and "Failed" (or "Cleared (Simulate)" in a simulation), "Skipped", "Excluded" if there are excluded tags, and "Selected". Click a figure to show only these datasets in the table. "Selected" shows them all again. On their right: "Scanned" and "Duration". A thin bar under them shows the share of each status. A figure that you can click is in the colour of its status, as in the bar and in the table, and black at 0.
 - **The settings**, on one line: the included and excluded tags, with "Any" or "All", the first 6 of each list, then "+N more". An included tag on no dataset is yellow: maybe it has a typo. With "All datasets", "Include: All datasets of the project" replaces the included tags. Then the options you changed from their defaults, or "Options: all at their defaults". Click the line to see every option with its value, and "changed" after the ones not at their defaults.
 - **The table**, in two views when the run has form tags: included tags, unless "Include" is "All datasets", or excluded tags. Click a view above the table to show it. Each view gives its number of rows:
   - **Selected datasets:** one row per selected dataset, failures first.

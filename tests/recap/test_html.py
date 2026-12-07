@@ -29,7 +29,6 @@ from recap.page import (
     TONE_DANGER,
     TONE_MUTED,
     TONE_PENDING,
-    TONE_SUCCESS,
     Banner,
     Chip,
     Column,
@@ -156,7 +155,7 @@ def test_no_banner_when_there_is_nothing_to_say() -> None:
 
 def test_the_figures_are_one_strip_with_the_facts_on_its_right() -> None:
     metrics = [
-        Metric("Done", "2", TONE_SUCCESS, STATUS_DONE),
+        Metric("Done", "2", status=STATUS_DONE),
         Metric("Selected", "2", status=ALL_STATUSES),
         Metric("Scanned", "5"),
         Metric("Duration", "0.42 s"),
@@ -181,8 +180,8 @@ def test_the_figures_are_one_strip_with_the_facts_on_its_right() -> None:
 
 def test_a_bar_shows_the_share_of_each_status_when_they_add_up_to_every_row() -> None:
     metrics = [
-        Metric("Failed", "1", status=STATUS_FAILED),  # No tone of its own: the one of its status.
-        Metric("Done", "3", TONE_SUCCESS, STATUS_DONE),
+        Metric("Failed", "1", status=STATUS_FAILED),
+        Metric("Done", "3", status=STATUS_DONE),
         Metric("Other", "0", status="OTHER"),  # Not shown: no share.
         Metric("Selected", "4", status=ALL_STATUSES),
     ]
@@ -198,6 +197,41 @@ def test_a_bar_shows_the_share_of_each_status_when_they_add_up_to_every_row() ->
     more_rows = [*metrics[:3], Metric("Selected", "5", status=ALL_STATUSES)]
     assert '<div class="dtp-split"' not in html_of(make_page(metrics=more_rows))
     assert '<div class="dtp-split"' not in html_of(make_page(metrics=metrics[:3]))
+
+
+def test_a_figure_with_a_status_is_in_the_colour_of_its_status() -> None:
+    metrics = [Metric("Failed", "1", status=STATUS_FAILED), Metric("Done", "3", status=STATUS_DONE)]
+
+    html = html_of(make_page(metrics=metrics))
+
+    assert '<span class="dtp-metric-value dtp-danger">1</span> <span class="dtp-metric-label">Failed</span>' in html
+    assert '<span class="dtp-metric-value dtp-success">3</span> <span class="dtp-metric-label">Done</span>' in html
+
+
+def test_a_figure_of_0_is_black_whatever_its_status() -> None:
+    metrics = [Metric("Failed", "0", status=STATUS_FAILED), Metric("Done", "3", status=STATUS_DONE)]
+
+    html = html_of(make_page(metrics=metrics))
+
+    assert '<span class="dtp-metric-value">0</span> <span class="dtp-metric-label">Failed</span>' in html
+
+
+def test_the_figure_of_every_row_and_a_status_the_table_does_not_have_are_black() -> None:
+    metrics = [Metric("Other", "2", status="OTHER"), Metric("Selected", "2", status=ALL_STATUSES)]
+
+    html = html_of(make_page(metrics=metrics))
+
+    assert '<span class="dtp-metric-value">2</span> <span class="dtp-metric-label">Other</span>' in html
+    assert '<span class="dtp-metric-value">2</span> <span class="dtp-metric-label">Selected</span>' in html
+
+
+def test_the_numbers_of_a_table_are_black() -> None:
+    table = make_second_table([{"tag": "a", "status": STATUS_FAILED, "failed": 2}])
+    table = table._replace(columns=[*table.columns, Column("failed", "Failed", COLUMN_NUMBER)])
+
+    html = html_of(make_page(second_table=table))
+
+    assert '<td class="dtp-nowrap dtp-number">2</td>' in html
 
 
 def test_the_settings_fold_into_one_line_with_the_tags_and_the_changed_options() -> None:
@@ -509,6 +543,23 @@ def test_each_icon_has_a_shape_and_no_tone_is_bold() -> None:
     for tone in ["success", "danger", "muted", "pending", "caution"]:
         rule = STYLE[STYLE.index(f".dtp-recap .dtp-{tone} {{") :].split("}")[0]
         assert "font-weight" not in rule
+
+
+def contrast_on_white(colour: str) -> float:
+    """Return the contrast of a colour such as #1d7a46 on white, by the formula of WCAG 2."""
+    channels = [int(colour[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    red, green, blue = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    return 1.05 / (luminance + 0.05)
+
+
+def test_each_colour_of_text_reaches_4_5_to_1_on_white() -> None:
+    # The figures and the icons of the statuses are in these colours: small text needs 4.5:1.
+    assert round(contrast_on_white("#767676"), 2) == 4.54  # The grey that WCAG examples give as the lightest.
+    for tone in ["success", "danger", "muted", "pending", "caution"]:
+        rule = STYLE[STYLE.index(f".dtp-recap .dtp-{tone} {{") :].split("}")[0]
+        colour = rule.split("color: ")[1].split(";")[0]
+        assert contrast_on_white(colour) >= 4.5, f"{tone}: {colour}"
 
 
 # The AG Grid a recap opened outside DSS loads

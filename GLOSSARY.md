@@ -184,6 +184,10 @@ _Avoid_: report, summary, result
 A coloured block of a recap that shows a notice, a blocker or a problem. The banners of its problems are how a recap shows a WARNING outcome: no banner shows the outcome itself. It is only how the recap shows them, not a concept of its own.
 _Avoid_: alert, message
 
+**Figure**:
+A number at the top of a recap, such as Cleared, Skipped or Duration. A click on a figure with a status shows only the rows of that status. The code calls it a metric.
+_Avoid_: metric, tile, status button
+
 **Settings of a run**:
 The tags, the tag categories and the options of the form of a run, as its recap shows them: folded into one line that names only the options changed from their defaults. Not the plugin settings, which a DSS administrator sets.
 _Avoid_: configuration

@@ -157,16 +157,16 @@ def build_metrics(recap: dict[str, Any]) -> list[Metric]:
     """Return the headline figures of the run: the tags by status, the datasets with no tag, then the facts."""
     counts = count_totals(recap)
     metrics = [
-        Metric("Tags", str(counts["tags"]), status=ALL_STATUSES),
-        Metric("Used", str(counts["used"]), TONE_SUCCESS, STATUS_USED),
+        Metric("Tags", str(counts["tags"]), ALL_STATUSES),
+        Metric("Used", str(counts["used"]), STATUS_USED),
     ]
     if recap["categories_checked"]:
-        metrics.append(Metric("Unknown", str(counts["unknown"]), TONE_DANGER, STATUS_UNKNOWN))
+        metrics.append(Metric("Unknown", str(counts["unknown"]), STATUS_UNKNOWN))
     if recap["options"]["show_unused_tags"]:
-        metrics.append(Metric("Unused", str(counts["unused"]), TONE_MUTED, STATUS_UNUSED))
+        metrics.append(Metric("Unused", str(counts["unused"]), STATUS_UNUSED))
     return [
         *metrics,
-        Metric("Untagged", str(counts["untagged"]), TONE_CAUTION if counts["untagged"] else "", STATUS_UNTAGGED),
+        Metric("Untagged", str(counts["untagged"]), STATUS_UNTAGGED),
         Metric("Datasets", str(counts["datasets"])),
         Metric("Tagged", str(counts["tagged"])),
         Metric("Duration", format_duration(recap["duration"])),
