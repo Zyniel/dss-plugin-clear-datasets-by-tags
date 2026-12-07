@@ -6,7 +6,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### For developers
 
-- The table "Documentation" of the README lists the user guide and the automation guide of each macro: those of the Clear Datasets by Tags macro also describe its variant, the Clear Datasets by Tags (CSV) macro, as their rows say. [Screenshots](docs/screenshots.md) and [adding a macro](docs/adding-a-macro.md) say when the README shows the recap of a variant: when its recap gains or loses a part of the recap of its macro, such as a banner, a figure, a view, a column or a status. The recap of the Clear Datasets by Tags (CSV) macro has the same parts, and differs only by the name of the macro and the tags of its form: the README shows only its form.
+- The table "Documentation" of the README lists the user guide and the automation guide of each macro: those of the Clear Datasets by Tags macro also describe its variant, the Clear Datasets by Tags (CSV) macro, as their rows say. [Screenshots](docs/screenshots.md) and [adding a macro](docs/adding-a-macro.md) say when the README shows the recap of a variant: when its recap gains or loses a part of the recap of its macro, such as a banner, a figure, the settings of the run, a view, a column or a status, and not when only the name of the macro and what its form gives differ, as for the Clear Datasets by Tags (CSV) macro. Adding a macro also says to add the rows of its guides to the table.
 
 ## 2.1.1 - 2026-12-07
 
