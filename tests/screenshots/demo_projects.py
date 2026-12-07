@@ -347,7 +347,8 @@ class ReadmeMacro(NamedTuple):
     form: dict[str, Any]
     expected: Results
     read_results: Callable[[dict[str, Any]], Results]
-    # The images of the README: the form and the recap. A variant shows only its form: its recap is that of its macro.
+    # The images of the README: the form and the recap. A variant shows only its form, as long as its recap is the same
+    # as that of its macro: see docs/screenshots.md.
     images: list[str]
 
 
