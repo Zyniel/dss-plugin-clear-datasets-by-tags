@@ -1,6 +1,6 @@
 # Screenshots
 
-The README shows each macro with two screenshots taken in DSS: its form, and the recap of a run. A variant shows only its form: its recap is that of its macro. The tests of `tests/screenshots` take all five again on the test DSS of the [integration tests](integration-tests.md), on demo projects they create from code, so that they show the plugin of your folder. A run of these tests is a refresh.
+The README shows each macro with two screenshots taken in DSS: its form, and the recap of a run. A variant shows only its form, as long as its recap is the same as that of its macro. A recap counts as the same when it has the same parts: banners, figures, settings of the run, views, columns and statuses. Only the name of the macro and what its form gives may differ. A variant whose recap gains or loses one of these parts shows its recap too. The tests of `tests/screenshots` take all five again on the test DSS of the [integration tests](integration-tests.md), on demo projects they create from code, so that they show the plugin of your folder. A run of these tests is a refresh.
 
 ## When to refresh
 
