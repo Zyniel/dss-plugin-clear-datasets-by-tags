@@ -219,7 +219,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/34/0e/4d80b69695c6afc54
 
 [[package]]
 name = "dss-plugin-clear-datasets-by-tags"
-version = "2.1.0"
+version = "2.1.1"
 source = { virtual = "." }
 
 [package.dev-dependencies]
