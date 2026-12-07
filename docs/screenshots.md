@@ -4,7 +4,7 @@ The README shows each macro with two screenshots taken in DSS: its form, and the
 
 ## When to refresh
 
-In the pull request that changes what they show: the recap or the form of a macro of the README. A release does not refresh them: the [pull request template](../.github/pull_request_template.md) asks for them instead.
+In the pull request that changes what they show, the recap or the form of a macro of the README, or that changes the code of the refresh, `tests/screenshots`. The refresh runs after the last of these changes, fixes of a review included, so that the code merged is the code that ran. A release does not refresh them: the [pull request template](../.github/pull_request_template.md) asks for them instead.
 
 ## What you need
 

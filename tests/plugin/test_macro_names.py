@@ -1,9 +1,9 @@
 """Tests that the docs for developers, the notes of the next release and the code name each macro as the glossary says.
 
 The glossary says "the <name> macro", and "the Clear Datasets by Tags plugin", never a name alone. These tests check
-the docs for developers, the notes of the next release, and the comments and docstrings of python-lib and
-python-runnables. The README, docs/admin-guide.md and the guides of docs/macros are left to the reviews, and the notes
-of released versions never change.
+the docs for developers, the notes of the next release, the alt texts of the README, and the comments and docstrings
+of python-lib and python-runnables. The rest of the README, docs/admin-guide.md and the guides of docs/macros are left
+to the reviews, and the notes of released versions never change.
 """
 
 import ast
@@ -28,9 +28,11 @@ NAMES_PATTERN = re.compile(
 )
 # Where a name stands as written elsewhere: code, or a quote.
 QUOTED = re.compile(r'`[^`]*`|"[^"]*"')
+# The alt text of an image, in HTML or in Markdown: what a screen reader says in place of the image.
+ALT_TEXT = re.compile(r'alt="([^"]*)"|!\[([^\]]*)\]')
 
-# The README and the guides for admins and users, left to the reviews, and the CHANGELOG, whose notes of the next
-# release have their own test.
+# The README, but its alt texts, and the guides for admins and users, left to the reviews, and the CHANGELOG, whose
+# notes of the next release have their own test.
 UNCHECKED_DOCS = {
     ROOT / "README.md",
     ROOT / "CHANGELOG.md",
@@ -79,6 +81,13 @@ def python_texts(path: Path) -> Iterator[tuple[int, str]]:
             yield token.start[0], token.string
 
 
+def alt_texts(text: str) -> Iterator[tuple[int, str]]:
+    """Yield the line and the alt text of each image of a Markdown text, in HTML or in Markdown."""
+    for number, line in markdown_lines(text):
+        for html, markdown in ALT_TEXT.findall(line):
+            yield number, html or markdown
+
+
 def describe_names_alone(texts: Iterable[tuple[int, str]]) -> list[str]:
     """Return "line <n>: <context>" for each name alone in the texts."""
     return [f"line {number}: ...{context}..." for number, text in texts for context in find_names_alone(text)]
@@ -107,6 +116,13 @@ def test_a_name_is_alone_unless_it_is_the_name_macro_or_quoted(text: str, alone:
 @pytest.mark.parametrize("path", DEVELOPER_DOCS, ids=lambda path: path.relative_to(ROOT).as_posix())
 def test_the_docs_for_developers_name_each_macro_as_the_glossary_says(path: Path) -> None:
     assert describe_names_alone(markdown_lines(path.read_text(encoding="utf-8"))) == []
+
+
+def test_the_alt_texts_of_the_readme_name_each_macro_as_the_glossary_says() -> None:
+    texts = list(alt_texts((ROOT / "README.md").read_text(encoding="utf-8")))
+
+    assert texts
+    assert describe_names_alone(texts) == []
 
 
 def test_the_notes_of_the_next_release_name_each_macro_as_the_glossary_says() -> None:

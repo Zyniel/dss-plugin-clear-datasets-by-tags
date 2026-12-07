@@ -4,6 +4,10 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ## Unreleased
 
+### Every macro
+
+- In the form, the description of "If the summary is not written" writes "Fail the run" between double quotes, as the messages of a run write a field or a choice.
+
 ### Clear Datasets by Tags
 
 - The forms of the Clear Datasets by Tags macro and of the Clear Datasets by Tags (CSV) macro start with a short guide: how to write the tags, said once, then a folded "How the macro chooses", with a link to the [user guide](docs/macros/clear-datasets-by-tags/user-guide.md) of the version installed. DSS also shows this guide above the result of a run, where it showed the tile text before. The descriptions of "Include", "Included Tags", "Excluded Tags" and "If an error occurs" are one sentence, so that "Excluded Tags" and "Simulate" are closer to the top of the form. On the Macros page, the tile of the Clear Datasets by Tags (CSV) macro shows its whole text: "The tags are pasted as text." The fields do not change: their names, types and defaults stay, and scenarios and API calls work as before.
@@ -19,6 +23,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 - The pull request template has a line for the result of the review and one for the integration tests.
 - The ruff hook of Claude Code leaves an unused or redefined import to `check.py`.
 - The [integration tests](docs/integration-tests.md) say which config file a worktree uses.
+- `check.py` runs the checks without `PYTHONDONTWRITEBYTECODE`, so that Python writes its `__pycache__` folders as on the CI: the shell of a coding agent sets this variable, and so passed a test that failed on the CI. The tests of the plugin files check that each fold of a form intro starts with its title on one line, as the refresh finds it, and that the texts of the forms write a label or a choice between double quotes. `tests/plugin/test_macro_names.py` also checks the alt texts of the README. The refresh of the [screenshots](docs/screenshots.md) runs again after a change of its code, `tests/screenshots`, as the pull request template says. [Verification](docs/verification.md) says where the source of DSS is, to read what the docs leave out.
 
 ## 2.1.1 - 2026-12-07
 

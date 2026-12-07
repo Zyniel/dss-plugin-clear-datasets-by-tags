@@ -6,6 +6,7 @@ tests, on Python 3.13: each tests job of the CI runs it with its Python. `--help
 """
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,9 @@ DSS_PYTHON = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
 NEWER_PYTHON = "3.13"
 # The tests run on each of them, in this order.
 TESTED_PYTHONS = [DSS_PYTHON, NEWER_PYTHON]
+# Python writes the __pycache__ folders on the CI. The shell of a coding agent sets this variable, which stops it: the
+# checks run without it, so that a test that reads a __pycache__ folder by mistake fails here as on the CI.
+NO_BYTECODE_VARIABLE = "PYTHONDONTWRITEBYTECODE"
 
 
 class Check(NamedTuple):
@@ -59,7 +63,8 @@ def build_tests_check(version: str) -> Check:
 
 def run_check(check: Check) -> bool:
     """Run the check, print its name and whether it passed, and its output if it failed. Return True if it passed."""
-    result = subprocess.run(check.command, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
+    env = {name: value for name, value in os.environ.items() if name != NO_BYTECODE_VARIABLE}
+    result = subprocess.run(check.command, cwd=ROOT, env=env, capture_output=True, encoding="utf-8", errors="replace")
     passed = result.returncode == 0
     print(f"{'ok  ' if passed else 'FAIL'} {check.name}", flush=True)
     if not passed:

@@ -125,7 +125,7 @@
             "name": "on_error",
             "type": "SELECT",
             "label": "If an error occurs",
-            "description": "'Raise exception' stops at the first failed clear.",
+            "description": "\"Raise exception\" stops at the first failed clear.",
             "selectChoices": [
                 {
                     "value": "CONTINUE",
@@ -174,7 +174,7 @@
             "name": "on_recap_error",
             "type": "SELECT",
             "label": "If the summary is not written",
-            "description": "When the summary dataset cannot be written. The work is done anyway. Use 'Fail the run' in scenarios.",
+            "description": "When the summary dataset cannot be written. The work is done anyway. Use \"Fail the run\" in scenarios.",
             "selectChoices": [
                 {
                     "value": "CONTINUE",
