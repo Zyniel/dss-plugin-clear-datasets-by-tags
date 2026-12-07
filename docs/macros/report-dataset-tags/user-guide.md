@@ -54,7 +54,7 @@ At the top: the macro, the project, who ran it and when (UTC). Yellow banners sh
 
 Then:
 
-- **The figures**, on one line: "Tags", "Used", "Unknown" (only when the categories were read), "Unused" (only when "Show unused tags" is checked) and "Untagged". Click a figure to show only these rows in the table. "Tags" shows all rows again. On their right: "Datasets", "Tagged" and "Duration". With no dataset untagged, a thin bar under them shows the share of each status of the tags. A figure that you can click is in the colour of its status, as in the table, and black at 0.
+- **The figures**, on one line: "Tags", "Used", "Unknown" (only when the categories were read), "Unused" (only when "Show unused tags" is checked) and "Untagged". Click a figure to show only these rows in the table. "Tags" shows all rows again. On their right: "Datasets", "Tagged" and "Duration". With no dataset untagged, a thin bar under them shows the share of each status of the tags. The figure of a status, such as "Unknown", is in the colour of that status, as in the table, and black at 0. "Tags" is black.
 - **The settings**, on one line: the first 6 tag categories on the datasets, with their number of tags and of datasets, then "+N more". A category that DSS does not know is yellow. Then the options you changed from their defaults, or "Options: all at their defaults". Click the line to see every category, and every option with its value, and "changed" after the ones not at their defaults.
 - **The table**, with unknown tags first. In DSS, the table is interactive: sort, filter, search, and "Export CSV".
   - "Aggregate by tag" checked: one row per tag, with its number of datasets and their names. One row with an empty Tag column gives the datasets with no tag.

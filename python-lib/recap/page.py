@@ -14,7 +14,7 @@ Each macro fills a RecapPage. recap/html.py lays it out the same way for every m
 from collections.abc import Sequence
 from typing import Any, NamedTuple, Optional
 
-# Colours of statuses, chips and banners. A figure takes the colour of its status. See docs/recap-design.md.
+# Colours of statuses, chips and banners: see docs/recap-design.md.
 TONE_SUCCESS = "success"  # Green.
 TONE_DANGER = "danger"  # Red.
 TONE_PENDING = "pending"  # Blue.
@@ -61,7 +61,7 @@ class Banner(NamedTuple):
 class Metric(NamedTuple):
     """A headline figure. With a status, clicking it shows only the rows of that status in the table.
 
-    It has no colour of its own: the recap colours it with the tone of its status, unless it is 0.
+    It has no tone of its own: the recap gives it the tone of its status.
     """
 
     label: str

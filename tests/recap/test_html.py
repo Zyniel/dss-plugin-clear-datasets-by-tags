@@ -537,28 +537,40 @@ def test_the_grid_script_is_valid_javascript(tmp_path: Path) -> None:
     subprocess.run(["node", "--check", str(script)], check=True, capture_output=True)
 
 
-def test_each_icon_has_a_shape_and_no_tone_is_bold() -> None:
-    icons = {value for name, value in vars(page).items() if name.startswith("ICON_")}
-    assert icons == set(ICON_SHAPES)
-    for tone in ["success", "danger", "muted", "pending", "caution"]:
-        rule = STYLE[STYLE.index(f".dtp-recap .dtp-{tone} {{") :].split("}")[0]
-        assert "font-weight" not in rule
+TONES = {value for name, value in vars(page).items() if name.startswith("TONE_")}
+
+
+def text_rule_of(tone: str) -> str:
+    """Return the rule of the style that gives the colour of text of a tone, without its braces."""
+    return STYLE[STYLE.index(f".dtp-recap .dtp-{tone} {{") :].split("{")[1].split("}")[0]
 
 
 def contrast_on_white(colour: str) -> float:
     """Return the contrast of a colour such as #1d7a46 on white, by the formula of WCAG 2."""
     channels = [int(colour[index : index + 2], 16) / 255 for index in (1, 3, 5)]
-    red, green, blue = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    red, green, blue = [
+        channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4 for channel in channels
+    ]
     luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
     return 1.05 / (luminance + 0.05)
 
 
+def test_each_icon_has_a_shape_and_no_tone_is_bold() -> None:
+    icons = {value for name, value in vars(page).items() if name.startswith("ICON_")}
+    assert icons == set(ICON_SHAPES)
+    for tone in TONES:
+        assert "font-weight" not in text_rule_of(tone)
+
+
+def test_the_contrast_on_white_of_the_lightest_grey_of_wcag_is_4_54_to_1() -> None:
+    # The grey #767676 is the lightest that the WCAG examples give for small text.
+    assert round(contrast_on_white("#767676"), 2) == 4.54
+
+
 def test_each_colour_of_text_reaches_4_5_to_1_on_white() -> None:
     # The figures and the icons of the statuses are in these colours: small text needs 4.5:1.
-    assert round(contrast_on_white("#767676"), 2) == 4.54  # The grey that WCAG examples give as the lightest.
-    for tone in ["success", "danger", "muted", "pending", "caution"]:
-        rule = STYLE[STYLE.index(f".dtp-recap .dtp-{tone} {{") :].split("}")[0]
-        colour = rule.split("color: ")[1].split(";")[0]
+    for tone in TONES:
+        colour = text_rule_of(tone).split("color: ")[1].split(";")[0]
         assert contrast_on_white(colour) >= 4.5, f"{tone}: {colour}"
 
 

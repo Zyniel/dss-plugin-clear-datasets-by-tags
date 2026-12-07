@@ -496,11 +496,13 @@ def render_metric(metric: Metric, tones: dict[str, str]) -> str:
     )
 
 
-def render_split(page: RecapPage) -> str:
+def render_split(page: RecapPage, tones: dict[str, str]) -> str:
     """Return a thin bar of the share of each status of the figures, or "".
 
     Only when the figures of the statuses add up to the figure that shows every row: otherwise the bar would not
     be a split of the rows. A share takes the tone of its status in the table, as its figure does.
+
+    :param tones: the tone of each status of the table
     """
     every_row = [metric for metric in page.metrics if metric.status == ALL_STATUSES]
     shares = [metric for metric in page.metrics if metric.status and metric.status != ALL_STATUSES]
@@ -510,7 +512,6 @@ def render_split(page: RecapPage) -> str:
     total = int(every_row[0].value)
     if not total or sum(int(metric.value) for metric in shares) != total:
         return ""
-    tones = {status.code: status.tone for status in page.table.statuses}
     fills = "".join(
         f'<span class="dtp-fill-{tones.get(metric.status) or TONE_MUTED}" '
         f'style="flex-grow: {int(metric.value)}" title="{escape_text(metric.label)}: {int(metric.value)}"></span>'
@@ -533,7 +534,7 @@ def render_figures(page: RecapPage) -> str:
         return ""
     strip = f'<div class="dtp-strip">{filters}</div>' if filters else ""
     facts_html = f'<div class="dtp-facts">{facts}</div>' if facts else ""
-    return f'<div class="dtp-figures">{strip}{facts_html}</div>{render_split(page)}'
+    return f'<div class="dtp-figures">{strip}{facts_html}</div>{render_split(page, tones)}'
 
 
 def render_chip(chip: Chip) -> str:
