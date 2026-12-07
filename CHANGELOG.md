@@ -6,7 +6,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### Clear Datasets by Tags
 
-- The forms of the Clear Datasets by Tags macro and of the Clear Datasets by Tags (CSV) macro start with a short guide: how to write the tags, said once, then a folded "How the macro chooses", with a link to the [user guide](docs/macros/clear-datasets-by-tags/user-guide.md) of the version installed. DSS also shows this guide above the result of a run, where it showed the first sentence before. The descriptions of "Include", "Included Tags", "Excluded Tags" and "If an error occurs" are one sentence, so that "Excluded Tags" and "Simulate" are closer to the top of the form. On the Macros page, the tile of the Clear Datasets by Tags (CSV) macro shows its whole text: "The tags are pasted as text." The fields do not change: their names, types and defaults stay, and scenarios and API calls work as before.
+- The forms of the Clear Datasets by Tags macro and of the Clear Datasets by Tags (CSV) macro start with a short guide: how to write the tags, said once, then a folded "How the macro chooses", with a link to the [user guide](docs/macros/clear-datasets-by-tags/user-guide.md) of the version installed. DSS also shows this guide above the result of a run, where it showed the tile text before. The descriptions of "Include", "Included Tags", "Excluded Tags" and "If an error occurs" are one sentence, so that "Excluded Tags" and "Simulate" are closer to the top of the form. On the Macros page, the tile of the Clear Datasets by Tags (CSV) macro shows its whole text: "The tags are pasted as text." The fields do not change: their names, types and defaults stay, and scenarios and API calls work as before.
 
 ### For developers
 

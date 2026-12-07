@@ -195,6 +195,9 @@ def open_macro(page: Any, project_key: str, label: str) -> Any:
 def check_form_intro(dialog: Any, label: str, form_intro: str) -> None:
     """Check that the dialog of a macro shows its form intro as written: its fold closed, its code, its guide link.
 
+    A form intro with no fold, or no guide link, has none to check here: the tests of the plugin files require a
+    guide link in each form intro, and the tests of the forms of the clearing macros require their fold.
+
     :param label: the name of the macro, as runnable.json gives it
     :param form_intro: the Markdown of its form intro, its long-description.md
     :raises DssUiError: when DSS shows any of them otherwise, with each difference.

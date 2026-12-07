@@ -19,7 +19,7 @@ from core.tags import (
 from macros.clear_datasets_by_tags import CSV_MACRO, MACRO
 from macros.clear_datasets_by_tags.clearing import OPTION_DEFAULTS, OPTION_LABELS
 from macros.clear_datasets_by_tags.macro import ClearDatasetsByTagsMacro
-from support.forms import FORM_INTRO_FOLDERS, named_params, read_form, read_form_intro
+from support.forms import FOLD, FORM_INTRO_FOLDERS, named_params, read_form, read_form_intro
 
 MACROS = pytest.mark.parametrize("macro", [MACRO, CSV_MACRO], ids=lambda macro: macro.id)
 # The parameters of the forms after the tags, top to bottom.
@@ -37,6 +37,8 @@ HOW_TO_WRITE_A_TAG_TEXT = (
     "**Tags:** separated by commas or line breaks, such as a pasted column. "
     'Put a tag that holds a comma between double quotes: `"a,b"`.'
 )
+# The title of the fold of each form intro, which holds the longer rules and the guide link.
+FOLD_TITLE = "How the macro chooses"
 # What a field description never says: how to write the tags, which the form intro says once.
 HOW_TO_WRITE_THE_TAGS_WORDS = ["<category>", "comma", "line break", "quote", "Enter"]
 
@@ -92,6 +94,12 @@ def test_the_form_intro_says_to_press_enter_after_each_tag_and_how_to_write_a_ca
 
 def test_the_form_intro_of_the_tag_texts_says_how_to_separate_and_quote_the_tags_and_write_a_category_tag() -> None:
     assert f"{HOW_TO_WRITE_A_TAG_TEXT} {HOW_TO_WRITE_A_CATEGORY_TAG}" in read_form_intro(CSV_MACRO.id).splitlines()
+
+
+@MACROS
+def test_the_form_intro_has_one_fold_how_the_macro_chooses(macro: ClearDatasetsByTagsMacro) -> None:
+    # Written as the README refresh reads it, which checks that DSS shows this fold closed.
+    assert [fold["title"] for fold in FOLD.finditer(read_form_intro(macro.id))] == [FOLD_TITLE]
 
 
 def test_the_form_intros_differ_only_in_how_to_give_the_tags() -> None:
