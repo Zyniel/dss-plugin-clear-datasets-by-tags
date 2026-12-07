@@ -9,7 +9,7 @@ A recap has five colours. Each one means the same thing wherever it shows: in a 
 | Colour | Means | Text and icons | Fills | Banner background |
 |---|---|---|---|---|
 | Green | What went as asked: a dataset cleared, a tag used. | `#1d7a46` (5.35:1) | `#1d7a46` | No green banner. |
-| Red | What is wrong: data failed, a real run would stop, or a tag that DSS does not know. | `#c0272d` (5.88:1) | `#c0272d` | `#fdecec` |
+| Red | What is wrong: data failed, a real run would stop, or an unknown tag. | `#c0272d` (5.88:1) | `#c0272d` | `#fdecec` |
 | Blue | How to read the run: a simulation. Also what a click changes. | `#2f6fd8` (4.79:1) | `#2f6fd8` | `#e8f0fd` |
 | Yellow | What to check. | `#9a5b00` (5.43:1) | `#d99a00` | `#fff6dd` |
 | Grey | For information. | `#5c6670` (5.85:1) | `#9aa3ab` | `#eef1f4` |

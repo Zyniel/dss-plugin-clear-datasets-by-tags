@@ -18,7 +18,7 @@ from typing import Any, NamedTuple, Optional
 TONE_SUCCESS = "success"  # Green.
 TONE_DANGER = "danger"  # Red.
 TONE_PENDING = "pending"  # Blue.
-TONE_CAUTION = "caution"  # Amber.
+TONE_CAUTION = "caution"  # Yellow.
 TONE_MUTED = "muted"  # Grey.
 
 # Icons shown before a status.
