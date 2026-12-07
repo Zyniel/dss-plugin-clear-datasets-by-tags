@@ -1,7 +1,8 @@
 """Tests of the plugin files, run on every macro: a new macro gets them without writing a test.
 
 For each folder of python-runnables, they check its runnable.json and its runnable.py against the
-macro of the same id, in its macro package. They also check plugin.json and the plugin zip.
+macro of the same id, in its macro package, and that the bug report form lists it. They also check
+plugin.json and the plugin zip.
 """
 
 import re
@@ -43,6 +44,8 @@ RECAP_DATASET_PARAMS = ["recap_dataset", "recap_append", "on_recap_error"]
 VISIBILITY_CONDITION = re.compile(r"model\.(\w+)(?: != '(\w+)')?")
 # The select lists of what to do on errors, with their choices.
 ERROR_CHOICE_PARAMS = {"on_error": RUN_ERROR_CHOICES, "on_recap_error": RECAP_ERROR_CHOICES}
+# The form of a bug report on GitHub, whose "Macro" list names each macro.
+BUG_REPORT_FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
 
 MACRO_FOLDERS = sorted(path.name for path in RUNNABLES.iterdir() if path.is_dir() and path.name != "__pycache__")
 
@@ -120,6 +123,18 @@ def test_the_form_describes_its_macro(folder: str) -> None:
     # Its script would be in resource/, which the plugin zip no longer holds: the "Cat. Tags" lists that used one are
     # gone. See docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
     assert "paramsPythonSetup" not in form
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_bug_report_form_lists_the_macro(folder: str) -> None:
+    # A GitHub form cannot read the runnable.json files: its "Macro" list copies their names.
+    label = read_form(folder)["meta"]["label"]
+    # The lines of the "Macro" list: from its id to the next field of the form.
+    macro_list = BUG_REPORT_FORM.read_text(encoding="utf-8").split("id: macro", 1)[1].split("- type:", 1)[0]
+    lines = [line.strip() for line in macro_list.splitlines()]
+    form_path = BUG_REPORT_FORM.relative_to(ROOT).as_posix()
+
+    assert f"- {label}" in lines, f'Add "{label}" to the "Macro" list of {form_path}.'
 
 
 def separators_of(form: dict[str, Any]) -> list[str]:
