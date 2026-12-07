@@ -21,7 +21,7 @@
             "name": "included_scope",
             "type": "SELECT",
             "label": "Include",
-            "description": "All datasets: the excluded tags and the advanced options still apply.",
+            "description": "The excluded tags still apply.",
             "selectChoices": [
                 {
                     "value": "TAGS",
@@ -39,7 +39,7 @@
             "name": "included_tags",
             "type": "STRINGS",
             "label": "Included Tags",
-            "description": "Tags of the datasets to clear. A category tag is written <category>:<value>, such as Stage:Raw.",
+            "description": "Tags of the datasets to clear.",
             "defaultValue": [],
             "visibilityCondition": "model.included_scope != 'ALL_DATASETS'"
         },
@@ -65,7 +65,7 @@
             "name": "excluded_tags",
             "type": "STRINGS",
             "label": "Excluded Tags",
-            "description": "Datasets with these tags are never cleared. A category tag is written <category>:<value>, such as Stage:Raw.",
+            "description": "Datasets with these tags are never cleared.",
             "defaultValue": []
         },
         {
@@ -125,7 +125,7 @@
             "name": "on_error",
             "type": "SELECT",
             "label": "If an error occurs",
-            "description": "When a dataset cannot be cleared. 'Raise exception' stops at the first one.",
+            "description": "'Raise exception' stops at the first failed clear.",
             "selectChoices": [
                 {
                     "value": "CONTINUE",

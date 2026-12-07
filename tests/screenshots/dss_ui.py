@@ -1,10 +1,14 @@
 """The DSS UI, as the screenshot tests drive it: log in, open a macro, fill its form, run it, take a screenshot.
 
+It also checks what only a real DSS shows: that the tile of a macro shows its whole text, and that DSS renders the
+form intro of a macro, the Markdown at the top of its form, as written.
+
 Every detail of the DSS UI that the Dataiku docs do not give is in this module, read on DSS 13.4.4: the labels of the
-login form, the link to the Macros page, the dialog of a macro (its place, its buttons, its list fields, its body that
-scrolls past 500 pixels, its width of 900 pixels, which the screenshots keep), the time a run takes, the size of the
-window. When a DSS upgrade breaks a screenshot test, fix it here. The steps find fields and buttons by their visible
-English labels and their roles, never by CSS classes.
+login form, the link to the Macros page, the tiles of that page (their text cut past three lines), the dialog of a macro
+(its place, its buttons, its list fields, its body that scrolls past 500 pixels, its width of 900 pixels, which the
+screenshots keep), the time a run takes, the size of the window. When a DSS upgrade breaks a screenshot test, fix it
+here. The steps find fields and buttons by their visible English labels and their roles, never by CSS classes. The
+checks of a form intro find its fold, its code and its link by the HTML tags that the form intro writes.
 
 What the Dataiku docs (DSS 13) give:
 
@@ -19,6 +23,8 @@ Each function takes a Playwright page (`playwright.sync_api.Page`) or locator, w
 
 import math
 from typing import Any, NamedTuple, Optional
+
+from support.forms import CODE_SPAN, FOLD, GUIDE_LINK
 
 LOGIN_PAGE = "/login/"
 
@@ -58,6 +64,16 @@ UNFOLD = """dialog => {
 }"""
 # Rounds the height of the dialog up to a whole pixel, with less than a pixel of its own white.
 ROUND_HEIGHT = "dialog => { dialog.style.minHeight = Math.ceil(dialog.getBoundingClientRect().height) + 'px'; }"
+# Tells whether a part of a tile cuts its text: from the text up to the tile, which holds the name of the macro too, a
+# part that hides what overflows it, and is shorter than what it holds. DSS 13.4.4 cuts the text past three lines.
+TEXT_IS_CUT = """(text, label) => {
+    for (let part = text; part && !part.textContent.includes(label); part = part.parentElement) {
+        if (getComputedStyle(part).overflowY !== 'visible' && part.scrollHeight > part.clientHeight) {
+            return true;
+        }
+    }
+    return false;
+}"""
 # The table of a recap sets its height a moment after the recap shows: the height must stay the same this long.
 STILL_MS = 300
 STILL_TIMEOUT_MS = 10_000
@@ -118,10 +134,9 @@ def find_field(dialog: Any, label: str, role: str, name: Optional[str] = None) -
     return row.get_by_role(role, name=name)
 
 
-def open_macro(page: Any, project_key: str, label: str) -> Any:
-    """Open the dialog of a macro of a project, with the default values of its form, and return the dialog.
+def open_macros_page(page: Any, project_key: str) -> None:
+    """Open the Macros page of a project, with a tile for each macro.
 
-    :param label: the name of the macro, as runnable.json gives it
     :raises DssUiError: when the page of the project has no link to its Macros page.
     """
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -135,6 +150,38 @@ def open_macro(page: Any, project_key: str, label: str) -> Any:
     if not macros_page:
         raise DssUiError(f'The page of the project has no "{MACROS}" link: see tests/screenshots/dss_ui.py.')
     page.goto(macros_page)
+
+
+def check_tile(page: Any, label: str, tile_text: str) -> None:
+    """Check that the tile of a macro, on the Macros page, shows its whole text. Open the Macros page first.
+
+    :param label: the name of the macro, as runnable.json gives it
+    :param tile_text: the text of its tile, its description in runnable.json
+    :raises DssUiError: when the Macros page shows no tile with this text, or cuts it.
+    """
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+    text = page.get_by_text(tile_text, exact=True)
+    try:
+        text.wait_for()
+    except PlaywrightTimeoutError:
+        raise DssUiError(f'The Macros page shows no tile with the text of the {label} macro: "{tile_text}".') from None
+    # The text wraps in the fonts of DSS.
+    page.wait_for_load_state("networkidle")
+    if text.evaluate(TEXT_IS_CUT, label):
+        raise DssUiError(
+            f"The tile of the {label} macro cuts its text, past three lines: shorten its description in runnable.json, "
+            "as docs/adding-a-macro.md says."
+        )
+
+
+def open_macro(page: Any, project_key: str, label: str) -> Any:
+    """Open the dialog of a macro of a project, with the default values of its form, and return the dialog.
+
+    :param label: the name of the macro, as runnable.json gives it
+    :raises DssUiError: when the page of the project has no link to its Macros page.
+    """
+    open_macros_page(page, project_key)
     page.get_by_text(label, exact=True).click()
     dialog = find_dialog(page, label, RUN_MACRO)
     reset = dialog.get_by_role("button", name=RESET_TO_DEFAULT, exact=True)
@@ -143,6 +190,42 @@ def open_macro(page: Any, project_key: str, label: str) -> Any:
     reset.blur()
     page.mouse.move(0, 0)
     return dialog
+
+
+def check_form_intro(dialog: Any, label: str, form_intro: str) -> None:
+    """Check that the dialog of a macro shows its form intro as written: its fold closed, its code, its guide link.
+
+    A form intro with no fold, or no guide link, has none to check here: the tests of the plugin files require a
+    guide link in each form intro, and the tests of the forms of the clearing macros require their fold.
+
+    :param label: the name of the macro, as runnable.json gives it
+    :param form_intro: the Markdown of its form intro, its long-description.md
+    :raises DssUiError: when DSS shows any of them otherwise, with each difference.
+    """
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+    differences = []
+    fold = FOLD.search(form_intro)
+    if fold:
+        summary = dialog.page.locator("summary", has_text=fold["title"])
+        try:
+            dialog.locator(summary).wait_for()
+        except PlaywrightTimeoutError:
+            differences.append(f'no fold "{fold["title"]}"')
+        else:
+            if dialog.locator("details", has=summary).evaluate("details => details.open"):
+                differences.append(f'the fold "{fold["title"]}" is open')
+    shown_codes = dialog.locator("code").all_text_contents()
+    differences += [f"{code} is not shown as code" for code in CODE_SPAN.findall(form_intro) if code not in shown_codes]
+    # The link is in the closed fold, hidden: read it, do not look for it.
+    links = dialog.locator("a").evaluate_all("links => links.map(link => link.href)")
+    urls = [guide_link["url"] for guide_link in GUIDE_LINK.finditer(form_intro)]
+    differences += [f"no link to {url}" for url in urls if url not in links]
+    if differences:
+        raise DssUiError(
+            f"The form intro of the {label} macro does not show as long-description.md writes it: "
+            f"{'; '.join(differences)}."
+        )
 
 
 def fill_form(dialog: Any, params: dict[str, dict[str, Any]], values: dict[str, Any]) -> None:

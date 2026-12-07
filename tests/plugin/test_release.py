@@ -20,6 +20,7 @@ import pytest
 import release
 from support.dataiku_stub import ROOT
 from support.files import read_json
+from support.forms import FORM_INTRO_FILE, FORM_INTRO_FOLDERS, GUIDE_LINK
 
 DAY = "2026-12-01"
 REPOSITORY = "Zyniel/repo"
@@ -66,6 +67,12 @@ NOTHING_TO_CHECK = (
     "The pull request changes nothing in plugin.json, python-lib/ or python-runnables/: "
     "its notes of the next release are not checked.\n"
 )
+# The form intros, whose guide link names the version, and every file that holds the version: those of the copy.
+FORM_INTROS = [f"python-runnables/{folder}/{FORM_INTRO_FILE}" for folder in FORM_INTRO_FOLDERS]
+VERSION_FILES = [*release.VERSION_LINES, *FORM_INTROS]
+# The folders of the copy that git and Python write, and no test copies: Python writes the bytecode of
+# build_plugin_zip.py, which release.py imports.
+NOT_COPIED = {".git", "__pycache__"}
 # The CI has no git identity: the commits of the tests get one of their own.
 GIT_IDENTITY = ["-c", "user.name=Tests", "-c", "user.email=tests@example.com"]
 
@@ -79,8 +86,9 @@ def repo(tmp_path: Path) -> Path:
     """
     copy = tmp_path / "repo"
     copy.mkdir()
-    for name in ["release.py", "build_plugin_zip.py", *release.VERSION_LINES]:
-        shutil.copy(ROOT / name, copy)
+    for name in ["release.py", "build_plugin_zip.py", *VERSION_FILES]:
+        (copy / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / name, copy / name)
     set_version(copy, "1.0.0")
     write_changelog(copy, CHANGELOG)
     run_git(tmp_path, "init", "--bare", "origin.git")
@@ -123,9 +131,9 @@ def push_to_origin(repo: Path, ref: str) -> None:
 
 def set_version(repo: Path, version: str) -> None:
     """Set the version in every file of the copy of the repository that holds it, as `release.py prepare` does."""
-    for name in release.VERSION_LINES:
+    for name, version_line in release.find_version_lines(repo).items():
         text = read_copied_file(repo, name)
-        (repo / name).write_text(release.replace_version(text, name, version), encoding="utf-8")
+        (repo / name).write_text(release.replace_version(text, name, version_line, version), encoding="utf-8")
 
 
 def run_release(repo: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -189,8 +197,11 @@ def write_changelog(repo: Path, changelog: str) -> None:
 
 
 def read_copied_files(repo: Path) -> dict[str, str]:
-    """Return the text of each file of the copy of the repository, by name."""
-    return {path.name: path.read_text(encoding="utf-8") for path in repo.iterdir() if path.is_file()}
+    """Return the text of each file of the copy of the repository, but those of NOT_COPIED, by path from its root."""
+    paths = [
+        path for path in repo.rglob("*") if path.is_file() and not NOT_COPIED.intersection(path.relative_to(repo).parts)
+    ]
+    return {path.relative_to(repo).as_posix(): path.read_text(encoding="utf-8") for path in paths}
 
 
 def test_prepare_sets_the_version_everywhere_and_dates_the_changelog(repo: Path) -> None:
@@ -201,10 +212,14 @@ def test_prepare_sets_the_version_everywhere_and_dates_the_changelog(repo: Path)
     assert '\nversion = "1.1.0"\n' in read_copied_file(repo, "pyproject.toml")
     assert "\n## 1.1.0 - 2026-12-01\n\n### Clear Datasets by Tags\n" in read_copied_file(repo, "CHANGELOG.md")
     assert "## Unreleased" not in read_copied_file(repo, "CHANGELOG.md")
+    for name in FORM_INTROS:
+        # The user guide of the version that DSS installs.
+        assert [link["version"] for link in GUIDE_LINK.finditer(read_copied_file(repo, name))] == ["1.1.0"], name
 
 
 def test_prepare_changes_only_the_version_lines(repo: Path) -> None:
-    before = {name: read_copied_file(repo, name).splitlines() for name in release.VERSION_LINES}
+    assert FORM_INTROS
+    before = {name: read_copied_file(repo, name).splitlines() for name in VERSION_FILES}
 
     assert run_prepare(repo, "1.1.0").returncode == 0
 
@@ -249,6 +264,19 @@ def test_prepare_refuses_and_changes_nothing(repo: Path, version: str, changelog
 
     assert result.returncode == 1
     assert re.match(rf"error: .*{message}", result.stderr)
+    assert read_copied_files(repo) == before
+
+
+def test_prepare_refuses_a_form_intro_without_its_guide_link_and_changes_nothing(repo: Path) -> None:
+    # A new macro whose form intro links its guide elsewhere, or on a line shared with other text.
+    name = "python-runnables/new-macro/long-description.md"
+    write_copied_file(repo, name, "Does the work. **Simulate first.**\n\nSee the user guide.\n")
+    before = read_copied_files(repo)
+
+    result = run_prepare(repo, "1.1.0")
+
+    assert result.returncode == 1
+    assert re.match(rf"error: {re.escape(name)}: expected one line that matches .*, found 0\.", result.stderr)
     assert read_copied_files(repo) == before
 
 
@@ -486,24 +514,29 @@ def test_a_pull_request_that_changes_the_plugin_and_the_notes_of_the_next_releas
 def test_a_pull_request_that_changes_the_plugin_and_not_the_notes_fails_and_names_its_files_and_the_label(
     pull_request: Path, changelog: str
 ) -> None:
-    set_version(pull_request, "1.0.1")  # plugin.json, and pyproject.toml, which the plugin zip does not hold
+    # plugin.json, the form intros, and pyproject.toml, which the plugin zip does not hold.
+    set_version(pull_request, "1.0.1")
     change_plugin(pull_request)
     write_copied_file(pull_request, "python-runnables/clear-datasets-by-tags/runnable.json", "{}\n")
     (pull_request / "python-runnables" / "clear-datasets-by-tags" / "runnable.py").unlink()
     write_copied_file(pull_request, "README.md", "# Clear Datasets by Tags, a plugin\n")
     write_changelog(pull_request, changelog)
     commit_all(pull_request, "A change of the plugin")
+    changed_files = [
+        "plugin.json",
+        CHANGED_PLUGIN_FILE,
+        *FORM_INTROS,
+        "python-runnables/clear-datasets-by-tags/runnable.json",
+        "python-runnables/clear-datasets-by-tags/runnable.py",
+    ]
 
     result = run_check_pull_request(pull_request, "main", PULL_REQUEST_BRANCH)
 
     assert (result.returncode, result.stdout) == (1, "")
     assert result.stderr == (
         "error: The pull request changes the plugin, and not the notes of the next release. It changes:\n"
-        "- plugin.json\n"
-        f"- {CHANGED_PLUGIN_FILE}\n"
-        "- python-runnables/clear-datasets-by-tags/runnable.json\n"
-        "- python-runnables/clear-datasets-by-tags/runnable.py\n"
-        'Describe the change under "## Unreleased" in CHANGELOG.md: for users, or under "### For developers" if '
+        + "".join(f"- {name}\n" for name in sorted(changed_files))
+        + 'Describe the change under "## Unreleased" in CHANGELOG.md: for users, or under "### For developers" if '
         "users cannot notice it. If it adds nothing to these notes, add the label no-changelog to the pull request "
         "instead.\n"
     )

@@ -35,10 +35,11 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 │       └── report_dataset_tags/
 ├── python-runnables/             The macros as DSS sees them, one folder per macro or variant
 │   ├── clear-datasets-by-tags/
+│   │   ├── long-description.md   The form intro: the text at the top of the form
 │   │   ├── runnable.json         The form
 │   │   └── runnable.py           The entry point
-│   ├── clear-datasets-by-tags-csv/
-│   └── report-dataset-tags/      The same two files
+│   ├── clear-datasets-by-tags-csv/   The same three files
+│   └── report-dataset-tags/      The same, with no form intro
 ├── tests/                        pytest tests: core/, recap/ and macros/ mirror python-lib
 │   ├── core/
 │   ├── recap/

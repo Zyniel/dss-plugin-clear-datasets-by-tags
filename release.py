@@ -1,9 +1,10 @@
 """Release tools: prepare a version, read one, print notes, check a branch and a pull request. See docs/releasing.md.
 
-- `uv run python release.py prepare 1.1.0` sets the version in plugin.json and pyproject.toml, and turns the
-  "## Unreleased" section of the CHANGELOG into "## 1.1.0 - <today>". Run `uv lock` after it. The README holds no
-  version: a release never changes it. It first checks that it can prepare the version: its form, that it comes
-  after the version of plugin.json, that origin has neither its tag nor its release branch, and the CHANGELOG.
+- `uv run python release.py prepare 1.1.0` sets the version in plugin.json, pyproject.toml and the guide link of
+  each form intro, and turns the "## Unreleased" section of the CHANGELOG into "## 1.1.0 - <today>". Run `uv lock`
+  after it. The README holds no version: a release never changes it. It first checks that it can prepare the version:
+  its form, that it comes after the version of plugin.json, that origin has neither its tag nor its release branch,
+  and the CHANGELOG.
 - `uv run python release.py version` prints the version of the plugin, from plugin.json, and
   `uv run python release.py is-pre-release 1.1.0-beta` prints true for a pre-release, false for a version without
   -beta. The Release workflow publishes the version of the plugin, as a pre-release when it is one.
@@ -54,7 +55,10 @@ RELATIVE_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s]+)\)")
 
 
 class VersionLine(NamedTuple):
-    """The line that holds the version in a file: the pattern that finds it, and the template that writes it."""
+    """The line that holds the version in a file: the pattern that finds it, and the template that writes it.
+
+    A pattern can find only the start of the line: the template then writes that start, and the rest stays.
+    """
 
     pattern: str
     template: str
@@ -65,6 +69,14 @@ VERSION_LINES = {
     "plugin.json": VersionLine(r'^    "version": "[^"]*",$', '    "version": "{}",'),
     "pyproject.toml": VersionLine(r'^version = "[^"]*"$', 'version = "{}"'),
 }
+# The form intro of a macro: the text at the top of its form, which DSS reads from this file, next to its runnable.json.
+# Each one has one guide link, at the start of a line of its own: a guide of the repository at the tag of the version,
+# so that an installed version links the guide of that version. The line goes on after the version.
+FORM_INTRO_GLOB = "python-runnables/*/long-description.md"
+GUIDE_URL_PREFIX = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/"
+GUIDE_LINK_LINE = VersionLine(
+    rf'^<p><a href="{re.escape(GUIDE_URL_PREFIX)}[^/"]*/', f'<p><a href="{GUIDE_URL_PREFIX}{{}}/'
+)
 
 
 class LinkTarget(NamedTuple):
@@ -184,6 +196,8 @@ def read_notes(changelog: str, heading: str) -> Optional[str]:
 def replace_line(text: str, pattern: str, line: str, file_name: str) -> str:
     """Replace the one line of a text that matches `pattern`, a regular expression, with `line`.
 
+    A pattern that matches only the start of a line replaces that start, and keeps the rest.
+
     :param file_name: the file of the text, for the message of the error
     :raises ReleaseError: if no line or several lines match
     """
@@ -193,13 +207,23 @@ def replace_line(text: str, pattern: str, line: str, file_name: str) -> str:
     return new_text
 
 
-def replace_version(text: str, file_name: str, version: str) -> str:
+def find_version_lines(root: Path) -> dict[str, VersionLine]:
+    """Return the line that holds the version in each file of the repository, by path from its root.
+
+    These are the files of VERSION_LINES, then the form intros, found by their file name.
+
+    :param root: the folder of the repository
+    """
+    form_intros = sorted(path.relative_to(root).as_posix() for path in root.glob(FORM_INTRO_GLOB))
+    return {**VERSION_LINES, **dict.fromkeys(form_intros, GUIDE_LINK_LINE)}
+
+
+def replace_version(text: str, file_name: str, version_line: VersionLine, version: str) -> str:
     """Return the text of a file, with `version` in the line that holds the version.
 
-    :param file_name: a file of VERSION_LINES
+    :param file_name: the file of the text, for the message of the error
     :raises ReleaseError: if no line or several lines hold the version
     """
-    version_line = VERSION_LINES[file_name]
     return replace_line(text, version_line.pattern, version_line.template.format(version), file_name)
 
 
@@ -211,7 +235,7 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
     :raises ReleaseError: if the version, or the one of plugin.json, is not a version; if the version does not come
         after the current one; if origin has its tag or its release branch, or git cannot read them; if the version
         already has a section; if the "## Unreleased" section is missing or empty; or if a file has no line or several
-        lines to replace: the "## Unreleased" heading, or the version
+        lines to replace: the "## Unreleased" heading, the version, or the guide link of a form intro
     """
     order = parse_version(version)
     current = read_plugin_version(root)
@@ -241,9 +265,9 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
         )
 
     new_texts = {CHANGELOG_FILE: replace_line(changelog, rf"^{UNRELEASED}$", f"## {version} - {today}", CHANGELOG_FILE)}
-    for file_name in VERSION_LINES:
+    for file_name, version_line in find_version_lines(root).items():
         text = (root / file_name).read_text(encoding="utf-8")
-        new_texts[file_name] = replace_version(text, file_name, version)
+        new_texts[file_name] = replace_version(text, file_name, version_line, version)
     for file_name, text in new_texts.items():
         (root / file_name).write_text(text, encoding="utf-8")
 

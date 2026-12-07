@@ -2,7 +2,7 @@
 
 from macros.report_dataset_tags import MACRO
 from macros.report_dataset_tags.report import OPTION_DEFAULTS, OPTION_LABELS
-from support.forms import named_params, read_form
+from support.forms import FORM_INTRO_FOLDERS, named_params, read_form, read_form_intro, read_tile_text
 
 # The parameters of the form, top to bottom.
 OPTION_PARAMS = ["show_unused_tags", "aggregate_by_tag"]
@@ -17,6 +17,12 @@ def test_the_parameters_in_their_order() -> None:
     assert "simulate" not in named_params(form)
     assert "on_error" not in named_params(form)
     assert [param["label"] for param in form["params"] if param["type"] == "SEPARATOR"] == ["Summary"]
+
+
+def test_the_form_has_no_form_intro_of_its_own_so_dss_shows_the_tile_text() -> None:
+    # A form with one list and no tags to type keeps its short form.
+    assert MACRO.id not in FORM_INTRO_FOLDERS
+    assert read_form_intro(MACRO.id) == read_tile_text(MACRO.id)
 
 
 def test_project_readers_can_run_it() -> None:
