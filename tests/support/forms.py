@@ -26,8 +26,8 @@ GUIDE_LINK = re.compile(
 )
 # A code span of a form intro, such as `<category>:<value>`: DSS shows what it holds as code, never as HTML.
 CODE_SPAN = re.compile(r"`([^`]*)`")
-# The fold of a form intro, closed when the form opens, and its title.
-FOLD = re.compile(r"<details><summary>(?P<title>[^<]*)</summary>")
+# The fold of a form intro, closed when the form opens, and its title, on one line.
+FOLD = re.compile(r"<details><summary>(?P<title>[^<\n]*)</summary>")
 
 
 def read_form(macro_id: str) -> dict[str, Any]:

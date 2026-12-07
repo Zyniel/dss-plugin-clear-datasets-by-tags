@@ -76,7 +76,7 @@ LINK = re.compile(r'href="([^"]*)"')
 # The start of a fold of a form intro, whatever its attributes.
 FOLD_START = re.compile(r"<details\b")
 # The files whose texts DSS shows the user: plugin.json, and the form of each macro.
-TEXT_FILES = ["plugin.json", *(f"python-runnables/{folder}/runnable.json" for folder in MACRO_FOLDERS)]
+SHOWN_TEXT_FILES = ["plugin.json", *(f"python-runnables/{folder}/runnable.json" for folder in MACRO_FOLDERS)]
 # A text between single quotes, such as 'Fail the run'. An apostrophe inside a word, as in "don't", is not one.
 SINGLE_QUOTED = re.compile(r"(?<!\w)'[^']*'(?!\w)")
 
@@ -185,7 +185,8 @@ def test_the_form_intro_uses_only_the_html_tags_that_dss_keeps(folder: str) -> N
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
 def test_each_fold_of_the_form_intro_starts_with_its_title_on_one_line(folder: str) -> None:
-    # The refresh finds a fold with FOLD, and checks on DSS only the folds it finds: a fold it misses goes unchecked.
+    # The refresh finds the fold with FOLD, and checks it on DSS only when it finds it: a fold written otherwise goes
+    # unchecked.
     intro = CODE_SPAN.sub("", read_form_intro(folder))
 
     assert len(FOLD.findall(intro)) == len(FOLD_START.findall(intro))
@@ -286,7 +287,7 @@ def texts_of(settings: dict[str, Any]) -> list[str]:
     return texts
 
 
-@pytest.mark.parametrize("path", TEXT_FILES)
+@pytest.mark.parametrize("path", SHOWN_TEXT_FILES)
 def test_the_texts_say_clear_not_purge(path: str) -> None:
     # The word of the glossary. Parameter names such as purge_shared are API names: they stay.
     texts = texts_of(read_json(ROOT / path))
@@ -294,7 +295,7 @@ def test_the_texts_say_clear_not_purge(path: str) -> None:
     assert [text for text in texts if "purge" in text.lower()] == []
 
 
-@pytest.mark.parametrize("path", TEXT_FILES)
+@pytest.mark.parametrize("path", SHOWN_TEXT_FILES)
 def test_the_texts_quote_a_label_or_a_choice_between_double_quotes(path: str) -> None:
     # As the messages of the code do: see "Messages" in CODING_STANDARDS.md.
     texts = texts_of(read_json(ROOT / path))

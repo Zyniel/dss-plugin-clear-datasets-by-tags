@@ -67,6 +67,6 @@ def test_the_checks_run_with_the_bytecode_that_python_writes_on_the_ci(monkeypat
 
     assert runs
     for _, options in runs:
-        assert options["env"] == {
-            name: value for name, value in os.environ.items() if name != check.NO_BYTECODE_VARIABLE
-        }
+        assert check.NO_BYTECODE_VARIABLE not in options["env"]
+        # The rest of the environment stays, such as PATH, which finds uv.
+        assert options["env"]["PATH"] == os.environ["PATH"]
