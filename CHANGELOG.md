@@ -25,7 +25,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 - The [integration tests](docs/integration-tests.md) say which config file a worktree uses.
 - `check.py` runs the checks without `PYTHONDONTWRITEBYTECODE`, so that Python writes its `__pycache__` folders as on the CI. The shell of a coding agent sets this variable: with it, `check.py` passed a test that failed on the CI.
 - A test of the plugin files checks that the texts of the forms and of the plugin settings write a label or a choice between double quotes, as `CODING_STANDARDS.md` asks. `tests/plugin/test_macro_names.py` also checks the alt texts of the README.
-- The refresh of the [screenshots](docs/screenshots.md) runs again after a change of its code, in `tests/screenshots` or the files of `tests/support` that it imports, as the pull request template says.
+- The refresh of the [screenshots](docs/screenshots.md) runs again after a change of its code, as [screenshots](docs/screenshots.md#when-to-refresh) lists, and the pull request template asks for it.
 - [Verification](docs/verification.md) says where the source of DSS is, to read what the docs leave out.
 
 ## 2.1.1 - 2026-12-07
