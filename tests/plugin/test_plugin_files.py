@@ -256,13 +256,15 @@ def check_doc_names_macro(
     doc: Path,
     between: tuple[str, str],
     names_macro: Callable[[str, str], bool],
-    addition: Callable[[str], str],
+    addition: str,
 ) -> None:
     """Check that a line of a doc, between two texts, names the macro of a folder, or say what to add, and where."""
     label = read_form(folder)["meta"]["label"]
     lines = lines_between(doc, *between)
+    # The addition says what to add, and where, with "{label}" for the label of the macro.
+    message = f"Add {addition.format(label=label)}, as docs/adding-a-macro.md says."
 
-    assert any(names_macro(line, label) for line in lines), f"Add {addition(label)}, as docs/adding-a-macro.md says."
+    assert any(names_macro(line, label) for line in lines), message
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
@@ -273,7 +275,7 @@ def test_the_bug_report_form_lists_the_macro(folder: str) -> None:
         # The "Macro" list: from its id to the next field of the form.
         between=("id: macro", "- type:"),
         names_macro=lambda line, label: line == f"- {label}",
-        addition=lambda label: f'"{label}" to the "Macro" list of the bug report form',
+        addition='"{label}" to the "Macro" list of the bug report form',
     )
 
 
@@ -284,7 +286,7 @@ def test_the_readme_has_a_section_for_the_macro(folder: str) -> None:
         README,
         between=("\n## The macros", "\n## "),
         names_macro=lambda line, label: line == f"### {label}",
-        addition=lambda label: f'a section "### {label}" to "The macros" of the README',
+        addition='a section "### {label}" to "The macros" of the README',
     )
 
 
@@ -300,7 +302,7 @@ def test_the_admin_guide_gives_the_rights_of_the_macro(folder: str) -> None:
         ADMIN_GUIDE,
         between=("\n## Rights", "\n## "),
         names_macro=in_first_cell,
-        addition=lambda label: f'"{label}" to the rights table of the admin guide',
+        addition='"{label}" to the rights table of the admin guide',
     )
 
 

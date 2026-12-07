@@ -383,7 +383,7 @@ class GridFigures(TypedDict):
     view_radio: str  # The id of the radio button that shows the first table, checked by a click on a figure. Or "".
 
 
-class TableStatus(NamedTuple):
+class OrderedStatus(NamedTuple):
     """A status of a table, and its place in the order the table sorts its rows by: 0 for the first."""
 
     order: int
@@ -452,15 +452,21 @@ def build_common_options(options: dict[str, Any]) -> list[Option]:
     return shown
 
 
-def build_status_lookup(table: Table) -> dict[str, TableStatus]:
-    """Return the statuses of a table by their code: its figures, its static table and its grid script read them."""
-    return {status.code: TableStatus(order, status) for order, status in enumerate(table.statuses)}
+def build_status_lookup(table: Table) -> dict[str, OrderedStatus]:
+    """Return the statuses of a table by their code, each with its place in the order of the table."""
+    return {status.code: OrderedStatus(order, status) for order, status in enumerate(table.statuses)}
 
 
-def status_tone(statuses: dict[str, TableStatus], code: str) -> str:
-    """Return the tone of a status from build_status_lookup(), or "" for a status the table does not have."""
-    found = statuses.get(code)
-    return found.status.tone if found else ""
+def status_tone(statuses: dict[str, OrderedStatus], code: str) -> str:
+    """Return the tone of a status from build_status_lookup(), or "" for a status the table does not list."""
+    listed = statuses.get(code)
+    return listed.status.tone if listed else ""
+
+
+def status_order(statuses: dict[str, OrderedStatus], code: str) -> int:
+    """Return the place of a status from build_status_lookup() in the order of the table: last if it is unlisted."""
+    listed = statuses.get(code)
+    return listed.order if listed else len(statuses)
 
 
 def render_icon(status: Status) -> str:
@@ -495,7 +501,7 @@ def build_run_banners(recap: dict[str, Any]) -> list[Banner]:
     return banners
 
 
-def render_metric(metric: Metric, statuses: dict[str, TableStatus]) -> str:
+def render_metric(metric: Metric, statuses: dict[str, OrderedStatus]) -> str:
     """Return the HTML of one headline figure. With a status, the interactive table can filter on it.
 
     Its number has the colour of its status, unless it is 0: a colour always means rows to look at. The figure of
@@ -629,16 +635,17 @@ def render_settings(page: RecapPage, second_view_id: str) -> str:
     return f'<details class="dtp-settings"><summary>{"".join(folded)}</summary><dl>{"".join(listed)}</dl></details>'
 
 
-def render_cell(column: Column, value: Any, statuses: dict[str, TableStatus]) -> str:
+def render_cell(column: Column, value: Any, statuses: dict[str, OrderedStatus]) -> str:
     """Return the HTML of one cell of the static table. A status the table does not list shows its code, no icon.
 
     :param statuses: the statuses of the table, from build_status_lookup()
     """
     if column.kind == COLUMN_STATUS:
-        found = statuses.get(value)
-        if found is None:
+        listed = statuses.get(value)
+        if listed is None:
             return f'<td><span class="dtp-status">{escape_text(value)}</span></td>'
-        return f'<td><span class="dtp-status">{render_icon(found.status)}{escape_text(found.status.label)}</span></td>'
+        status = listed.status
+        return f'<td><span class="dtp-status">{render_icon(status)}{escape_text(status.label)}</span></td>'
     if column.kind == COLUMN_TAGS:
         return "<td>" + "".join(f'<span class="dtp-tag">{escape_text(tag)}</span>' for tag in value or []) + "</td>"
     shown = "" if value is None else escape_text(value)
@@ -658,9 +665,7 @@ def render_table(table: Table) -> str:
     status_fields = [column.field for column in table.columns if column.kind == COLUMN_STATUS]
     rows = table.rows
     if status_fields:
-        field = status_fields[0]
-        # A status the table does not list goes last.
-        rows = sorted(rows, key=lambda row: statuses[row[field]].order if row[field] in statuses else len(statuses))
+        rows = sorted(rows, key=lambda row: status_order(statuses, row[status_fields[0]]))
 
     headers = "".join(
         f'<th class="dtp-number">{escape_text(column.header)}</th>'
@@ -745,8 +750,8 @@ def render_grid_script(root_id: str, number: int, page: RecapPage, grid_cdn: Gri
     figures = GridFigures(filter_rows=number == 1, view_radio=first_view if number == 1 else "")
     columns = [column._asdict() for column in table.columns]
     statuses = {
-        code: {"label": found.status.label, "order": found.order, "icon": render_icon(found.status)}
-        for code, found in build_status_lookup(table).items()
+        code: {"label": listed.status.label, "order": listed.order, "icon": render_icon(listed.status)}
+        for code, listed in build_status_lookup(table).items()
     }
     texts = {"search": table.search_placeholder, "csvFileName": table.csv_file_name}
     script = (

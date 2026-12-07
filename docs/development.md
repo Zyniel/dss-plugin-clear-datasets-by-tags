@@ -123,7 +123,7 @@ The tests have the same layout as `python-lib`:
 
 | Folder | Content |
 |---|---|
-| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper to run a macro (`runs.py`), the folders of the macros (`forms.py`), helpers to read a form (`forms.py`), an HTML recap (`pages.py`) and a JSON file (`files.py`), and the smallest possible macro (`sample_macro.py`). A helper that two test files need goes here. |
+| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper to run a macro (`runs.py`), the folders of the macros and their forms (`forms.py`), helpers to read an HTML recap (`pages.py`) and a JSON file (`files.py`), and the smallest possible macro (`sample_macro.py`). A helper that two test files need goes here. |
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
