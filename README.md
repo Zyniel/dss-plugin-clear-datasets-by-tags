@@ -26,7 +26,7 @@ The recap of a simulation: 4 datasets would be cleared, and 1 of them is shared.
 <details>
 <summary>The form</summary>
 
-<img src="docs/images/clear-datasets-by-tags/form.png" width="600" alt="The form of Clear Datasets by Tags: included tag temporary, excluded tag keep, Simulate checked">
+<img src="docs/images/clear-datasets-by-tags/form.png" width="600" alt="The form of Clear Datasets by Tags: at the top, how to write the tags, then How the macro chooses, folded; included tag temporary, excluded tag keep, Simulate checked">
 
 The included tag `temporary`, the excluded tag `keep`, and **Simulate** checked.
 
@@ -41,7 +41,7 @@ Documentation: the [user guide](docs/macros/clear-datasets-by-tags/user-guide.md
 <details>
 <summary>The form</summary>
 
-<img src="docs/images/clear-datasets-by-tags-csv/form.png" width="600" alt="The form of Clear Datasets by Tags (CSV): included tags temporary and Stage:Prepared on two lines, excluded tag keep, Simulate checked">
+<img src="docs/images/clear-datasets-by-tags-csv/form.png" width="600" alt="The form of Clear Datasets by Tags (CSV): at the top, how to write the tags, then How the macro chooses, folded; included tags temporary and Stage:Prepared on two lines, excluded tag keep, Simulate checked">
 
 The included tags `temporary` and `Stage:Prepared`, on two lines, the excluded tag `keep`, and **Simulate** checked. It selects the same datasets as the form of the Clear Datasets by Tags macro above, whose recap shows them.
 

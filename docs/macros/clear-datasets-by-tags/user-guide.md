@@ -6,6 +6,8 @@ Its variant, **Clear Datasets by Tags (CSV)**, does the same work, with the same
 
 You cannot undo a clear, and anything that uses a cleared dataset can break until it is rebuilt. The macro only simulates while "Simulate" is checked.
 
+In DSS, the top of the form sums up how to write the tags and, folded under "How the macro chooses", how the macro chooses the datasets, with a link to this guide.
+
 ## Who can run it
 
 The macro and its variant are in **Macros > Project maintenance** of each project, for users who can write in the project ("Write project content"). It acts with the rights of the user: it never clears a dataset that the user could not clear by hand.

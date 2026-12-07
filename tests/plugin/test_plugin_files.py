@@ -29,7 +29,18 @@ from recap.html import AG_GRID_DEFAULT_INTEGRITY, AG_GRID_DEFAULT_URL
 from support.dataiku_stub import ROOT, install_fake_dataiku, load_module, load_runnable_class
 from support.fakes import PROJECT_KEY, FakeClient, FakeProject
 from support.files import read_json
-from support.forms import MACRO_FOLDERS, named_params, read_form
+from support.forms import (
+    CODE_SPAN,
+    FORM_INTRO_FILE,
+    FORM_INTRO_FOLDERS,
+    FORM_INTRO_KEY,
+    GUIDE_LINK,
+    MACRO_FOLDERS,
+    first_sentence,
+    named_params,
+    read_form,
+    read_form_intro,
+)
 from support.packages import MACRO_PACKAGES, find_package, list_macros
 
 PLUGIN_ID = "clear-datasets-by-tags"
@@ -51,6 +62,15 @@ BUG_REPORT_FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
 README = ROOT / "README.md"
 # The admin guide, whose rights table names each macro.
 ADMIN_GUIDE = ROOT / "docs" / "admin-guide.md"
+# The longest tile text that the tile of a macro shows whole: 3 lines of the Macros page of DSS 13.4.4, which cuts a
+# 4th line under a fade. See docs/verification.md.
+TILE_TEXT_MAX_LENGTH = 130
+# The HTML tags a form intro may use: some of those that the sanitizer of DSS keeps. It removes the others and keeps
+# their text: a fold would show unfolded, and `<category>` would vanish. Add one only once docs/verification.md says
+# that DSS keeps it.
+FORM_INTRO_HTML_TAGS = {"details", "summary", "ul", "li", "p", "b", "strong", "code", "a", "br"}
+HTML_TAG = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)")
+LINK = re.compile(r'href="([^"]*)"')
 
 
 def macro_of(folder: str) -> MaintenanceMacro:
@@ -126,6 +146,47 @@ def test_the_form_describes_its_macro(folder: str) -> None:
     # Its script would be in resource/, which the plugin zip no longer holds: the "Cat. Tags" lists that used one are
     # gone. See docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
     assert "paramsPythonSetup" not in form
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_tile_text_fits_the_three_lines_of_the_tile(folder: str) -> None:
+    tile_text = read_form(folder)["meta"]["description"]
+
+    assert len(tile_text) <= TILE_TEXT_MAX_LENGTH, f"{len(tile_text)} characters: {tile_text}"
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_form_intro_is_never_in_runnable_json_which_dss_reads_first(folder: str) -> None:
+    # A form intro is in long-description.md, next to runnable.json: in one place.
+    assert FORM_INTRO_KEY not in read_form(folder)
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_form_intro_starts_with_the_first_sentence_of_the_tile_text(folder: str) -> None:
+    # The form says it is the macro whose tile was clicked.
+    tile_text = read_form(folder)["meta"]["description"]
+
+    assert read_form_intro(folder).startswith(first_sentence(tile_text))
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_form_intro_uses_only_the_html_tags_that_dss_keeps(folder: str) -> None:
+    # The fold of a form intro is HTML: DSS would remove it silently, and show its text unfolded.
+    tags = set(HTML_TAG.findall(CODE_SPAN.sub("", read_form_intro(folder))))
+
+    assert tags - FORM_INTRO_HTML_TAGS == set()
+
+
+@pytest.mark.parametrize("folder", FORM_INTRO_FOLDERS)
+def test_the_form_intro_links_a_guide_of_the_repository_at_the_version_of_the_plugin(folder: str) -> None:
+    # An installed version links the guide of that version. release.py writes the version of each release.
+    intro = read_form_intro(folder)
+    links = list(GUIDE_LINK.finditer(intro))
+
+    assert len(links) == 1
+    assert LINK.findall(intro) == [links[0]["url"]]  # No other link, such as one to main.
+    assert links[0]["version"] == read_json(ROOT / "plugin.json")["version"]
+    assert (ROOT / links[0]["guide"]).is_file(), links[0]["guide"]
 
 
 def separators_of(form: dict[str, Any]) -> list[str]:
@@ -352,6 +413,8 @@ def test_plugin_zip_holds_the_plugin_and_nothing_else() -> None:
         assert f"python-runnables/{folder}/runnable.json" in names
         assert f"python-runnables/{folder}/runnable.py" in names
         assert f"python-lib/macros/{find_package(folder)}/__init__.py" in names
+    for folder in FORM_INTRO_FOLDERS:
+        assert f"python-runnables/{folder}/{FORM_INTRO_FILE}" in names
     assert "python-lib/core/runner.py" in names
     assert {name.split("/")[0] for name in names} == {
         "plugin.json",

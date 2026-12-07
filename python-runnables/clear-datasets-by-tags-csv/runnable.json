@@ -1,7 +1,7 @@
 {
     "meta": {
         "label": "Clear Datasets by Tags (CSV)",
-        "description": "Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones. The tags are pasted or typed as text, separated by commas or line breaks.",
+        "description": "Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones. The tags are pasted as text.",
         "icon": "icon-trash",
         "category": "Project maintenance"
     },
@@ -21,7 +21,7 @@
             "name": "included_scope",
             "type": "SELECT",
             "label": "Include",
-            "description": "All datasets: the excluded tags and the advanced options still apply.",
+            "description": "The excluded tags still apply.",
             "selectChoices": [
                 {
                     "value": "TAGS",
@@ -39,7 +39,7 @@
             "name": "included_tags_text",
             "type": "TEXTAREA",
             "label": "Included Tags",
-            "description": "Tags of the datasets to clear. Separated by commas or line breaks. Put a tag that holds a comma between double quotes: \"a,b\". A category tag is written <category>:<value>, such as Stage:Raw.",
+            "description": "Tags of the datasets to clear.",
             "visibilityCondition": "model.included_scope != 'ALL_DATASETS'"
         },
         {
@@ -64,7 +64,7 @@
             "name": "excluded_tags_text",
             "type": "TEXTAREA",
             "label": "Excluded Tags",
-            "description": "Datasets with these tags are never cleared. Separated by commas or line breaks. Put a tag that holds a comma between double quotes: \"a,b\". A category tag is written <category>:<value>, such as Stage:Raw."
+            "description": "Datasets with these tags are never cleared."
         },
         {
             "name": "excluded_match",
@@ -123,7 +123,7 @@
             "name": "on_error",
             "type": "SELECT",
             "label": "If an error occurs",
-            "description": "When a dataset cannot be cleared. 'Raise exception' stops at the first one.",
+            "description": "'Raise exception' stops at the first failed clear.",
             "selectChoices": [
                 {
                     "value": "CONTINUE",

@@ -37,6 +37,7 @@ Rules:
 Create `python-runnables/drop-old-partitions/runnable.json`. The easiest way: copy the one of `clear-datasets-by-tags`, then change it.
 
 - `meta.label`: the same as `label` in `macro.py`.
+- `meta.description`: the tile text, 130 characters at most. The tile of the macro on the Macros page shows 3 lines of it, as plain text, and DSS cuts a 4th line under a fade.
 - `meta.category`: `"Project maintenance"`, to be in the same section as the other macros.
 - `impersonate`: `true`. `resultType`: `"HTML"`. `macroRoles`: `[{"type": "PROJECT_MACROS"}]`.
 - `permissions`: `["WRITE_CONF"]` for a macro that changes data, `["READ_CONF"]` for a macro that only reads.
@@ -47,6 +48,14 @@ Create `python-runnables/drop-old-partitions/runnable.json`. The easiest way: co
 - A macro that only reads, like the Report Dataset Tags macro, has no "Run" section. Only its summary dataset can fail the run, with `on_recap_error`.
 - Each field of type `STRINGS` has its own `"defaultValue": []`.
 - No `paramsPythonSetup`: the plugin zip holds no `resource/`. A category tag is typed in a list of tags, as DSS writes it: see [ADR-0005](adr/0005-category-tags-are-typed-not-picked-from-a-list.md).
+- Each description of a field is one sentence: DSS shows it as plain text, in a narrow column beside the field.
+
+A form intro is optional: `python-runnables/drop-old-partitions/long-description.md`, next to `runnable.json`. DSS renders it as Markdown at the top of the form, above the fields. Without one, DSS shows the tile text there, as for the Report Dataset Tags macro. The easiest way: copy the one of `clear-datasets-by-tags`, then change it.
+
+- **What it says:** it starts with the first sentence of the tile text, so that the form names the macro of the tile. Then it says each rule of the form once, such as how to write the tags, so that the descriptions of the fields stay one sentence. A fold, closed when the form opens, can hold the longer rules and a link to the user guide.
+- **Its HTML:** DSS reads no Markdown inside HTML, so a fold and its list are written in HTML. Use only the tags that DSS keeps: `details`, `summary`, `ul`, `li`, `p`, `b`, `strong`, `code`, `a`, `br`. DSS removes the others and keeps their text, so that a fold would show unfolded: see [verification](verification.md), row 43. Put a text such as `<category>` between backticks, or DSS removes it as a tag.
+- **Its guide link:** on a line of its own, `<p><a href="https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/<version>/docs/macros/drop-old-partitions/user-guide.md">Read the user guide</a></p>`, with the version of `plugin.json`. `release.py prepare` writes the version of each release there, so that an installed version links the guide of that version.
+- **Never in `runnable.json`:** DSS reads its key `longDescription` before `long-description.md`. A test fails when a form has it, so that the form intro lives in one place.
 
 ## 4. The entry point
 
@@ -58,7 +67,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 ## 5. The tests
 
-1. Run `uv run pytest tests/plugin`. These tests already check the form, `runnable.py`, the import rules and the zip of the new macro. Those that check its name in the bug report form, the README and the admin guide pass once step 6 adds it there.
+1. Run `uv run pytest tests/plugin`. These tests already check the form, its tile text and its form intro, `runnable.py`, the import rules and the zip of the new macro. Those that check its name in the bug report form, the README and the admin guide pass once step 6 adds it there.
 2. Create `tests/macros/drop_old_partitions/` and test:
    - the work of the macro, with the fake objects of `tests/support/fakes.py`;
    - its options and their default values;

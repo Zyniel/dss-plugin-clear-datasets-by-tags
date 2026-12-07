@@ -23,6 +23,14 @@ _Avoid_: destructive macro, write macro
 A macro that changes nothing in the project but its summary dataset, such as the Report Dataset Tags macro. It has no "Simulate".
 _Avoid_: read-only macro
 
+**Tile**:
+The box of a macro on the Macros page of a project: its name, and a text of three lines at most.
+_Avoid_: card
+
+**Form intro**:
+The text at the top of the form of a macro, above its fields: what the macro does, how to write its tags, and a folded guide. A macro may have none.
+_Avoid_: long description, dialog description, form description (each field has a description)
+
 ## Runs
 
 **Simulation**:
