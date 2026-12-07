@@ -1,8 +1,8 @@
 """Tests of the plugin files, run on every macro: a new macro gets them without writing a test.
 
 For each folder of python-runnables, they check its runnable.json and its runnable.py against the
-macro of the same id, in its macro package, and that the bug report form lists it. They also check
-plugin.json and the plugin zip.
+macro of the same id, in its macro package, and that the bug report form, the README and the admin
+guide name it. They also check plugin.json and the plugin zip.
 """
 
 import re
@@ -46,6 +46,10 @@ VISIBILITY_CONDITION = re.compile(r"model\.(\w+)(?: != '(\w+)')?")
 ERROR_CHOICE_PARAMS = {"on_error": RUN_ERROR_CHOICES, "on_recap_error": RECAP_ERROR_CHOICES}
 # The form of a bug report on GitHub, whose "Macro" list names each macro.
 BUG_REPORT_FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
+# The README, with a section for each macro in "The macros".
+README = ROOT / "README.md"
+# The admin guide, whose rights table names each macro.
+ADMIN_GUIDE = ROOT / "docs" / "admin-guide.md"
 
 MACRO_FOLDERS = sorted(path.name for path in RUNNABLES.iterdir() if path.is_dir() and path.name != "__pycache__")
 
@@ -61,7 +65,7 @@ def macro_of(folder: str) -> MaintenanceMacro:
 def test_plugin_id_and_versions() -> None:
     plugin = read_json(ROOT / "plugin.json")
     project_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = README.read_text(encoding="utf-8")
 
     assert plugin["id"] == PLUGIN_ID
     assert f'\nversion = "{plugin["version"]}"\n' in project_text
@@ -123,18 +127,6 @@ def test_the_form_describes_its_macro(folder: str) -> None:
     # Its script would be in resource/, which the plugin zip no longer holds: the "Cat. Tags" lists that used one are
     # gone. See docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
     assert "paramsPythonSetup" not in form
-
-
-@pytest.mark.parametrize("folder", MACRO_FOLDERS)
-def test_the_bug_report_form_lists_the_macro(folder: str) -> None:
-    # A GitHub form cannot read the runnable.json files: its "Macro" list copies their names.
-    label = read_form(folder)["meta"]["label"]
-    # The lines of the "Macro" list: from its id to the next field of the form.
-    macro_list = BUG_REPORT_FORM.read_text(encoding="utf-8").split("id: macro", 1)[1].split("- type:", 1)[0]
-    lines = [line.strip() for line in macro_list.splitlines()]
-    form_path = BUG_REPORT_FORM.relative_to(ROOT).as_posix()
-
-    assert f"- {label}" in lines, f'Add "{label}" to the "Macro" list of {form_path}.'
 
 
 def separators_of(form: dict[str, Any]) -> list[str]:
@@ -249,6 +241,49 @@ def test_the_runnable_loads_in_dss_and_runs_the_macro_of_its_folder(
 
     assert runnable.get_progress_target() == (100, "NONE")
     assert macros_run == [macro_of(folder)]
+
+
+# The copies of the names of the macros: a GitHub form and the docs cannot read the runnable.json files.
+
+
+def lines_between(path: Path, start: str, end: str) -> list[str]:
+    """Return the stripped lines of a file from the first start to the end that follows it."""
+    text = path.read_text(encoding="utf-8").split(start, 1)[1].split(end, 1)[0]
+    return [line.strip() for line in text.splitlines()]
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_bug_report_form_lists_the_macro(folder: str) -> None:
+    label = read_form(folder)["meta"]["label"]
+    # The "Macro" list: from its id to the next field of the form.
+    lines = lines_between(BUG_REPORT_FORM, "id: macro", "- type:")
+
+    assert f"- {label}" in lines, (
+        f'Add "{label}" to the "Macro" list of the bug report form, as docs/adding-a-macro.md says.'
+    )
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_readme_has_a_section_for_the_macro(folder: str) -> None:
+    label = read_form(folder)["meta"]["label"]
+    lines = lines_between(README, "\n## The macros", "\n## ")
+
+    assert f"### {label}" in lines, (
+        f'Add a section "### {label}" to "The macros" of the README, as docs/adding-a-macro.md says.'
+    )
+
+
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_the_admin_guide_gives_the_rights_of_the_macro(folder: str) -> None:
+    label = read_form(folder)["meta"]["label"]
+    # The first cell of each row of the table: the macros the row is for.
+    cells = [line.split("|")[1] for line in lines_between(ADMIN_GUIDE, "\n## Rights", "\n## ") if line.startswith("|")]
+    # The name of a macro followed by " (" is the name of its variant.
+    name = re.compile(rf"{re.escape(label)}(?! \()")
+
+    assert any(name.search(cell) for cell in cells), (
+        f'Add "{label}" to the rights table of the admin guide, as docs/adding-a-macro.md says.'
+    )
 
 
 # The plugin zip

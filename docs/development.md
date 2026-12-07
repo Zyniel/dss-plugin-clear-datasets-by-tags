@@ -127,7 +127,7 @@ The tests have the same layout as `python-lib`:
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
-| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, bug report form. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers and the code name each macro as the glossary says. |
+| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers and the code name each macro as the glossary says. |
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 
@@ -162,6 +162,23 @@ The setup step is the composite action `.github/actions/setup`. It checks out th
 Dependabot keeps the actions of the workflows and of the setup step current: once a month, it opens one pull request with every update. Its settings are in `.github/dependabot.yml`.
 
 Two more workflows release a version: `prepare-release.yml` and `release.yml`. See [releasing](releasing.md).
+
+## After a merge
+
+GitHub deletes the branch of a merged pull request. Your local branch stays, and so can the worktree of the Claude Code session that made it, even once the session is archived. To remove them, at the root of the repository:
+
+```bash
+git switch main
+git pull --ff-only --prune
+git worktree list
+git worktree remove <path>
+git branch --merged main
+git branch -d <branch>
+```
+
+- `git pull` comes first: `git branch --merged main` compares with `main` as you have it.
+- `git worktree remove` takes a worktree under `.claude/worktrees/` whose session is archived. It refuses one with changes or untracked files, and deletes the files git ignores, such as a copy of `dss-integration.json`: keep yours at the root of the repository or outside it, as the [integration tests](integration-tests.md) say.
+- `git branch --merged main` lists `main` and the branches whose commits are all in it: delete only those. While the upstream of a branch exists, `git branch -d` checks the branch against it, not against `main`, so it also deletes a branch that is pushed but not merged. It refuses a branch checked out in a worktree: remove the worktree first.
 
 ## Change an option
 

@@ -58,7 +58,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 ## 5. The tests
 
-1. Run `uv run pytest tests/plugin`. These tests already check the form, `runnable.py`, the import rules and the zip of the new macro, and that the bug report form lists it: add its name to the "Macro" list of `.github/ISSUE_TEMPLATE/bug_report.yml`.
+1. Run `uv run pytest tests/plugin`. These tests already check the form, `runnable.py`, the import rules and the zip of the new macro. Those that check its name in the bug report form, the README and the admin guide pass once step 6 adds it there.
 2. Create `tests/macros/drop_old_partitions/` and test:
    - the work of the macro, with the fake objects of `tests/support/fakes.py`;
    - its options and their default values;
@@ -76,7 +76,9 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
    - add the macro to `list_readme_macros()`.
 
    Then run the refresh, and write the captions and the alt texts of the README from the expected results.
-3. Describe the new macro in the [CHANGELOG](../CHANGELOG.md).
+3. Add its name to the "Macro" list of the bug report form, `.github/ISSUE_TEMPLATE/bug_report.yml`.
+4. Add it to the [rights table](admin-guide.md#rights) of the admin guide: who can run it, and what it changes.
+5. Describe the new macro in the [CHANGELOG](../CHANGELOG.md).
 
 ## 7. The check on DSS
 
@@ -92,5 +94,5 @@ A variant does the same work as a macro, from another form, such as the Clear Da
 1. **The id:** the id of its macro, a dash, then what differs, such as `clear-datasets-by-tags-csv`.
 2. **The code:** in `macro.py`, a subclass of the class of the macro, with its own `id` and `label`, and what differs in a class attribute, such as `tag_form`. Then an instance of it, such as `CSV_MACRO`, that `__init__.py` exposes next to `MACRO`.
 3. **The form and the entry point:** steps 3 and 4, in `python-runnables/<id of the variant>/`. Its `runnable.py` imports the instance of the variant from the package of its macro.
-4. **The tests:** steps 5 and 7, in the tests of its macro. `tests/plugin` already checks its form, its `runnable.py`, the import rules, and that the bug report form lists it.
-5. **The documentation:** the user guide and the automation guide of its macro describe it, the README gives it a section with the screenshot of its form, and the rights table of the [admin guide](admin-guide.md#rights) names it next to its macro.
+4. **The tests:** steps 5 and 7, in the tests of its macro. `tests/plugin` already checks its form, its `runnable.py`, the import rules, and its name in the bug report form, the README and the admin guide.
+5. **The documentation:** the user guide and the automation guide of its macro describe it, the README gives it a section with the screenshot of its form, and the rights table of the [admin guide](admin-guide.md#rights) names it next to its macro. Add its name to the "Macro" list of the bug report form, after the name of its macro.
