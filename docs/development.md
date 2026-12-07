@@ -176,9 +176,9 @@ git branch --merged main
 git branch -d <branch>
 ```
 
-- `git pull` comes first: `git branch -d` checks a branch against `main` as you have it, and refuses one that is not merged in it.
+- `git pull` comes first: `git branch --merged main` compares with `main` as you have it.
 - `git worktree remove` takes a worktree under `.claude/worktrees/` whose session is archived. It refuses one with changes or untracked files, and deletes the files git ignores, such as a copy of `dss-integration.json`: keep yours at the root of the repository or outside it, as the [integration tests](integration-tests.md) say.
-- `git branch --merged main` lists `main` and the branches whose commits are all in it. `git branch -d` refuses a branch checked out in a worktree: remove the worktree first.
+- `git branch --merged main` lists `main` and the branches whose commits are all in it: delete only those. While the upstream of a branch exists, `git branch -d` checks the branch against it, not against `main`, so it also deletes a branch that is pushed but not merged. It refuses a branch checked out in a worktree: remove the worktree first.
 
 ## Change an option
 
