@@ -464,7 +464,7 @@ def status_tone(statuses: dict[str, OrderedStatus], code: str) -> str:
 
 
 def status_order(statuses: dict[str, OrderedStatus], code: str) -> int:
-    """Return the place of a status from build_status_lookup() in the order of the table: last if it is unlisted."""
+    """Return the order of a status from build_status_lookup(), or last for a status the table does not list."""
     listed = statuses.get(code)
     return listed.order if listed else len(statuses)
 

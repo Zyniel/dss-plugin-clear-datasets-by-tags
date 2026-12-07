@@ -258,10 +258,13 @@ def check_doc_names_macro(
     names_macro: Callable[[str, str], bool],
     addition: str,
 ) -> None:
-    """Check that a line of a doc, between two texts, names the macro of a folder, or say what to add, and where."""
+    """Check that a line of a doc, between two texts, names the macro of a folder, or say what to add, and where.
+
+    :param names_macro: tells whether a line, stripped, names the macro of a label: names_macro(line, label)
+    :param addition: what to add, and where, with "{label}" for the label of the macro
+    """
     label = read_form(folder)["meta"]["label"]
     lines = lines_between(doc, *between)
-    # The addition says what to add, and where, with "{label}" for the label of the macro.
     message = f"Add {addition.format(label=label)}, as docs/adding-a-macro.md says."
 
     assert any(names_macro(line, label) for line in lines), message
