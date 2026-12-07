@@ -168,16 +168,17 @@ Two more workflows release a version: `prepare-release.yml` and `release.yml`. S
 GitHub deletes the branch of a merged pull request. Your local branch stays, and so can the worktree of the Claude Code session that made it, even once the session is archived. To remove them, at the root of the repository:
 
 ```bash
-git fetch --prune
+git switch main
+git pull --ff-only --prune
 git worktree list
 git worktree remove <path>
-git branch -vv
+git branch --merged main
 git branch -d <branch>
 ```
 
+- `git pull` comes first: `git branch -d` checks a branch against `main` as you have it, and refuses one that is not merged in it.
 - `git worktree remove` takes a worktree under `.claude/worktrees/` whose session is archived. It refuses one with changes or untracked files, and deletes the files git ignores, such as a copy of `dss-integration.json`: keep yours at the root of the repository or outside it, as the [integration tests](integration-tests.md) say.
-- `git branch -vv` marks `gone` the branches that GitHub deleted. `git branch -d` refuses a branch that is not merged.
-- Keep each `prototype/<name>` branch: a prototype is never merged, and its branch keeps it as a record of what it answered.
+- `git branch --merged main` lists `main` and the branches whose commits are all in it. `git branch -d` refuses a branch checked out in a worktree: remove the worktree first.
 
 ## Change an option
 
