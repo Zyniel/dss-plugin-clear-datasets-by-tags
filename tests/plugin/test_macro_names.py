@@ -22,7 +22,9 @@ from support.files import read_json
 PLUGIN_NAME = read_json(ROOT / "plugin.json")["meta"]["label"]
 MACRO_NAMES = {read_json(path)["meta"]["label"] for path in RUNNABLES.glob("*/runnable.json")}
 # The longest first, so that "Clear Datasets by Tags (CSV)" is found whole.
-NAME = re.compile("|".join(re.escape(name) for name in sorted(MACRO_NAMES | {PLUGIN_NAME}, key=len, reverse=True)))
+NAMES_PATTERN = re.compile(
+    "|".join(re.escape(name) for name in sorted(MACRO_NAMES | {PLUGIN_NAME}, key=len, reverse=True))
+)
 # Where a name stands as written elsewhere: code, or a quote.
 QUOTED = re.compile(r'`[^`]*`|"[^"]*"')
 
@@ -39,14 +41,14 @@ DEVELOPER_DOCS = sorted(
     for path in [*ROOT.glob("*.md"), *ROOT.glob(".github/*.md"), *ROOT.glob("docs/**/*.md")]
     if path not in UNCHECKED_DOCS
 )
-CODE = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**/*.py")])
+CODE_FILES = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**/*.py")])
 
 
 def find_names_alone(text: str) -> list[str]:
     """Return, with its context, each name not written "the <name> macro", or "the <name> plugin" for the plugin."""
     text = " ".join(QUOTED.sub("", text).split())
     found = []
-    for match in NAME.finditer(text):
+    for match in NAMES_PATTERN.finditer(text):
         nouns = (" macro", " plugin") if match.group() == PLUGIN_NAME else (" macro",)
         if not (text[: match.start()].lower().endswith("the ") and text[match.end() :].startswith(nouns)):
             found.append(text[max(0, match.start() - 30) : match.end() + 30])
@@ -111,6 +113,6 @@ def test_the_notes_of_the_next_release_name_each_macro_as_the_glossary_says() ->
     assert describe_names_alone(markdown_lines(notes)) == []
 
 
-@pytest.mark.parametrize("path", CODE, ids=lambda path: path.relative_to(ROOT).as_posix())
+@pytest.mark.parametrize("path", CODE_FILES, ids=lambda path: path.relative_to(ROOT).as_posix())
 def test_the_comments_and_docstrings_name_each_macro_as_the_glossary_says(path: Path) -> None:
     assert describe_names_alone(python_texts(path)) == []
