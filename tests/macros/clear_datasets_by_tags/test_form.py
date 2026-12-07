@@ -1,7 +1,7 @@
 """Tests of the forms of the macro and of its variant: their parameters agree with the code, their form intros.
 
-The form intro of each form, its long-description.md, says the rules of the tags once, at the top of the form. The
-descriptions of the fields are one sentence.
+The form intro of each form, its long-description.md, says how to write the tags once, at the top of the form. The
+descriptions of the tag rules and of "If an error occurs" are one sentence.
 """
 
 import pytest
@@ -30,15 +30,15 @@ FORM_INTRO_START = (
     "Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones. "
     "**Simulate first.**"
 )
-# The rules of the tags in the form intros.
-CATEGORY_TAG_RULE = "A category tag is written `<category>:<value>`, such as `Stage:Raw`."
-TAGS_ONE_BY_ONE_RULE = "**Tags:** type each tag, then press Enter."
-TAG_TEXT_RULES = (
+# How the form intros say to write the tags.
+HOW_TO_WRITE_A_CATEGORY_TAG = "A category tag is written `<category>:<value>`, such as `Stage:Raw`."
+HOW_TO_TYPE_THE_TAGS = "**Tags:** type each tag, then press Enter."
+HOW_TO_WRITE_A_TAG_TEXT = (
     "**Tags:** separated by commas or line breaks, such as a pasted column. "
     'Put a tag that holds a comma between double quotes: `"a,b"`.'
 )
-# What a field description never says: the rules of the tags, which the form intro says once.
-TAG_RULE_WORDS = ["<category>", "comma", "line break", "quote", "Enter"]
+# What a field description never says: how to write the tags, which the form intro says once.
+HOW_TO_WRITE_THE_TAGS_WORDS = ["<category>", "comma", "line break", "quote", "Enter"]
 
 
 def included_tag_params_of(macro: ClearDatasetsByTagsMacro) -> list[str]:
@@ -87,11 +87,11 @@ def test_the_form_starts_with_its_own_form_intro_that_says_to_simulate_first(mac
 
 
 def test_the_form_intro_says_to_press_enter_after_each_tag_and_how_to_write_a_category_tag() -> None:
-    assert f"{TAGS_ONE_BY_ONE_RULE} {CATEGORY_TAG_RULE}" in read_form_intro(MACRO.id).splitlines()
+    assert f"{HOW_TO_TYPE_THE_TAGS} {HOW_TO_WRITE_A_CATEGORY_TAG}" in read_form_intro(MACRO.id).splitlines()
 
 
 def test_the_form_intro_of_the_tag_texts_says_how_to_separate_and_quote_the_tags_and_write_a_category_tag() -> None:
-    assert f"{TAG_TEXT_RULES} {CATEGORY_TAG_RULE}" in read_form_intro(CSV_MACRO.id).splitlines()
+    assert f"{HOW_TO_WRITE_A_TAG_TEXT} {HOW_TO_WRITE_A_CATEGORY_TAG}" in read_form_intro(CSV_MACRO.id).splitlines()
 
 
 def test_the_form_intros_differ_only_in_how_to_give_the_tags() -> None:
@@ -100,7 +100,7 @@ def test_the_form_intros_differ_only_in_how_to_give_the_tags() -> None:
 
     assert len(lines) == len(csv_lines)
     assert [line for line, csv_line in zip(lines, csv_lines) if line != csv_line] == [
-        f"{TAGS_ONE_BY_ONE_RULE} {CATEGORY_TAG_RULE}"
+        f"{HOW_TO_TYPE_THE_TAGS} {HOW_TO_WRITE_A_CATEGORY_TAG}"
     ]
 
 
@@ -119,11 +119,11 @@ def test_the_tag_rules_and_the_run_option_have_one_sentence_descriptions(macro: 
 
 
 @MACROS
-def test_no_field_description_says_a_rule_of_the_tags(macro: ClearDatasetsByTagsMacro) -> None:
+def test_no_field_description_says_how_to_write_the_tags(macro: ClearDatasetsByTagsMacro) -> None:
     # The form intro says them once, at the top of the form.
     descriptions = [param.get("description", "") for param in read_form(macro.id)["params"]]
 
-    assert [text for text in descriptions if any(word in text for word in TAG_RULE_WORDS)] == []
+    assert [text for text in descriptions if any(word in text for word in HOW_TO_WRITE_THE_TAGS_WORDS)] == []
 
 
 @MACROS

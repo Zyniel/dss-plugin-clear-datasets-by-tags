@@ -40,6 +40,7 @@ from support.forms import (
     named_params,
     read_form,
     read_form_intro,
+    read_tile_text,
 )
 from support.packages import MACRO_PACKAGES, find_package, list_macros
 
@@ -150,7 +151,7 @@ def test_the_form_describes_its_macro(folder: str) -> None:
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
 def test_the_tile_text_fits_the_three_lines_of_the_tile(folder: str) -> None:
-    tile_text = read_form(folder)["meta"]["description"]
+    tile_text = read_tile_text(folder)
 
     assert len(tile_text) <= TILE_TEXT_MAX_LENGTH, f"{len(tile_text)} characters: {tile_text}"
 
@@ -164,9 +165,7 @@ def test_the_form_intro_is_never_in_runnable_json_which_dss_reads_first(folder: 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
 def test_the_form_intro_starts_with_the_first_sentence_of_the_tile_text(folder: str) -> None:
     # The form says it is the macro whose tile was clicked.
-    tile_text = read_form(folder)["meta"]["description"]
-
-    assert read_form_intro(folder).startswith(first_sentence(tile_text))
+    assert read_form_intro(folder).startswith(first_sentence(read_tile_text(folder)))
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)

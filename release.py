@@ -72,10 +72,10 @@ VERSION_LINES = {
 # The form intro of a macro: the text at the top of its form, which DSS reads from this file, next to its runnable.json.
 # Each one has one guide link, at the start of a line of its own: a guide of the repository at the tag of the version,
 # so that an installed version links the guide of that version. The line goes on after the version.
-FORM_INTROS = "python-runnables/*/long-description.md"
+FORM_INTRO_GLOB = "python-runnables/*/long-description.md"
+GUIDE_URL_PREFIX = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/"
 GUIDE_LINK_LINE = VersionLine(
-    r'^<p><a href="https://github\.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/[^/"]*/',
-    '<p><a href="https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/{}/',
+    rf'^<p><a href="{re.escape(GUIDE_URL_PREFIX)}[^/"]*/', f'<p><a href="{GUIDE_URL_PREFIX}{{}}/'
 )
 
 
@@ -207,14 +207,14 @@ def replace_line(text: str, pattern: str, line: str, file_name: str) -> str:
     return new_text
 
 
-def list_version_lines(root: Path) -> dict[str, VersionLine]:
+def find_version_lines(root: Path) -> dict[str, VersionLine]:
     """Return the line that holds the version in each file of the repository, by path from its root.
 
     These are the files of VERSION_LINES, then the form intros, found by their file name.
 
     :param root: the folder of the repository
     """
-    form_intros = sorted(path.relative_to(root).as_posix() for path in root.glob(FORM_INTROS))
+    form_intros = sorted(path.relative_to(root).as_posix() for path in root.glob(FORM_INTRO_GLOB))
     return {**VERSION_LINES, **dict.fromkeys(form_intros, GUIDE_LINK_LINE)}
 
 
@@ -265,7 +265,7 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
         )
 
     new_texts = {CHANGELOG_FILE: replace_line(changelog, rf"^{UNRELEASED}$", f"## {version} - {today}", CHANGELOG_FILE)}
-    for file_name, version_line in list_version_lines(root).items():
+    for file_name, version_line in find_version_lines(root).items():
         text = (root / file_name).read_text(encoding="utf-8")
         new_texts[file_name] = replace_version(text, file_name, version_line, version)
     for file_name, text in new_texts.items():

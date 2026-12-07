@@ -19,14 +19,14 @@ Clears the data of the datasets that match its tag rules: the datasets with the 
 
 Documentation: [user guide](docs/macros/clear-datasets-by-tags/user-guide.md), [automation](docs/macros/clear-datasets-by-tags/automation.md).
 
-![The recap of a simulation in DSS: 4 datasets would be cleared, 3 are skipped and 1 is excluded](docs/images/clear-datasets-by-tags/recap.png)
+![The recap of a simulation in DSS, under the top of the form of the macro: 4 datasets would be cleared, 3 are skipped and 1 is excluded](docs/images/clear-datasets-by-tags/recap.png)
 
 The recap of a simulation: 4 datasets would be cleared, and 1 of them is shared. 3 are skipped: external, partitioned, with no recipe. 1 is excluded.
 
 <details>
 <summary>The form</summary>
 
-<img src="docs/images/clear-datasets-by-tags/form.png" width="600" alt="The form of Clear Datasets by Tags: at the top, how to write the tags, then How the macro chooses, folded; included tag temporary, excluded tag keep, Simulate checked">
+<img src="docs/images/clear-datasets-by-tags/form.png" width="600" alt="The form of the Clear Datasets by Tags macro: at the top, how to write the tags, then How the macro chooses, folded; included tag temporary, excluded tag keep, Simulate checked">
 
 The included tag `temporary`, the excluded tag `keep`, and **Simulate** checked.
 
@@ -41,7 +41,7 @@ Documentation: the [user guide](docs/macros/clear-datasets-by-tags/user-guide.md
 <details>
 <summary>The form</summary>
 
-<img src="docs/images/clear-datasets-by-tags-csv/form.png" width="600" alt="The form of Clear Datasets by Tags (CSV): at the top, how to write the tags, then How the macro chooses, folded; included tags temporary and Stage:Prepared on two lines, excluded tag keep, Simulate checked">
+<img src="docs/images/clear-datasets-by-tags-csv/form.png" width="600" alt="The form of the Clear Datasets by Tags (CSV) macro: at the top, how to write the tags, then How the macro chooses, folded; included tags temporary and Stage:Prepared on two lines, excluded tag keep, Simulate checked">
 
 The included tags `temporary` and `Stage:Prepared`, on two lines, the excluded tag `keep`, and **Simulate** checked. It selects the same datasets as the form of the Clear Datasets by Tags macro above, whose recap shows them.
 
@@ -60,7 +60,7 @@ The recap: 2 unknown tags, `Owner:Finance` and `Stage:Ouput` (a typo), 1 dataset
 <details>
 <summary>The form</summary>
 
-<img src="docs/images/report-dataset-tags/form.png" width="600" alt="The form of Report Dataset Tags, with its default values">
+<img src="docs/images/report-dataset-tags/form.png" width="600" alt="The form of the Report Dataset Tags macro, with its default values">
 
 Its default values.
 

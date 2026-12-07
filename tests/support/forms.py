@@ -6,6 +6,7 @@ Also the form intro of each macro: the text that DSS shows at the top of its for
 import re
 from typing import Any
 
+from release import GUIDE_URL_PREFIX
 from support.dataiku_stub import RUNNABLES
 from support.files import read_json
 
@@ -21,9 +22,7 @@ FORM_INTRO_FOLDERS = [folder for folder in MACRO_FOLDERS if (RUNNABLES / folder 
 # The guide link of a form intro, on a line of its own, which release.py rewrites: a guide of the repository, at the
 # tag of a version.
 GUIDE_LINK = re.compile(
-    r'^<p><a href="(?P<url>https://github\.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/(?P<version>[^/"]+)/'
-    r'(?P<guide>[^"]+))">',
-    re.M,
+    rf'^<p><a href="(?P<url>{re.escape(GUIDE_URL_PREFIX)}(?P<version>[^/"]+)/(?P<guide>[^"]+))">', re.M
 )
 # A code span of a form intro, such as `<category>:<value>`: DSS shows what it holds as code, never as HTML.
 CODE_SPAN = re.compile(r"`([^`]*)`")
@@ -54,7 +53,12 @@ def read_form_intro(macro_id: str) -> str:
         return intro
     if path.is_file():
         return path.read_text(encoding="utf-8")
-    tile_text: str = form["meta"]["description"]
+    return read_tile_text(macro_id)
+
+
+def read_tile_text(macro_id: str) -> str:
+    """Return the tile text of a macro: the description of its form, which its tile on the Macros page shows."""
+    tile_text: str = read_form(macro_id)["meta"]["description"]
     return tile_text
 
 

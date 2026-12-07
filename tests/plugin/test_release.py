@@ -128,7 +128,7 @@ def push_to_origin(repo: Path, ref: str) -> None:
 
 def set_version(repo: Path, version: str) -> None:
     """Set the version in every file of the copy of the repository that holds it, as `release.py prepare` does."""
-    for name, version_line in release.list_version_lines(repo).items():
+    for name, version_line in release.find_version_lines(repo).items():
         text = read_copied_file(repo, name)
         (repo / name).write_text(release.replace_version(text, name, version_line, version), encoding="utf-8")
 
