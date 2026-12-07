@@ -1,10 +1,10 @@
 """The pytest option --recap-same-as: each recap the tests render is compared with the one of a git ref.
 
 A refactoring of the recap shows the same recap as before. With --recap-same-as=<ref>, such as origin/main, each call
-to render_recap_html() also renders the same recap and page with recap/html.py of the ref, and a test whose recaps
-differ fails, at their first difference. Only what render_recap_html() runs comes from the ref: both renders take the
-page and the rest of python-lib from the working copy, build_options() included, which is in recap/html.py but which
-the macros call to build the page.
+to render_recap_html() also renders the same recap, page and grid CDN with recap/html.py of the ref, and a test whose
+recaps differ fails, at their first difference. Only what render_recap_html() runs comes from the ref: both renders
+take the page, the grid CDN and the rest of python-lib from the working copy, build_options() and read_grid_cdn()
+included, which are in recap/html.py but give the page and the grid CDN.
 """
 
 import subprocess
