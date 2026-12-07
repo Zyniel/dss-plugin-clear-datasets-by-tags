@@ -2,8 +2,9 @@
 
 A refactoring of the recap shows the same recap as before. With --recap-same-as=<ref>, such as origin/main, each call
 to render_recap_html() also renders the same recap and page with recap/html.py of the ref, and a test whose recaps
-differ fails, at their first difference. Only recap/html.py comes from the ref: both renders take the page, which the
-macros build, and the rest of python-lib from the working copy.
+differ fails, at their first difference. Only what render_recap_html() runs comes from the ref: both renders take the
+page and the rest of python-lib from the working copy, build_options() included, which is in recap/html.py but which
+the macros call to build the page.
 """
 
 import subprocess
@@ -30,7 +31,7 @@ class ComparedRecaps(TypedDict):
 
     ref: str
     count: int
-    different: int
+    differing: int
     differences: list[str]  # Those of the running test, not yet reported.
 
 
@@ -47,8 +48,8 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
-def read_html_at(ref: str) -> ModuleType:
-    """Return recap/html.py of a git ref as a module, which imports the rest of python-lib from the working copy.
+def load_html_at(ref: str) -> ModuleType:
+    """Load recap/html.py of a git ref as a module, which imports the rest of python-lib from the working copy.
 
     :raises pytest.UsageError: when git cannot read the file at the ref
     """
@@ -63,24 +64,30 @@ def read_html_at(ref: str) -> ModuleType:
     return module
 
 
-def describe_difference(at_ref: str, now: str) -> str:
+def describe_difference(at_ref: str, working_copy: str) -> str:
     """Return where two recaps first differ, with the text around it in each."""
-    index = next((i for i, (old, new) in enumerate(zip(at_ref, now)) if old != new), min(len(at_ref), len(now)))
+    index = next(
+        (i for i, (old, new) in enumerate(zip(at_ref, working_copy)) if old != new),
+        min(len(at_ref), len(working_copy)),
+    )
     start = max(0, index - CONTEXT)
     return (
         f"they differ at character {index}:\n"
         f"  at the ref:       ...{at_ref[start : index + CONTEXT]}...\n"
-        f"  working copy:     ...{now[start : index + CONTEXT]}..."
+        f"  working copy:     ...{working_copy[start : index + CONTEXT]}..."
     )
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """With the option, make each call to render_recap_html() compare its recap with the one of the ref."""
+    """With the option, make each call to render_recap_html() compare its recap with the one of the ref.
+
+    :raises pytest.UsageError: when git cannot read recap/html.py at the ref, which stops pytest
+    """
     ref = config.getoption(OPTION)
     if not ref:
         return
-    html_at_ref = read_html_at(ref)
-    compared = ComparedRecaps(ref=ref, count=0, different=0, differences=[])
+    ref_module = load_html_at(ref)
+    compared = ComparedRecaps(ref=ref, count=0, differing=0, differences=[])
     config.stash[COMPARED] = compared
     render = recap.html.render_recap_html
 
@@ -88,7 +95,7 @@ def pytest_configure(config: pytest.Config) -> None:
         html = render(recap_data, page, grid_cdn)
         compared["count"] += 1
         try:
-            html_of_ref = html_at_ref.render_recap_html(recap_data, page, grid_cdn)
+            html_of_ref = ref_module.render_recap_html(recap_data, page, grid_cdn)
         except Exception as error:
             # The ref cannot render a page of the working copy: that is a difference too.
             difference = f"recap/html.py of the ref fails on it: {type(error).__name__}: {error}"
@@ -96,7 +103,7 @@ def pytest_configure(config: pytest.Config) -> None:
             if html_of_ref == html:
                 return html
             difference = describe_difference(html_of_ref, html)
-        compared["different"] += 1
+        compared["differing"] += 1
         compared["differences"].append(f"A recap of this test differs from the one of {ref}: {difference}")
         return html
 
@@ -110,12 +117,13 @@ def pytest_configure(config: pytest.Config) -> None:
 def pytest_runtest_call(item: pytest.Item) -> Generator[None, None, None]:
     """Fail a test that passed, when one of its recaps differs from the one of the ref."""
     compared = item.config.stash.get(COMPARED, None)
+    if compared is None:
+        return (yield)
     try:
         result = yield
     finally:
-        differences = compared["differences"][:] if compared else []
-        if compared:
-            compared["differences"].clear()
+        differences = compared["differences"][:]
+        compared["differences"].clear()
     if differences:
         pytest.fail("\n".join(differences), pytrace=False)
     return result
@@ -127,5 +135,5 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter, config: p
     if compared:
         terminalreporter.write_line(
             f"{OPTION}={compared['ref']}: {compared['count']} recaps compared with recap/html.py of the ref, "
-            f"{compared['different']} different."
+            f"{compared['differing']} different."
         )

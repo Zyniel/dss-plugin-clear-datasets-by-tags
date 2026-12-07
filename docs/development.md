@@ -139,7 +139,7 @@ A refactoring of the recap shows the same recap as before. To check it, give a g
 uv run pytest tests/recap tests/macros tests/core --recap-same-as=origin/main
 ```
 
-Each recap that a test renders is rendered again with `recap/html.py` of the ref, from the same recap and page, and a test whose recaps differ fails, with their first difference. The last line says how many recaps were compared. Only `recap/html.py` comes from the ref: a change of the pages that the macros build is not compared.
+Each recap that a test renders is rendered again by `render_recap_html()` of the ref, from the same recap and page, and a test whose recaps differ fails, with their first difference. A line before the summary of pytest says how many recaps were compared. Both renders take the page from the working copy: a change of the pages that the macros build is not compared, nor a change of `build_options()`, which is in `recap/html.py` but builds the page.
 
 To run only a part:
 
