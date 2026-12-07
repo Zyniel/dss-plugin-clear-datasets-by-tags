@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from support.dataiku_stub import ROOT, RUNNABLES
+from support.forms import MACRO_FOLDERS
 from support.packages import find_package
 
 LIB = ROOT / "python-lib"
@@ -72,7 +73,7 @@ def test_a_macro_package_never_imports_another_one(path: Path) -> None:
     assert not other_macros
 
 
-@pytest.mark.parametrize("folder", sorted(path.parent.name for path in RUNNABLES.glob("*/runnable.py")))
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
 def test_a_runnable_imports_only_the_package_of_its_macro_and_the_shared_code(folder: str) -> None:
     own = f"{MACROS}.{find_package(folder)}"
     modules = [module for module in imported_modules(RUNNABLES / folder / "runnable.py") if is_under(module, *PACKAGES)]

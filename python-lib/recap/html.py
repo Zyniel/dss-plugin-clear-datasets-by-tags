@@ -4,7 +4,7 @@ import json
 import logging
 import re
 from html import escape
-from typing import Any, Optional, TypedDict
+from typing import Any, NamedTuple, Optional, TypedDict
 
 from core.options import (
     RECAP_ERROR_CHOICES,
@@ -383,6 +383,13 @@ class GridFigures(TypedDict):
     view_radio: str  # The id of the radio button that shows the first table, checked by a click on a figure. Or "".
 
 
+class OrderedStatus(NamedTuple):
+    """A status of a table, and its place in the order the table sorts its rows by: 0 for the first."""
+
+    order: int
+    status: Status
+
+
 def view_radio_id(root_id: str, number: int) -> str:
     """Return the id of the radio button that shows a table of the recap: 1 for its table, 2 for its second table."""
     return f"{root_id}-view-{number}"
@@ -445,6 +452,23 @@ def build_common_options(options: dict[str, Any]) -> list[Option]:
     return shown
 
 
+def build_status_lookup(table: Table) -> dict[str, OrderedStatus]:
+    """Return the statuses of a table by their code, each with its place in the order of the table."""
+    return {status.code: OrderedStatus(order, status) for order, status in enumerate(table.statuses)}
+
+
+def status_tone(statuses: dict[str, OrderedStatus], code: str) -> str:
+    """Return the tone of a status from build_status_lookup(), or "" for a status the table does not list."""
+    listed = statuses.get(code)
+    return listed.status.tone if listed else ""
+
+
+def status_order(statuses: dict[str, OrderedStatus], code: str) -> int:
+    """Return the order of a status from build_status_lookup(), or last for a status the table does not list."""
+    listed = statuses.get(code)
+    return listed.order if listed else len(statuses)
+
+
 def render_icon(status: Status) -> str:
     """Return the HTML of the icon of a status, in the colour of its tone."""
     return (
@@ -477,16 +501,16 @@ def build_run_banners(recap: dict[str, Any]) -> list[Banner]:
     return banners
 
 
-def render_metric(metric: Metric, tones: dict[str, str]) -> str:
+def render_metric(metric: Metric, statuses: dict[str, OrderedStatus]) -> str:
     """Return the HTML of one headline figure. With a status, the interactive table can filter on it.
 
     Its number has the colour of its status, unless it is 0: a colour always means rows to look at. The figure of
     every row, a status the table does not have, and a figure without a status have none.
 
-    :param tones: the tone of each status of the table
+    :param statuses: the statuses of the table, from build_status_lookup()
     """
     status_attribute = f' data-status="{escape(metric.status)}"' if metric.status else ""
-    tone = tones.get(metric.status, "") if metric.value != "0" else ""
+    tone = status_tone(statuses, metric.status) if metric.value != "0" else ""
     tone_class = f" dtp-{tone}" if tone else ""
     return (
         f'<span class="dtp-metric"{status_attribute}>'
@@ -496,13 +520,12 @@ def render_metric(metric: Metric, tones: dict[str, str]) -> str:
     )
 
 
-def render_split(page: RecapPage, tones: dict[str, str]) -> str:
+def render_split(page: RecapPage) -> str:
     """Return a thin bar of the share of each status of the figures, or "".
 
     Only when the figures of the statuses add up to the figure that shows every row: otherwise the bar would not
-    be a split of the rows. A share takes the tone of its status in the table, as its figure does.
-
-    :param tones: the tone of each status of the table
+    be a split of the rows. A share takes the tone of its status in the table, as its figure does: grey for a status
+    the table does not have.
     """
     every_row = [metric for metric in page.metrics if metric.status == ALL_STATUSES]
     shares = [metric for metric in page.metrics if metric.status and metric.status != ALL_STATUSES]
@@ -512,8 +535,9 @@ def render_split(page: RecapPage, tones: dict[str, str]) -> str:
     total = int(every_row[0].value)
     if not total or sum(int(metric.value) for metric in shares) != total:
         return ""
+    statuses = build_status_lookup(page.table)
     fills = "".join(
-        f'<span class="dtp-fill-{tones.get(metric.status) or TONE_MUTED}" '
+        f'<span class="dtp-fill-{status_tone(statuses, metric.status) or TONE_MUTED}" '
         f'style="flex-grow: {int(metric.value)}" title="{escape_text(metric.label)}: {int(metric.value)}"></span>'
         for metric in shares
         if int(metric.value)
@@ -527,14 +551,14 @@ def render_figures(page: RecapPage) -> str:
     The figures with a status filter the table: they are the segments of the strip. The facts, with no status, are
     plain text.
     """
-    tones = {status.code: status.tone for status in page.table.statuses}
-    filters = "".join(render_metric(metric, tones) for metric in page.metrics if metric.status)
-    facts = "".join(render_metric(metric, tones) for metric in page.metrics if not metric.status)
+    statuses = build_status_lookup(page.table)
+    filters = "".join(render_metric(metric, statuses) for metric in page.metrics if metric.status)
+    facts = "".join(render_metric(metric, statuses) for metric in page.metrics if not metric.status)
     if not filters and not facts:
         return ""
     strip = f'<div class="dtp-strip">{filters}</div>' if filters else ""
     facts_html = f'<div class="dtp-facts">{facts}</div>' if facts else ""
-    return f'<div class="dtp-figures">{strip}{facts_html}</div>{render_split(page, tones)}'
+    return f'<div class="dtp-figures">{strip}{facts_html}</div>{render_split(page)}'
 
 
 def render_chip(chip: Chip) -> str:
@@ -611,12 +635,16 @@ def render_settings(page: RecapPage, second_view_id: str) -> str:
     return f'<details class="dtp-settings"><summary>{"".join(folded)}</summary><dl>{"".join(listed)}</dl></details>'
 
 
-def render_cell(column: Column, value: Any, statuses: dict[str, Status]) -> str:
-    """Return the HTML of one cell of the static table. A status the table does not list shows its code, no icon."""
+def render_cell(column: Column, value: Any, statuses: dict[str, OrderedStatus]) -> str:
+    """Return the HTML of one cell of the static table. A status the table does not list shows its code, no icon.
+
+    :param statuses: the statuses of the table, from build_status_lookup()
+    """
     if column.kind == COLUMN_STATUS:
-        status = statuses.get(value)
-        if status is None:
+        listed = statuses.get(value)
+        if listed is None:
             return f'<td><span class="dtp-status">{escape_text(value)}</span></td>'
+        status = listed.status
         return f'<td><span class="dtp-status">{render_icon(status)}{escape_text(status.label)}</span></td>'
     if column.kind == COLUMN_TAGS:
         return "<td>" + "".join(f'<span class="dtp-tag">{escape_text(tag)}</span>' for tag in value or []) + "</td>"
@@ -633,12 +661,11 @@ def render_table(table: Table) -> str:
     if not table.rows:
         return f"<p>{escape_text(table.empty_message)}</p>"
 
-    statuses = {status.code: status for status in table.statuses}
+    statuses = build_status_lookup(table)
     status_fields = [column.field for column in table.columns if column.kind == COLUMN_STATUS]
     rows = table.rows
     if status_fields:
-        order = {status.code: index for index, status in enumerate(table.statuses)}
-        rows = sorted(rows, key=lambda row: order.get(row[status_fields[0]], len(order)))
+        rows = sorted(rows, key=lambda row: status_order(statuses, row[status_fields[0]]))
 
     headers = "".join(
         f'<th class="dtp-number">{escape_text(column.header)}</th>'
@@ -723,8 +750,8 @@ def render_grid_script(root_id: str, number: int, page: RecapPage, grid_cdn: Gri
     figures = GridFigures(filter_rows=number == 1, view_radio=first_view if number == 1 else "")
     columns = [column._asdict() for column in table.columns]
     statuses = {
-        status.code: {"label": status.label, "order": index, "icon": render_icon(status)}
-        for index, status in enumerate(table.statuses)
+        code: {"label": listed.status.label, "order": listed.order, "icon": render_icon(listed.status)}
+        for code, listed in build_status_lookup(table).items()
     }
     texts = {"search": table.search_placeholder, "csvFileName": table.csv_file_name}
     script = (
