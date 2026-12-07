@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -25,10 +26,10 @@ from core.options import (
     RUN_OPTION_LABELS,
 )
 from recap.html import AG_GRID_DEFAULT_INTEGRITY, AG_GRID_DEFAULT_URL
-from support.dataiku_stub import ROOT, RUNNABLES, install_fake_dataiku, load_module, load_runnable_class
+from support.dataiku_stub import ROOT, install_fake_dataiku, load_module, load_runnable_class
 from support.fakes import PROJECT_KEY, FakeClient, FakeProject
 from support.files import read_json
-from support.forms import named_params, read_form
+from support.forms import MACRO_FOLDERS, named_params, read_form
 from support.packages import MACRO_PACKAGES, find_package, list_macros
 
 PLUGIN_ID = "clear-datasets-by-tags"
@@ -50,8 +51,6 @@ BUG_REPORT_FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
 README = ROOT / "README.md"
 # The admin guide, whose rights table names each macro.
 ADMIN_GUIDE = ROOT / "docs" / "admin-guide.md"
-
-MACRO_FOLDERS = sorted(path.name for path in RUNNABLES.iterdir() if path.is_dir() and path.name != "__pycache__")
 
 
 def macro_of(folder: str) -> MaintenanceMacro:
@@ -252,37 +251,56 @@ def lines_between(path: Path, start: str, end: str) -> list[str]:
     return [line.strip() for line in text.splitlines()]
 
 
+def check_doc_names_macro(
+    folder: str,
+    doc: Path,
+    between: tuple[str, str],
+    names_macro: Callable[[str, str], bool],
+    addition: Callable[[str], str],
+) -> None:
+    """Check that a line of a doc, between two texts, names the macro of a folder, or say what to add, and where."""
+    label = read_form(folder)["meta"]["label"]
+    lines = lines_between(doc, *between)
+
+    assert any(names_macro(line, label) for line in lines), f"Add {addition(label)}, as docs/adding-a-macro.md says."
+
+
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
 def test_the_bug_report_form_lists_the_macro(folder: str) -> None:
-    label = read_form(folder)["meta"]["label"]
-    # The "Macro" list: from its id to the next field of the form.
-    lines = lines_between(BUG_REPORT_FORM, "id: macro", "- type:")
-
-    assert f"- {label}" in lines, (
-        f'Add "{label}" to the "Macro" list of the bug report form, as docs/adding-a-macro.md says.'
+    check_doc_names_macro(
+        folder,
+        BUG_REPORT_FORM,
+        # The "Macro" list: from its id to the next field of the form.
+        between=("id: macro", "- type:"),
+        names_macro=lambda line, label: line == f"- {label}",
+        addition=lambda label: f'"{label}" to the "Macro" list of the bug report form',
     )
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
 def test_the_readme_has_a_section_for_the_macro(folder: str) -> None:
-    label = read_form(folder)["meta"]["label"]
-    lines = lines_between(README, "\n## The macros", "\n## ")
-
-    assert f"### {label}" in lines, (
-        f'Add a section "### {label}" to "The macros" of the README, as docs/adding-a-macro.md says.'
+    check_doc_names_macro(
+        folder,
+        README,
+        between=("\n## The macros", "\n## "),
+        names_macro=lambda line, label: line == f"### {label}",
+        addition=lambda label: f'a section "### {label}" to "The macros" of the README',
     )
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
 def test_the_admin_guide_gives_the_rights_of_the_macro(folder: str) -> None:
-    label = read_form(folder)["meta"]["label"]
-    # The first cell of each row of the table: the macros the row is for.
-    cells = [line.split("|")[1] for line in lines_between(ADMIN_GUIDE, "\n## Rights", "\n## ") if line.startswith("|")]
-    # The name of a macro followed by " (" is the name of its variant.
-    name = re.compile(rf"{re.escape(label)}(?! \()")
+    def in_first_cell(line: str, label: str) -> bool:
+        # The first cell of a row of the table: the macros the row is for. The name of a macro followed by " (" is
+        # the name of its variant.
+        return line.startswith("|") and re.search(rf"{re.escape(label)}(?! \()", line.split("|")[1]) is not None
 
-    assert any(name.search(cell) for cell in cells), (
-        f'Add "{label}" to the rights table of the admin guide, as docs/adding-a-macro.md says.'
+    check_doc_names_macro(
+        folder,
+        ADMIN_GUIDE,
+        between=("\n## Rights", "\n## "),
+        names_macro=in_first_cell,
+        addition=lambda label: f'"{label}" to the rights table of the admin guide',
     )
 
 
