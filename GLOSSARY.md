@@ -28,8 +28,8 @@ The box of a macro on the Macros page of a project: its name, and a text of thre
 _Avoid_: card
 
 **Form intro**:
-The text at the top of the form of a macro, above its fields: what the macro does, how to write its tags, and a folded guide. A macro may have none.
-_Avoid_: long description, dialog description, form description (each field has a description)
+The text at the top of the form of a macro, above its fields: what the macro does, how to write its tags, and how the macro chooses, folded. A macro may have none.
+_Avoid_: long description, dialog description, form description (each field has a description), guide (a guide is a user guide or an automation guide)
 
 ## Runs
 
