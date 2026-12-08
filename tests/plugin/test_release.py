@@ -269,7 +269,7 @@ def test_prepare_refuses_and_changes_nothing(repo: Path, version: str, changelog
 
 def test_prepare_refuses_a_form_intro_without_its_guide_link_and_changes_nothing(repo: Path) -> None:
     # A new macro whose form intro links its guide elsewhere, or on a line shared with other text.
-    name = "python-runnables/new-macro/long-description.md"
+    name = f"python-runnables/new-macro/{FORM_INTRO_FILE}"
     write_copied_file(repo, name, "Does the work. **Simulate first.**\n\nSee the user guide.\n")
     before = read_copied_files(repo)
 
