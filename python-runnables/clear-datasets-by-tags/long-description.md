@@ -7,5 +7,5 @@ Clears the data of the datasets with the included tags, or of all datasets, exce
 <li><b>Excluded tags:</b> a dataset with them is never cleared, even with "All datasets".</li>
 <li><b>Never cleared:</b> external datasets and the summary dataset. Shared and partitioned datasets, and datasets with no recipe, follow the advanced options.</li>
 </ul>
-<p><a href="https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/2.1.1/docs/macros/clear-datasets-by-tags/user-guide.md">Read the user guide</a></p>
+<p><a href="https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/2.1.2/docs/macros/clear-datasets-by-tags/user-guide.md">Read the user guide</a></p>
 </details>
