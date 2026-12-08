@@ -2,7 +2,7 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
-## Unreleased
+## 2.1.2 - 2026-12-08
 
 ### Clear Datasets by Tags
 
