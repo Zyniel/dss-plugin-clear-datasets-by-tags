@@ -1,8 +1,9 @@
-"""Tests of check.py, which runs the checks of the CI: its mode that runs only the tests, on one Python.
+"""Tests of check.py, which runs the checks of the CI: its environment, and its mode that runs only the tests.
 
 The tests jobs of the CI run that mode, one Python each. See docs/development.md.
 """
 
+import os
 import subprocess
 import sys
 from typing import Any
@@ -13,16 +14,16 @@ import check
 from support.dataiku_stub import ROOT
 
 
-def record_commands(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
-    """Make every command that check.py runs pass without running it, and return the list of those commands."""
-    commands: list[list[str]] = []
+def record_runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], dict[str, Any]]]:
+    """Make every command that check.py runs pass without running it, and return those commands, with their options."""
+    runs: list[tuple[list[str], dict[str, Any]]] = []
 
     def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
-        commands.append(command)
+        runs.append((command, options))
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", run)
-    return commands
+    return runs
 
 
 @pytest.mark.parametrize(
@@ -37,12 +38,12 @@ def record_commands(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 def test_tests_on_a_python_runs_pytest_on_that_python_and_nothing_else(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], version: str, command: list[str]
 ) -> None:
-    commands = record_commands(monkeypatch)
+    runs = record_runs(monkeypatch)
 
     exit_code = check.main(["--tests-on", version])
 
     assert exit_code == 0
-    assert commands == [command]
+    assert [command for command, _ in runs] == [command]
     assert capsys.readouterr().out == f"ok   pytest on Python {version}\n"
 
 
@@ -55,3 +56,17 @@ def test_tests_on_a_python_that_the_checks_do_not_test_fails_with_the_versions_t
     assert result.returncode == 2
     assert error == "check.py: error: argument --tests-on: invalid choice: 3.11 (choose from 3.9, 3.13)"
     assert result.stdout == ""
+
+
+def test_the_checks_run_with_the_bytecode_that_python_writes_on_the_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A shell without bytecode would pass a test that reads a __pycache__ folder by mistake: it fails on the CI.
+    monkeypatch.setenv(check.NO_BYTECODE_VARIABLE, "1")
+    runs = record_runs(monkeypatch)
+
+    check.main(["--no-tests"])
+
+    assert runs
+    for _, options in runs:
+        assert check.NO_BYTECODE_VARIABLE not in options["env"]
+        # The rest of the environment stays, such as PATH, which finds uv.
+        assert options["env"]["PATH"] == os.environ["PATH"]

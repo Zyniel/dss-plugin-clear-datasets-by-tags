@@ -31,6 +31,7 @@ from support.fakes import PROJECT_KEY, FakeClient, FakeProject
 from support.files import read_json
 from support.forms import (
     CODE_SPAN,
+    FOLD,
     FORM_INTRO_FILE,
     FORM_INTRO_FOLDERS,
     FORM_INTRO_KEY,
@@ -72,6 +73,12 @@ TILE_TEXT_MAX_LENGTH = 130
 FORM_INTRO_HTML_TAGS = {"details", "summary", "ul", "li", "p", "b", "strong", "code", "a", "br"}
 HTML_TAG = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)")
 LINK = re.compile(r'href="([^"]*)"')
+# The start of a fold of a form intro, whatever its attributes.
+FOLD_START = re.compile(r"<details\b")
+# The files whose texts DSS shows the user: plugin.json, and the form of each macro.
+SHOWN_TEXT_FILES = ["plugin.json", *(f"python-runnables/{folder}/runnable.json" for folder in MACRO_FOLDERS)]
+# A text between single quotes, such as 'Fail the run'. An apostrophe inside a word, as in "don't", is not one.
+SINGLE_QUOTED = re.compile(r"(?<!\w)'[^']*'(?!\w)")
 
 
 def macro_of(folder: str) -> MaintenanceMacro:
@@ -176,6 +183,15 @@ def test_the_form_intro_uses_only_the_html_tags_that_dss_keeps(folder: str) -> N
     assert tags - FORM_INTRO_HTML_TAGS == set()
 
 
+@pytest.mark.parametrize("folder", MACRO_FOLDERS)
+def test_each_fold_of_the_form_intro_starts_with_its_title_on_one_line(folder: str) -> None:
+    # The refresh finds the fold with FOLD, and checks it on DSS only when it finds it: a fold written otherwise goes
+    # unchecked.
+    intro = CODE_SPAN.sub("", read_form_intro(folder))
+
+    assert len(FOLD.findall(intro)) == len(FOLD_START.findall(intro))
+
+
 @pytest.mark.parametrize("folder", FORM_INTRO_FOLDERS)
 def test_the_form_intro_links_a_guide_of_the_repository_at_the_version_of_the_plugin(folder: str) -> None:
     # An installed version links the guide of that version. release.py writes the version of each release.
@@ -271,14 +287,20 @@ def texts_of(settings: dict[str, Any]) -> list[str]:
     return texts
 
 
-@pytest.mark.parametrize(
-    "path", ["plugin.json", *(f"python-runnables/{folder}/runnable.json" for folder in MACRO_FOLDERS)]
-)
+@pytest.mark.parametrize("path", SHOWN_TEXT_FILES)
 def test_the_texts_say_clear_not_purge(path: str) -> None:
     # The word of the glossary. Parameter names such as purge_shared are API names: they stay.
     texts = texts_of(read_json(ROOT / path))
 
     assert [text for text in texts if "purge" in text.lower()] == []
+
+
+@pytest.mark.parametrize("path", SHOWN_TEXT_FILES)
+def test_the_texts_quote_a_label_or_a_choice_between_double_quotes(path: str) -> None:
+    # As the messages of the code do: see "Messages" in CODING_STANDARDS.md.
+    texts = texts_of(read_json(ROOT / path))
+
+    assert [quote for text in texts for quote in SINGLE_QUOTED.findall(text)] == []
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)

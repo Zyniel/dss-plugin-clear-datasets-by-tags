@@ -35,6 +35,8 @@ What the plugin relies on, as the Dataiku docs say it, read on 2026-11-20. The "
 
 Not documented, so only the checks below show it: how DSS stores a tag, upper and lower case and spaces included (row 31); what a scenario step sends for a parameter that a plugin update removed (rows 32 and 40); whose rights the script of a `paramsPythonSetup` runs with (row 19); what DSS shows when `run()` raises, and how it turns a "Run a macro" step red (rows 18 and 25); whether the scripts of an HTML result run, and whether DSS filters it (rows 4 and 6); the log of a macro, and when DSS stops reading it (row 7); the height of a `TEXTAREA` field (row 37); how DSS picks and renders the form intro of a macro, and how it lays out the tile of a macro (rows 42 to 45). The [logging page](https://doc.dataiku.com/dss/latest/operations/logging.html) lists no macro log.
 
+**The source of DSS** shows what the docs leave out: read it in place, and change nothing. On the machine of the maintainer, DSS 13.0.0, 13.4.4 and 15.2.0 run in the Docker containers `dss-13-0-0-dss-1`, `dss-13-4-4-dss-1` and `dss-15-2-0-dss-1`. The second one is the test DSS. In each, `/home/dataiku/dataiku-dss-<version>/frontend/static` holds the frontend, such as `dataiku/js/mainpack.js`, `dataiku/css/style.css` and `third/dku-sanitize-markdown.js`, and `/home/dataiku/dataiku-dss-<version>/dist` the jars of the backend, such as `dataiku-dip.jar`, whose classes `unzip -l` lists. Search them with `docker exec <container> grep -rn`. In Git Bash, set `MSYS_NO_PATHCONV=1` first, so that the paths of the container stay as written.
+
 ## Check on DSS 13
 
 Use an instance with a license, for example a local DSS 13.4.4 container, and follow these rules:

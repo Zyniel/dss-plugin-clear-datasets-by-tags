@@ -36,7 +36,7 @@ The notes of the next release are in the CHANGELOG, under `## Unreleased` at the
 
 A pull request that changes the plugin, `plugin.json`, `python-lib/` or `python-runnables/`, adds to these notes: its required check "Lint, types and plugin zip" fails when it does not, at the step "Check that a pull request that changes the plugin adds to the notes of the next release", and names the files it changes. The README and the license are not checked. When the change adds nothing to these notes, add the label `no-changelog` to the pull request instead: an entry already describes it, as for a fix of a change of the next release, or it changes only comments and docstrings. The CI runs again, without this step. Removing the label runs it again too. On your machine, `uv run python release.py check-pull-request origin/main HEAD` gives the same verdict for your commits.
 
-The [pull request template](../.github/pull_request_template.md) lists what each pull request needs, these notes included. The screenshots are refreshed in the pull request that changes what they show, not at release time.
+The [pull request template](../.github/pull_request_template.md) lists what each pull request needs, these notes included. The screenshots are refreshed in the pull requests that [screenshots](screenshots.md#when-to-refresh) names, not at release time.
 
 ## The workflows
 

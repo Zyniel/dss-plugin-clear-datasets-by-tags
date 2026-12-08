@@ -122,7 +122,7 @@ def test_the_tag_rules_and_the_run_option_have_one_sentence_descriptions(macro: 
         "included_scope": "The excluded tags still apply.",
         fields.included.name: "Tags of the datasets to clear.",
         fields.excluded.name: "Datasets with these tags are never cleared.",
-        "on_error": "'Raise exception' stops at the first failed clear.",
+        "on_error": '"Raise exception" stops at the first failed clear.',
     }
 
 

@@ -30,6 +30,7 @@ The Python conventions of this repository that ruff cannot check. Ruff checks th
 
 - A form label or choice goes between double quotes: `Uncheck "Simulate" to clear.`
 - It comes from its constant, such as `OPTION_LABELS`, `RUN_OPTION_LABELS` or `INCLUDE_CHOICES`, so that the message follows the form.
+- The texts of the forms and of the plugin settings, in `runnable.json` and `plugin.json`, write a label or choice between double quotes too: a test checks them.
 
 ## Docstrings
 
