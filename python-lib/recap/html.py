@@ -459,14 +459,14 @@ def build_status_lookup(table: Table) -> dict[str, OrderedStatus]:
 
 def status_tone(statuses: dict[str, OrderedStatus], code: str) -> str:
     """Return the tone of a status from build_status_lookup(), or "" for a status the table does not list."""
-    listed = statuses.get(code)
-    return listed.status.tone if listed else ""
+    ordered = statuses.get(code)
+    return ordered.status.tone if ordered else ""
 
 
 def status_order(statuses: dict[str, OrderedStatus], code: str) -> int:
     """Return the order of a status from build_status_lookup(), or last for a status the table does not list."""
-    listed = statuses.get(code)
-    return listed.order if listed else len(statuses)
+    ordered = statuses.get(code)
+    return ordered.order if ordered else len(statuses)
 
 
 def render_icon(status: Status) -> str:
@@ -615,7 +615,7 @@ def render_settings(page: RecapPage, second_view_id: str) -> str:
         f"{render_section_values(section, FOLDED_CHIPS, second_view_id)}</span>"
         for section in page.sections
     ]
-    listed = [
+    rows = [
         f"<dt>{render_section_title(section)}</dt><dd>{render_section_values(section, 0, second_view_id)}</dd>"
         for section in page.sections
     ]
@@ -631,8 +631,8 @@ def render_settings(page: RecapPage, second_view_id: str) -> str:
             folded.append('<span class="dtp-setting">Options: all at their defaults</span>')
     for option in page.options:
         mark = ' <span class="dtp-changed">changed</span>' if option.changed else ""
-        listed.append(f"<dt>{escape_text(option.label)}</dt><dd>{escape_text(option.value)}{mark}</dd>")
-    return f'<details class="dtp-settings"><summary>{"".join(folded)}</summary><dl>{"".join(listed)}</dl></details>'
+        rows.append(f"<dt>{escape_text(option.label)}</dt><dd>{escape_text(option.value)}{mark}</dd>")
+    return f'<details class="dtp-settings"><summary>{"".join(folded)}</summary><dl>{"".join(rows)}</dl></details>'
 
 
 def render_cell(column: Column, value: Any, statuses: dict[str, OrderedStatus]) -> str:
@@ -641,10 +641,10 @@ def render_cell(column: Column, value: Any, statuses: dict[str, OrderedStatus]) 
     :param statuses: the statuses of the table, from build_status_lookup()
     """
     if column.kind == COLUMN_STATUS:
-        listed = statuses.get(value)
-        if listed is None:
+        ordered = statuses.get(value)
+        if ordered is None:
             return f'<td><span class="dtp-status">{escape_text(value)}</span></td>'
-        status = listed.status
+        status = ordered.status
         return f'<td><span class="dtp-status">{render_icon(status)}{escape_text(status.label)}</span></td>'
     if column.kind == COLUMN_TAGS:
         return "<td>" + "".join(f'<span class="dtp-tag">{escape_text(tag)}</span>' for tag in value or []) + "</td>"
@@ -750,8 +750,8 @@ def render_grid_script(root_id: str, number: int, page: RecapPage, grid_cdn: Gri
     figures = GridFigures(filter_rows=number == 1, view_radio=first_view if number == 1 else "")
     columns = [column._asdict() for column in table.columns]
     statuses = {
-        code: {"label": listed.status.label, "order": listed.order, "icon": render_icon(listed.status)}
-        for code, listed in build_status_lookup(table).items()
+        code: {"label": ordered.status.label, "order": ordered.order, "icon": render_icon(ordered.status)}
+        for code, ordered in build_status_lookup(table).items()
     }
     texts = {"search": table.search_placeholder, "csvFileName": table.csv_file_name}
     script = (

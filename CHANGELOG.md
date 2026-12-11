@@ -2,6 +2,14 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
+## Unreleased
+
+### For developers
+
+- `release.py` and the tests read the guide link of a form intro with the same patterns, from `release.py`, which also names the file of a form intro, `FORM_INTRO_FILE`. A guide link with no version, which `release.py prepare` rewrites, is now read by the tests too, and the test of the plugin files that compares its version with `plugin.json` fails on it.
+- `tests/support/forms.py` gives the parts of a form intro that the screenshot refresh checks on DSS, `find_form_intro_parts()`: the title of each fold, the code spans and the guide links. `tests/screenshots/dss_ui.py` only drives the UI, and checks each fold of a form intro, not only the first. `read_label()` gives the label of a macro, as `read_tile_text()` gives its tile text.
+- In `recap/html.py`, a status with its place in the order of its table is named `ordered`, and the lines of the settings of a run, unfolded, `rows`: each name says what it holds. A recap shows the same as before.
+
 ## 2.1.2 - 2026-12-08
 
 ### Clear Datasets by Tags

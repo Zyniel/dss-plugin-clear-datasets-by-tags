@@ -6,7 +6,14 @@ from integration.dss import run_macro
 from screenshots import dss_ui
 from screenshots.demo_projects import SALES, DemoProjects, ReadmeMacro, describe_differences, list_readme_macros
 from screenshots.images import build_readme_image, find_page_edges, write_readme_images
-from support.forms import FORM_INTRO_FOLDERS, MACRO_FOLDERS, read_form, read_form_intro, read_tile_text
+from support.forms import (
+    FORM_INTRO_FOLDERS,
+    MACRO_FOLDERS,
+    find_form_intro_parts,
+    read_form_intro,
+    read_label,
+    read_tile_text,
+)
 from support.pages import read_summary
 
 
@@ -23,7 +30,7 @@ def check_tiles(page: Any) -> None:
     """Check that the tile of each macro of the plugin, on the Macros page of SALES, shows its whole text."""
     dss_ui.open_macros_page(page, SALES)
     for folder in MACRO_FOLDERS:
-        dss_ui.check_tile(page, read_form(folder)["meta"]["label"], read_tile_text(folder))
+        dss_ui.check_tile(page, read_label(folder), read_tile_text(folder))
 
 
 # open_dss_page comes first: a config file with no UI login stops the test before any change on the DSS.
@@ -42,7 +49,7 @@ def test_a_refresh_takes_the_readme_screenshots_on_the_demo_projects(
     for macro in macros:
         dialog = dss_ui.open_macro(page, SALES, macro.label)
         if macro.macro_id in FORM_INTRO_FOLDERS:
-            dss_ui.check_form_intro(dialog, macro.label, read_form_intro(macro.macro_id))
+            dss_ui.check_form_intro(dialog, macro.label, find_form_intro_parts(read_form_intro(macro.macro_id)))
         dss_ui.fill_form(dialog, macro.params, macro.form)
         shots = {"form": dss_ui.take_screenshot(page, dialog)}
         recap_dialog = dss_ui.run_from_dialog(dialog, macro.label)

@@ -24,7 +24,7 @@ Each function takes a Playwright page (`playwright.sync_api.Page`) or locator, w
 import math
 from typing import Any, NamedTuple, Optional
 
-from support.forms import CODE_SPAN, FOLD, GUIDE_LINK
+from support.forms import FormIntroParts
 
 LOGIN_PAGE = "/login/"
 
@@ -192,35 +192,33 @@ def open_macro(page: Any, project_key: str, label: str) -> Any:
     return dialog
 
 
-def check_form_intro(dialog: Any, label: str, form_intro: str) -> None:
-    """Check that the dialog of a macro shows its form intro as written: its fold closed, its code, its guide link.
+def check_form_intro(dialog: Any, label: str, parts: FormIntroParts) -> None:
+    """Check that the dialog of a macro shows its form intro as written: each fold closed, its code, its guide link.
 
     A form intro with no fold, or no guide link, has none to check here: the tests of the plugin files require a
     guide link in each form intro, and the tests of the forms of the clearing macros require their fold.
 
     :param label: the name of the macro, as runnable.json gives it
-    :param form_intro: the Markdown of its form intro, its long-description.md
+    :param parts: the parts of its form intro, from its long-description.md
     :raises DssUiError: when DSS shows any of them otherwise, with each difference.
     """
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
     differences = []
-    fold = FOLD.search(form_intro)
-    if fold:
-        summary = dialog.page.locator("summary", has_text=fold["title"])
+    for title in parts.fold_titles:
+        summary = dialog.page.locator("summary", has_text=title)
         try:
             dialog.locator(summary).wait_for()
         except PlaywrightTimeoutError:
-            differences.append(f'no fold "{fold["title"]}"')
+            differences.append(f'no fold "{title}"')
         else:
             if dialog.locator("details", has=summary).evaluate("details => details.open"):
-                differences.append(f'the fold "{fold["title"]}" is open')
+                differences.append(f'the fold "{title}" is open')
     shown_codes = dialog.locator("code").all_text_contents()
-    differences += [f"{code} is not shown as code" for code in CODE_SPAN.findall(form_intro) if code not in shown_codes]
+    differences += [f"{code} is not shown as code" for code in parts.codes if code not in shown_codes]
     # The link is in the closed fold, hidden: read it, do not look for it.
     links = dialog.locator("a").evaluate_all("links => links.map(link => link.href)")
-    urls = [guide_link["url"] for guide_link in GUIDE_LINK.finditer(form_intro)]
-    differences += [f"no link to {url}" for url in urls if url not in links]
+    differences += [f"no link to {url}" for url in parts.guide_urls if url not in links]
     if differences:
         raise DssUiError(
             f"The form intro of the {label} macro does not show as long-description.md writes it: "

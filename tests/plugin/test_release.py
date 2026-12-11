@@ -20,7 +20,7 @@ import pytest
 import release
 from support.dataiku_stub import ROOT
 from support.files import read_json
-from support.forms import FORM_INTRO_FILE, FORM_INTRO_FOLDERS, GUIDE_LINK
+from support.forms import FORM_INTRO_FOLDERS, GUIDE_LINK
 
 DAY = "2026-12-01"
 REPOSITORY = "Zyniel/repo"
@@ -68,7 +68,7 @@ NOTHING_TO_CHECK = (
     "its notes of the next release are not checked.\n"
 )
 # The form intros, whose guide link names the version, and every file that holds the version: those of the copy.
-FORM_INTROS = [f"python-runnables/{folder}/{FORM_INTRO_FILE}" for folder in FORM_INTRO_FOLDERS]
+FORM_INTROS = [f"python-runnables/{folder}/{release.FORM_INTRO_FILE}" for folder in FORM_INTRO_FOLDERS]
 VERSION_FILES = [*release.VERSION_LINES, *FORM_INTROS]
 # The folders of the copy that git and Python write, and no test copies: Python writes the bytecode of
 # build_plugin_zip.py, which release.py imports.
@@ -269,7 +269,7 @@ def test_prepare_refuses_and_changes_nothing(repo: Path, version: str, changelog
 
 def test_prepare_refuses_a_form_intro_without_its_guide_link_and_changes_nothing(repo: Path) -> None:
     # A new macro whose form intro links its guide elsewhere, or on a line shared with other text.
-    name = f"python-runnables/new-macro/{FORM_INTRO_FILE}"
+    name = f"python-runnables/new-macro/{release.FORM_INTRO_FILE}"
     write_copied_file(repo, name, "Does the work. **Simulate first.**\n\nSee the user guide.\n")
     before = read_copied_files(repo)
 
@@ -278,6 +278,18 @@ def test_prepare_refuses_a_form_intro_without_its_guide_link_and_changes_nothing
     assert result.returncode == 1
     assert re.match(rf"error: {re.escape(name)}: expected one line that matches .*, found 0\.", result.stderr)
     assert read_copied_files(repo) == before
+
+
+@pytest.mark.parametrize("version", ["2.1.2", "2.2.0-beta", ""], ids=["version", "pre-release", "no version"])
+def test_the_tests_read_the_version_of_each_guide_link_that_prepare_rewrites(version: str) -> None:
+    # A guide link with no version fails the test of the plugin files that compares it with plugin.json.
+    prefix = release.GUIDE_URL_PREFIX
+    line = f'<p><a href="{prefix}{version}/docs/macros/new-macro/user-guide.md">Read the user guide</a></p>\n'
+
+    rewritten = release.replace_version(line, release.FORM_INTRO_FILE, release.GUIDE_LINK_LINE, "3.0.0")
+
+    assert rewritten == f'<p><a href="{prefix}3.0.0/docs/macros/new-macro/user-guide.md">Read the user guide</a></p>\n'
+    assert [link["version"] for link in GUIDE_LINK.finditer(line)] == [version]
 
 
 @pytest.mark.parametrize(

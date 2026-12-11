@@ -72,10 +72,16 @@ VERSION_LINES = {
 # The form intro of a macro: the text at the top of its form, which DSS reads from this file, next to its runnable.json.
 # Each one has one guide link, at the start of a line of its own: a guide of the repository at the tag of the version,
 # so that an installed version links the guide of that version. The line goes on after the version.
-FORM_INTRO_GLOB = "python-runnables/*/long-description.md"
+FORM_INTRO_FILE = "long-description.md"
+FORM_INTRO_GLOB = f"python-runnables/*/{FORM_INTRO_FILE}"
+# The guide link starts its line with GUIDE_LINK_START, then its URL: GUIDE_URL_PREFIX, the version, which
+# GUIDE_LINK_VERSION finds, and the path of the guide. The tests read the guide link with these patterns too.
+GUIDE_LINK_START = '<p><a href="'
 GUIDE_URL_PREFIX = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/"
+GUIDE_LINK_VERSION = r'[^/"]*'
 GUIDE_LINK_LINE = VersionLine(
-    rf'^<p><a href="{re.escape(GUIDE_URL_PREFIX)}[^/"]*/', f'<p><a href="{GUIDE_URL_PREFIX}{{}}/'
+    rf"^{re.escape(GUIDE_LINK_START + GUIDE_URL_PREFIX)}{GUIDE_LINK_VERSION}/",
+    f"{GUIDE_LINK_START}{GUIDE_URL_PREFIX}{{}}/",
 )
 
 

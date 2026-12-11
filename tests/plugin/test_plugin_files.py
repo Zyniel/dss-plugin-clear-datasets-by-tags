@@ -26,21 +26,24 @@ from core.options import (
     RUN_OPTION_LABELS,
 )
 from recap.html import AG_GRID_DEFAULT_INTEGRITY, AG_GRID_DEFAULT_URL
+from release import FORM_INTRO_FILE
 from support.dataiku_stub import ROOT, install_fake_dataiku, load_module, load_runnable_class
 from support.fakes import PROJECT_KEY, FakeClient, FakeProject
 from support.files import read_json
 from support.forms import (
     CODE_SPAN,
     FOLD,
-    FORM_INTRO_FILE,
     FORM_INTRO_FOLDERS,
     FORM_INTRO_KEY,
     GUIDE_LINK,
     MACRO_FOLDERS,
+    FormIntroParts,
+    find_form_intro_parts,
     first_sentence,
     named_params,
     read_form,
     read_form_intro,
+    read_label,
     read_tile_text,
 )
 from support.packages import MACRO_PACKAGES, find_package, list_macros
@@ -190,6 +193,19 @@ def test_each_fold_of_the_form_intro_starts_with_its_title_on_one_line(folder: s
     intro = CODE_SPAN.sub("", read_form_intro(folder))
 
     assert len(FOLD.findall(intro)) == len(FOLD_START.findall(intro))
+
+
+def test_the_refresh_checks_the_folds_the_code_and_the_guide_link_of_a_form_intro() -> None:
+    url = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/2.1.2/docs/macros/new-macro/user-guide.md"
+    intro = (
+        "Does the work. Write a tag `<category>:<value>`.\n\n"
+        "<details><summary>How it works</summary><ul>\n<li>Quote `a,b`.</li>\n</ul>\n"
+        f'<p><a href="{url}">Read the user guide</a></p>\n</details>\n'
+    )
+
+    assert find_form_intro_parts(intro) == FormIntroParts(
+        fold_titles=["How it works"], codes=["<category>:<value>", "a,b"], guide_urls=[url]
+    )
 
 
 @pytest.mark.parametrize("folder", FORM_INTRO_FOLDERS)
@@ -345,7 +361,7 @@ def check_doc_names_macro(
     :param names_macro: tells whether a line, stripped, names the macro of a label: names_macro(line, label)
     :param addition: what to add, and where, with "{label}" for the label of the macro
     """
-    label = read_form(folder)["meta"]["label"]
+    label = read_label(folder)
     lines = lines_between(doc, *between)
     message = f"Add {addition.format(label=label)}, as docs/adding-a-macro.md says."
 
