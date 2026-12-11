@@ -15,14 +15,14 @@ from core.macro import RunBlockedError
 from core.problems import Problem
 from core.runner import RunFailedError, run_macro
 from recap.page import TONE_CAUTION, TONE_DANGER, TONE_MUTED, TONE_PENDING, Banner
-from support.fakes import PROJECT_KEY, FakeClient, FakeProject, FakeRecapDataset, make_dataset
+from support.fakes import PROJECT_KEY, FakeClient, FakeProject, FakeRecapDataset, make_dataset, make_full_dataset
 from support.pages import read_banner_titles, read_summary
 from support.runs import render, run
 from support.sample_macro import MACRO
 
 # What the sample macro and the runner say when d2 fails, or when the summary dataset r cannot be written.
 FAILED_D2 = "Failed: d2."
-DISK_FULL = "Summary not written to dataset r. DSS said: OSError: disk full."
+SUMMARY_NOT_WRITTEN = "Summary not written to dataset r. DSS said: OSError: disk full."
 
 
 def make_project() -> FakeProject:
@@ -30,15 +30,10 @@ def make_project() -> FakeProject:
     return FakeProject([make_dataset("d1", []), make_dataset("d2", [])])
 
 
-def make_full_dataset() -> FakeRecapDataset:
-    """Return a summary dataset that cannot be written: its disk is full."""
-    return FakeRecapDataset(write_error=OSError("disk full"))
-
-
 def run_with(
     project: FakeProject,
     config: dict[str, Any],
-    recap_dataset: Optional[FakeRecapDataset] = None,
+    summary_dataset: Optional[FakeRecapDataset] = None,
     client: Optional[FakeClient] = None,
     plugin_config: Optional[dict[str, Any]] = None,
 ) -> str:
@@ -47,8 +42,8 @@ def run_with(
 
     def open_dataset(name: str) -> FakeRecapDataset:
         opened.append(name)
-        assert recap_dataset is not None, "no summary dataset expected"
-        return recap_dataset
+        assert summary_dataset is not None, "no summary dataset expected"
+        return summary_dataset
 
     html = run_macro(
         MACRO,
@@ -91,35 +86,35 @@ def test_the_recap_says_which_macro_ran_who_ran_it_and_when() -> None:
 
 
 def test_the_summary_dataset_gets_the_columns_of_every_run_then_those_of_the_macro() -> None:
-    recap_dataset = FakeRecapDataset()
+    summary_dataset = FakeRecapDataset()
 
-    recap = run(MACRO, make_project(), {"recap_dataset": "r"}, recap_dataset).recap
+    recap = run(MACRO, make_project(), {"recap_dataset": "r"}, summary_dataset).recap
 
     columns = ["run_id", "run_started_at", "macro", "project_key", "run_by", "dataset", "status"]
-    assert [column["name"] for column in recap_dataset.schema] == columns
+    assert [column["name"] for column in summary_dataset.schema] == columns
     run_values = [recap["run_id"], recap["started_at"], "sample-macro", "TEST", "jdoe"]
-    assert recap_dataset.rows == [[*run_values, "d1", "DONE"], [*run_values, "d2", "DONE"]]
+    assert summary_dataset.rows == [[*run_values, "d1", "DONE"], [*run_values, "d2", "DONE"]]
     assert recap["recap_dataset_result"] == {"name": "r", "rows_written": 2, "error": ""}
 
 
 def test_the_summary_dataset_keeps_the_earlier_runs() -> None:
-    recap_dataset = FakeRecapDataset()
+    summary_dataset = FakeRecapDataset()
 
-    run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
-    run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
+    run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, summary_dataset)
+    run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, summary_dataset)
 
-    assert len(recap_dataset.rows) == 2
-    assert recap_dataset.rows[0][0] != recap_dataset.rows[1][0]
+    assert len(summary_dataset.rows) == 2
+    assert summary_dataset.rows[0][0] != summary_dataset.rows[1][0]
 
 
 def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_before() -> None:
-    recap_dataset = FakeRecapDataset()
+    summary_dataset = FakeRecapDataset()
     config = {"recap_to_dataset": False, "recap_dataset": "r"}
 
-    recap = run(MACRO, FakeProject([make_dataset("ds", [])]), config, recap_dataset).recap
+    recap = run(MACRO, FakeProject([make_dataset("ds", [])]), config, summary_dataset).recap
 
     assert recap["recap_dataset_result"] is None
-    assert (recap_dataset.schema, recap_dataset.rows) == ([], [])
+    assert (summary_dataset.schema, summary_dataset.rows) == ([], [])
 
 
 # The finished run: its outcome, from its problems and their choices in the form
@@ -152,12 +147,21 @@ def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_befo
 def test_the_outcome_comes_from_the_problems_and_their_choices_in_the_form(
     config: dict[str, Any], summary_written: bool, outcome: str
 ) -> None:
-    recap_dataset = FakeRecapDataset() if summary_written else make_full_dataset()
+    summary_dataset = FakeRecapDataset() if summary_written else make_full_dataset()
 
-    finished = run(MACRO, make_project(), {**config, "recap_dataset": "r"}, recap_dataset)
+    finished = run(MACRO, make_project(), {**config, "recap_dataset": "r"}, summary_dataset)
 
     assert finished.recap["outcome"] == outcome
     assert finished.page.summary["outcome"] == outcome
+
+
+def test_a_run_with_no_problem_has_the_outcome_success_and_no_banner() -> None:
+    finished = run(MACRO, make_project(), {"on_error": "FAIL", "on_recap_error": "FAIL"})
+
+    assert (finished.recap["outcome"], finished.recap["problems"]) == ("SUCCESS", [])
+    assert finished.page.problem_banners == []
+    assert finished.page.summary["problems"] == []
+    assert "dtp-banner" not in render(finished).split("</style>")[1]  # No banner at all.
 
 
 @pytest.mark.parametrize("config", [{}, {"recap_dataset": "r"}], ids=["no summary dataset", "a summary dataset"])
@@ -172,16 +176,16 @@ def test_a_failed_work_gives_one_problem_with_or_without_a_summary_dataset(confi
 
 
 def test_a_summary_dataset_not_written_is_a_problem_and_keeps_its_data() -> None:
-    recap_dataset = FakeRecapDataset(["customer_id"], [["c1"]])
+    summary_dataset = FakeRecapDataset(["customer_id"], [["c1"]])
 
-    finished = run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
+    finished = run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, summary_dataset)
 
     [problem] = finished.recap["problems"]
     assert problem.message.startswith("Summary not written to dataset r. DSS said: ValueError: ")
     assert not problem.fails_run
     assert (problem.banner.tone, problem.banner.title) == (TONE_CAUTION, "Summary not written.")
     assert problem.banner.text.startswith("Dataset r. DSS said: ValueError: ")
-    assert recap_dataset.rows == [["c1"]]
+    assert summary_dataset.rows == [["c1"]]
 
 
 def test_both_problems_are_listed_the_work_first() -> None:
@@ -189,7 +193,7 @@ def test_both_problems_are_listed_the_work_first() -> None:
 
     finished = run(MACRO, make_project(), config, make_full_dataset())
 
-    assert [problem.message for problem in finished.recap["problems"]] == [FAILED_D2, DISK_FULL]
+    assert [problem.message for problem in finished.recap["problems"]] == [FAILED_D2, SUMMARY_NOT_WRITTEN]
     assert [banner.tone for banner in finished.page.problem_banners] == [TONE_DANGER, TONE_CAUTION]
 
 
@@ -230,7 +234,7 @@ def test_the_banners_show_in_the_order_of_the_user_guide() -> None:
     ]
 
 
-# What run_macro() adds: the end of the log
+# What run_macro() adds: who runs the macro, and the end of the log
 
 
 def test_the_run_returns_the_html_recap_and_logs_the_same_json_recap(caplog: pytest.LogCaptureFixture) -> None:
@@ -257,7 +261,7 @@ def test_the_log_ends_with_the_totals_the_problems_the_outcome_then_the_json_rec
     assert re.fullmatch(r"Done in \d+\.\d\d s: 2 datasets", end[0][1])
     assert end[1:4] == [
         ("WARNING", f"Problem: {FAILED_D2}"),
-        ("WARNING", f"Problem: {DISK_FULL}"),
+        ("WARNING", f"Problem: {SUMMARY_NOT_WRITTEN}"),
         ("INFO", "Outcome: WARNING"),
     ]
     assert end[4][1].startswith("RECAP_JSON ")
@@ -342,12 +346,12 @@ def test_fail_the_run_returns_the_recap_when_everything_worked() -> None:
 def test_a_blocked_run_writes_no_recap(caplog: pytest.LogCaptureFixture) -> None:
     # The docs say so: only the message of the run says why it stopped.
     caplog.set_level(logging.INFO)
-    recap_dataset = FakeRecapDataset()
+    summary_dataset = FakeRecapDataset()
 
     with pytest.raises(RunBlockedError):
-        run_with(FakeProject([make_dataset("ds", [])]), {"stop": True, "recap_dataset": "r"}, recap_dataset)
+        run_with(FakeProject([make_dataset("ds", [])]), {"stop": True, "recap_dataset": "r"}, summary_dataset)
 
-    assert (recap_dataset.schema, recap_dataset.rows) == ([], [])
+    assert (summary_dataset.schema, summary_dataset.rows) == ([], [])
     assert not [record for record in caplog.records if record.getMessage().startswith("RECAP_JSON ")]
 
 

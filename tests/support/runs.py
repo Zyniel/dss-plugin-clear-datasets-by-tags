@@ -13,15 +13,15 @@ def run(
     macro: MaintenanceMacro,
     project: FakeProject,
     config: dict[str, Any],
-    recap_dataset: Optional[FakeRecapDataset] = None,
+    summary_dataset: Optional[FakeRecapDataset] = None,
     progress_callback: Callable[[int], None] = lambda _: None,
 ) -> FinishedRun:
     """Run a macro on the fake project as jdoe, and return the finished run: its recap and its page.
 
-    :param recap_dataset: the summary dataset, when the form asks for one. None: an empty one
-    :param progress_callback: called with the percentage of the work done, as DSS is
+    :param summary_dataset: the summary dataset, when the form asks for one. None: an empty one
+    :param progress_callback: called with the percentage of the work done
     """
-    dataset = FakeRecapDataset() if recap_dataset is None else recap_dataset
+    dataset = FakeRecapDataset() if summary_dataset is None else summary_dataset
     return run_to_end(macro, project, PROJECT_KEY, config, progress_callback, lambda _: dataset, run_by="jdoe")
 
 
