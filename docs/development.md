@@ -65,8 +65,9 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 ├── pyproject.toml                Development tools and their settings
 ├── uv.lock                       Exact versions of the tools
 ├── .python-version               Python 3.9, the version DSS 13 runs
+├── .gitattributes                LF line endings in every checkout, on Windows too, as git stores them
 ├── .claude/                      Claude Code, for everyone who uses it
-│   ├── settings.json             Runs the hook after each edit
+│   ├── settings.json             Runs the hook after each edit, and has uv copy files with no warning (UV_LINK_MODE)
 │   └── hooks/
 │       └── ruff_after_edit.py    Checks with ruff each Python file that Claude Code edits
 └── .github/
