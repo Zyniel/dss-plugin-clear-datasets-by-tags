@@ -19,7 +19,7 @@ from core.tags import (
 from macros.clear_datasets_by_tags import CSV_MACRO, MACRO
 from macros.clear_datasets_by_tags.clearing import OPTION_DEFAULTS, OPTION_LABELS
 from macros.clear_datasets_by_tags.macro import ClearDatasetsByTagsMacro
-from support.forms import FOLD, FORM_INTRO_FOLDERS, named_params, read_form, read_form_intro
+from support.forms import FORM_INTRO_FOLDERS, find_form_intro_parts, named_params, read_form, read_form_intro
 
 MACROS = pytest.mark.parametrize("macro", [MACRO, CSV_MACRO], ids=lambda macro: macro.id)
 # The parameters of the forms after the tags, top to bottom.
@@ -99,7 +99,7 @@ def test_the_form_intro_of_the_tag_texts_says_how_to_separate_and_quote_the_tags
 @MACROS
 def test_the_form_intro_has_one_fold_how_the_macro_chooses(macro: ClearDatasetsByTagsMacro) -> None:
     # Written as the README refresh reads it, which checks that DSS shows this fold closed.
-    assert [fold["title"] for fold in FOLD.finditer(read_form_intro(macro.id))] == [FOLD_TITLE]
+    assert find_form_intro_parts(read_form_intro(macro.id)).fold_titles == [FOLD_TITLE]
 
 
 def test_the_form_intros_differ_only_in_how_to_give_the_tags() -> None:

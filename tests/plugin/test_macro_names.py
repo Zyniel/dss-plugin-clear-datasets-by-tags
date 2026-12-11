@@ -18,10 +18,10 @@ import pytest
 import release
 from support.dataiku_stub import ROOT
 from support.files import read_json
-from support.forms import MACRO_FOLDERS, read_form
+from support.forms import MACRO_FOLDERS, read_label
 
 PLUGIN_NAME = read_json(ROOT / "plugin.json")["meta"]["label"]
-MACRO_NAMES = {read_form(folder)["meta"]["label"] for folder in MACRO_FOLDERS}
+MACRO_NAMES = {read_label(folder) for folder in MACRO_FOLDERS}
 # The longest first, so that "Clear Datasets by Tags (CSV)" is found whole.
 NAMES_PATTERN = re.compile(
     "|".join(re.escape(name) for name in sorted(MACRO_NAMES | {PLUGIN_NAME}, key=len, reverse=True))

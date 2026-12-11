@@ -57,7 +57,7 @@ RELATIVE_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s]+)\)")
 class VersionLine(NamedTuple):
     """The line that holds the version in a file: the pattern that finds it, and the template that writes it.
 
-    A pattern can find only the start of the line: the template then writes that start, and the rest stays.
+    A pattern can find only a part of the line: the template then writes that part, and the rest stays.
     """
 
     pattern: str
@@ -72,10 +72,14 @@ VERSION_LINES = {
 # The form intro of a macro: the text at the top of its form, which DSS reads from this file, next to its runnable.json.
 # Each one has one guide link, at the start of a line of its own: a guide of the repository at the tag of the version,
 # so that an installed version links the guide of that version. The line goes on after the version.
-FORM_INTRO_GLOB = "python-runnables/*/long-description.md"
+FORM_INTRO_FILE = "long-description.md"
+FORM_INTRO_GLOB = f"python-runnables/*/{FORM_INTRO_FILE}"
 GUIDE_URL_PREFIX = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/"
+# The pattern finds the URL of the guide link from its start, after `<p><a href="` at the start of the line, up to the
+# slash after the version. The tests extend it to the end of the URL, so that they read each link that it rewrites,
+# and read the version in its group `version`.
 GUIDE_LINK_LINE = VersionLine(
-    rf'^<p><a href="{re.escape(GUIDE_URL_PREFIX)}[^/"]*/', f'<p><a href="{GUIDE_URL_PREFIX}{{}}/'
+    rf'(?<=^<p><a href="){re.escape(GUIDE_URL_PREFIX)}(?P<version>[^/"]*)/', f"{GUIDE_URL_PREFIX}{{}}/"
 )
 
 
@@ -193,15 +197,15 @@ def read_notes(changelog: str, heading: str) -> Optional[str]:
     return section if section and section.strip() else None
 
 
-def replace_line(text: str, pattern: str, line: str, file_name: str) -> str:
-    """Replace the one line of a text that matches `pattern`, a regular expression, with `line`.
+def replace_line(text: str, pattern: str, replacement: str, file_name: str) -> str:
+    """Replace the one match of `pattern`, a regular expression, in a text with `replacement`.
 
-    A pattern that matches only the start of a line replaces that start, and keeps the rest.
+    A pattern that matches a whole line replaces that line. One that matches a part of a line keeps the rest of it.
 
     :param file_name: the file of the text, for the message of the error
     :raises ReleaseError: if no line or several lines match
     """
-    new_text, count = re.subn(pattern, lambda _: line, text, flags=re.M)
+    new_text, count = re.subn(pattern, lambda _: replacement, text, flags=re.M)
     if count != 1:
         raise ReleaseError(f"{file_name}: expected one line that matches {pattern}, found {count}.")
     return new_text
