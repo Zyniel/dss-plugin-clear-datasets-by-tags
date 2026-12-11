@@ -195,7 +195,8 @@ def test_each_fold_of_the_form_intro_starts_with_its_title_on_one_line(folder: s
     assert len(FOLD.findall(intro)) == len(FOLD_START.findall(intro))
 
 
-def test_the_refresh_checks_the_folds_the_code_and_the_guide_link_of_a_form_intro() -> None:
+def test_the_fold_titles_the_code_spans_and_the_guide_link_of_a_form_intro_are_found() -> None:
+    # They are what the screenshot refresh checks on DSS.
     url = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/2.1.2/docs/macros/new-macro/user-guide.md"
     intro = (
         "Does the work. Write a tag `<category>:<value>`.\n\n"

@@ -57,7 +57,7 @@ RELATIVE_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s]+)\)")
 class VersionLine(NamedTuple):
     """The line that holds the version in a file: the pattern that finds it, and the template that writes it.
 
-    A pattern can find only the start of the line: the template then writes that start, and the rest stays.
+    A pattern can find only a part of the line: the template then writes that part, and the rest stays.
     """
 
     pattern: str
@@ -74,14 +74,11 @@ VERSION_LINES = {
 # so that an installed version links the guide of that version. The line goes on after the version.
 FORM_INTRO_FILE = "long-description.md"
 FORM_INTRO_GLOB = f"python-runnables/*/{FORM_INTRO_FILE}"
-# The guide link starts its line with GUIDE_LINK_START, then its URL: GUIDE_URL_PREFIX, the version, which
-# GUIDE_LINK_VERSION finds, and the path of the guide. The tests read the guide link with these patterns too.
-GUIDE_LINK_START = '<p><a href="'
 GUIDE_URL_PREFIX = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/"
-GUIDE_LINK_VERSION = r'[^/"]*'
+# The pattern finds the URL of the guide link from its start, after `<p><a href="` at the start of the line, up to the
+# slash after the version. The tests extend it to the end of the URL, so that they read each link that it rewrites.
 GUIDE_LINK_LINE = VersionLine(
-    rf"^{re.escape(GUIDE_LINK_START + GUIDE_URL_PREFIX)}{GUIDE_LINK_VERSION}/",
-    f"{GUIDE_LINK_START}{GUIDE_URL_PREFIX}{{}}/",
+    rf'(?<=^<p><a href="){re.escape(GUIDE_URL_PREFIX)}(?P<version>[^/"]*)/', f"{GUIDE_URL_PREFIX}{{}}/"
 )
 
 

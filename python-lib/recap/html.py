@@ -615,7 +615,7 @@ def render_settings(page: RecapPage, second_view_id: str) -> str:
         f"{render_section_values(section, FOLDED_CHIPS, second_view_id)}</span>"
         for section in page.sections
     ]
-    rows = [
+    unfolded = [
         f"<dt>{render_section_title(section)}</dt><dd>{render_section_values(section, 0, second_view_id)}</dd>"
         for section in page.sections
     ]
@@ -631,8 +631,8 @@ def render_settings(page: RecapPage, second_view_id: str) -> str:
             folded.append('<span class="dtp-setting">Options: all at their defaults</span>')
     for option in page.options:
         mark = ' <span class="dtp-changed">changed</span>' if option.changed else ""
-        rows.append(f"<dt>{escape_text(option.label)}</dt><dd>{escape_text(option.value)}{mark}</dd>")
-    return f'<details class="dtp-settings"><summary>{"".join(folded)}</summary><dl>{"".join(rows)}</dl></details>'
+        unfolded.append(f"<dt>{escape_text(option.label)}</dt><dd>{escape_text(option.value)}{mark}</dd>")
+    return f'<details class="dtp-settings"><summary>{"".join(folded)}</summary><dl>{"".join(unfolded)}</dl></details>'
 
 
 def render_cell(column: Column, value: Any, statuses: dict[str, OrderedStatus]) -> str:

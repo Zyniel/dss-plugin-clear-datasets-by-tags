@@ -8,7 +8,7 @@ login form, the link to the Macros page, the tiles of that page (their text cut 
 (its place, its buttons, its list fields, its body that scrolls past 500 pixels, its width of 900 pixels, which the
 screenshots keep), the time a run takes, the size of the window. When a DSS upgrade breaks a screenshot test, fix it
 here. The steps find fields and buttons by their visible English labels and their roles, never by CSS classes. The
-checks of a form intro find its fold, its code and its link by the HTML tags that the form intro writes.
+checks of a form intro find its folds, its code and its link by the HTML tags that the form intro writes.
 
 What the Dataiku docs (DSS 13) give:
 
