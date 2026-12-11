@@ -15,7 +15,14 @@ from core.macro import RunBlockedError
 from core.problems import Problem
 from core.runner import RunFailedError, run_macro
 from recap.page import TONE_CAUTION, TONE_DANGER, TONE_MUTED, TONE_PENDING, Banner
-from support.fakes import PROJECT_KEY, FakeClient, FakeProject, FakeRecapDataset, make_dataset, make_full_dataset
+from support.fakes import (
+    PROJECT_KEY,
+    FakeClient,
+    FakeProject,
+    FakeRecapDataset,
+    make_dataset,
+    make_unwritable_summary_dataset,
+)
 from support.pages import read_banner_titles, read_summary
 from support.runs import render, run
 from support.sample_macro import MACRO
@@ -147,7 +154,7 @@ def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_befo
 def test_the_outcome_comes_from_the_problems_and_their_choices_in_the_form(
     config: dict[str, Any], summary_written: bool, outcome: str
 ) -> None:
-    summary_dataset = FakeRecapDataset() if summary_written else make_full_dataset()
+    summary_dataset = FakeRecapDataset() if summary_written else make_unwritable_summary_dataset()
 
     finished = run(MACRO, make_project(), {**config, "recap_dataset": "r"}, summary_dataset)
 
@@ -191,7 +198,7 @@ def test_a_summary_dataset_not_written_is_a_problem_and_keeps_its_data() -> None
 def test_both_problems_are_listed_the_work_first() -> None:
     config = {"fail": ["d2"], "on_error": "CONTINUE", "recap_dataset": "r"}
 
-    finished = run(MACRO, make_project(), config, make_full_dataset())
+    finished = run(MACRO, make_project(), config, make_unwritable_summary_dataset())
 
     assert [problem.message for problem in finished.recap["problems"]] == [FAILED_D2, SUMMARY_NOT_WRITTEN]
     assert [banner.tone for banner in finished.page.problem_banners] == [TONE_DANGER, TONE_CAUTION]
@@ -221,7 +228,7 @@ def test_the_banners_show_in_the_order_of_the_user_guide() -> None:
         "recap_dataset": "r",
     }
 
-    html = render(run(MACRO, make_project(), config, make_full_dataset()))
+    html = render(run(MACRO, make_project(), config, make_unwritable_summary_dataset()))
 
     # By colour: blue, red, yellow, grey. In a colour: the banners of the macro, the notices, then the problems.
     assert read_banner_titles(html) == [
@@ -255,7 +262,7 @@ def test_the_log_ends_with_the_totals_the_problems_the_outcome_then_the_json_rec
     caplog.set_level(logging.INFO)
     config = {"fail": ["d2"], "on_error": "CONTINUE", "recap_dataset": "r"}
 
-    run_with(make_project(), config, make_full_dataset())
+    run_with(make_project(), config, make_unwritable_summary_dataset())
 
     end = [(record.levelname, record.getMessage()) for record in caplog.records][-5:]
     assert re.fullmatch(r"Done in \d+\.\d\d s: 2 datasets", end[0][1])
@@ -314,7 +321,7 @@ def test_on_recap_error_fail_fails_the_run() -> None:
 
     message = r"^Summary not written to dataset r\. DSS said: OSError: disk full\. Details in the run log\.$"
     with pytest.raises(RunFailedError, match=message):
-        run_with(FakeProject([make_dataset("ds", [])]), config, make_full_dataset())
+        run_with(FakeProject([make_dataset("ds", [])]), config, make_unwritable_summary_dataset())
 
 
 def test_both_problems_make_one_message_the_work_first() -> None:
@@ -327,14 +334,14 @@ def test_both_problems_make_one_message_the_work_first() -> None:
             r"Details in the run log\.$"
         ),
     ):
-        run_with(make_project(), config, make_full_dataset())
+        run_with(make_project(), config, make_unwritable_summary_dataset())
 
 
 def test_a_failed_run_message_also_gives_the_problems_that_do_not_fail_it() -> None:
     config = {"fail": ["d2"], "on_error": "CONTINUE", "on_recap_error": "FAIL", "recap_dataset": "r"}
 
     with pytest.raises(RunFailedError, match=r"^Failed: d2\. Summary not written"):
-        run_with(make_project(), config, make_full_dataset())
+        run_with(make_project(), config, make_unwritable_summary_dataset())
 
 
 def test_fail_the_run_returns_the_recap_when_everything_worked() -> None:

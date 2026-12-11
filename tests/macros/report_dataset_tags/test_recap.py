@@ -19,7 +19,7 @@ from macros.report_dataset_tags.recap import (
     describe_failures,
 )
 from recap.page import COLUMN_TAGS, Option
-from support.fakes import FakeProject, make_dataset, make_full_dataset
+from support.fakes import FakeProject, make_dataset, make_unwritable_summary_dataset
 from support.pages import metric_value, read_summary
 from support.runs import render, run
 
@@ -197,7 +197,7 @@ def test_a_project_with_no_dataset_and_no_tag_shows_a_message() -> None:
 def test_a_summary_dataset_not_written_shows_the_warning_outcome_and_its_problem() -> None:
     project = FakeProject([make_dataset("a", ["tmp"])])
 
-    html = render(run(MACRO, project, {"recap_dataset": "recap"}, make_full_dataset()))
+    html = render(run(MACRO, project, {"recap_dataset": "recap"}, make_unwritable_summary_dataset()))
 
     # The runner shows it in a yellow banner: what failed in bold, then the dataset and the error of DSS.
     assert (

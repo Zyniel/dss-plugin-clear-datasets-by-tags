@@ -219,7 +219,7 @@ class FakeRecapDataset:
         return FakeWriter(self)
 
 
-def make_full_dataset() -> FakeRecapDataset:
+def make_unwritable_summary_dataset() -> FakeRecapDataset:
     """Return a summary dataset that cannot be written: its disk is full."""
     return FakeRecapDataset(write_error=OSError("disk full"))
 
