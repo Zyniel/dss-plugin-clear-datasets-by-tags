@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from core.runner import RunFailedError, run_macro
+from core.runner import COMMON_SUMMARY_COLUMNS, RunFailedError, run_macro
 from macros.report_dataset_tags import MACRO
 from macros.report_dataset_tags.recap import SUMMARY_COLUMNS
 from support.dataiku_stub import install_fake_dataiku, load_runnable_class
@@ -26,8 +26,9 @@ def test_the_runnable_reports_writes_the_summary_dataset_and_changes_nothing(mon
     assert progress == [100]
     assert project.cleared == []
     recap_dataset = opened[0][3]
-    assert [column["name"] for column in recap_dataset.schema] == SUMMARY_COLUMNS
-    records = [dict(zip(SUMMARY_COLUMNS, row)) for row in recap_dataset.rows]
+    columns = COMMON_SUMMARY_COLUMNS + SUMMARY_COLUMNS
+    assert [column["name"] for column in recap_dataset.schema] == columns
+    records = [dict(zip(columns, row)) for row in recap_dataset.rows]
     assert [(record["tag"], record["dataset"]) for record in records] == [("Stage:Raw", "a"), ("tmp", "a"), ("", "b")]
     assert "<strong>Summary written.</strong> 3 rows in dataset recap." in html
 

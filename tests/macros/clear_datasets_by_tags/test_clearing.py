@@ -48,7 +48,7 @@ def test_included_tags_select_the_datasets_carrying_any_of_them_by_default() -> 
     )
     config = {"included_tags": ["a", "Stage:Raw"], **REAL_RUN}
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert [row["name"] for row in recap["datasets"]] == ["both", "one"]
     assert row_of(recap, "both")["included_tags"] == ["a", "Stage:Raw"]
@@ -60,7 +60,7 @@ def test_all_included_tags_select_the_datasets_carrying_every_one() -> None:
     project = FakeProject([make_dataset("both", ["a", "Stage:Raw"]), make_dataset("one", ["Stage:Raw"])])
     config = {"included_tags": ["a", "Stage:Raw"], "included_match": "ALL", **REAL_RUN}
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert [row["name"] for row in recap["datasets"]] == ["both"]
     assert project.cleared == ["both"]
@@ -71,7 +71,7 @@ def test_matching_is_exact_and_case_sensitive(dataset_tag: str) -> None:
     project = FakeProject([make_dataset("ds", [dataset_tag])])
     config = {"included_tags": ["temporary", "Stage:Raw"]}
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert recap["datasets"] == []
 
@@ -81,7 +81,7 @@ def test_all_datasets_clears_every_dataset_except_the_excluded_ones() -> None:
         [make_dataset("untagged", []), make_dataset("other", ["x"]), make_dataset("gold", ["Stage:Gold", "x"])]
     )
 
-    recap, _ = run(MACRO, project, {"excluded_tags": ["Stage:Gold"], **ALL_DATASETS, **REAL_RUN})
+    recap = run(MACRO, project, {"excluded_tags": ["Stage:Gold"], **ALL_DATASETS, **REAL_RUN}).recap
 
     assert project.cleared == ["other", "untagged"]
     gold = row_of(recap, "gold")
@@ -105,7 +105,7 @@ def test_all_datasets_without_excluded_tags_clears_every_dataset_the_rules_allow
     )
     config = {"purge_shared": False, "recap_dataset": "recap", **ALL_DATASETS, **REAL_RUN}
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert project.cleared == ["tagged", "untagged"]
     assert {row["name"]: row["skip_code"] for row in recap["datasets"] if row["status"] == STATUS_SKIPPED} == {
@@ -130,7 +130,7 @@ def test_all_datasets_ignores_the_included_tags_with_a_notice(
 ) -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"]), make_dataset("other", [])])
 
-    recap, _ = run(macro, project, {**included, **ALL_DATASETS, **REAL_RUN})
+    recap = run(macro, project, {**included, **ALL_DATASETS, **REAL_RUN}).recap
 
     assert project.cleared == ["other", "tmp"]
     assert (recap["included_scope"], recap["included_tags"], recap["included_tag_counts"]) == ("ALL_DATASETS", [], {})
@@ -149,7 +149,7 @@ def test_an_excluded_dataset_is_never_cleared_even_when_included() -> None:
         ]
     )
 
-    recap, _ = run(MACRO, project, {"included_tags": ["tmp"], "excluded_tags": ["keep"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["tmp"], "excluded_tags": ["keep"], **REAL_RUN}).recap
 
     assert project.cleared == ["included_only"]
     assert status_of(recap, "included_and_excluded") == STATUS_EXCLUDED
@@ -162,7 +162,7 @@ def test_all_excluded_tags_exclude_only_the_datasets_carrying_every_one() -> Non
     )
     config = {"included_tags": ["tmp"], "excluded_tags": ["k1", "k2"], "excluded_match": "ALL", **REAL_RUN}
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert project.cleared == ["one"]
     assert status_of(recap, "both") == STATUS_EXCLUDED
@@ -173,7 +173,7 @@ def test_a_tag_in_both_lists_is_excluded_and_reported() -> None:
     project = FakeProject([make_dataset("input", ["Stage:Input"]), make_dataset("other", ["tmp"])])
     config = {"included_tags": ["Stage:Input"], "excluded_tags": ["Stage:Input"], **REAL_RUN}
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert project.cleared == []
     assert status_of(recap, "input") == STATUS_EXCLUDED
@@ -183,7 +183,7 @@ def test_a_tag_in_both_lists_is_excluded_and_reported() -> None:
 def test_several_tags_in_both_lists_are_named() -> None:
     project = FakeProject([make_dataset("ds", ["a", "b"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a", "b"], "excluded_tags": ["a", "b"]})
+    recap = run(MACRO, project, {"included_tags": ["a", "b"], "excluded_tags": ["a", "b"]}).recap
 
     assert notices_of(recap) == ["2 tags are both included and excluded. They count as excluded: a, b."]
 
@@ -212,10 +212,12 @@ def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
     return {**{key: value for key, value in summary.items() if key not in run_fields}, "datasets": datasets}
 
 
-def without_run_columns(rows: list[list[str]]) -> list[list[str]]:
-    """Return the rows of the summary dataset without the columns that change from one run or one macro to the next."""
-    run_columns = ("run_id", "run_started_at", "macro", "clear_duration_seconds")
-    kept = [index for index, column in enumerate(SUMMARY_COLUMNS) if column not in run_columns]
+def without_durations(rows: list[list[str]]) -> list[list[str]]:
+    """Return the rows of the macro in the summary dataset without the durations, which change from one run to the next.
+
+    The runner writes the columns of every run, the macro included, before them: see the tests of the runner.
+    """
+    kept = [index for index, column in enumerate(SUMMARY_COLUMNS) if column != "clear_duration_seconds"]
     return [[row[index] for index in kept] for row in rows]
 
 
@@ -226,8 +228,8 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> 
     in_texts = {"included_tags_text": 'Stage:Raw\ntmp, "Stage:Raw"', "excluded_tags_text": "Stage:Gold", **REAL_RUN}
     project = make_stage_project()
 
-    recap, _ = run(CSV_MACRO, project, in_texts)
-    recap_typed_one_by_one, _ = run(MACRO, make_stage_project(), typed_one_by_one)
+    recap = run(CSV_MACRO, project, in_texts).recap
+    recap_typed_one_by_one = run(MACRO, make_stage_project(), typed_one_by_one).recap
 
     assert (recap["macro"], recap_typed_one_by_one["macro"]) == ("clear-datasets-by-tags-csv", "clear-datasets-by-tags")
     assert project.cleared == ["raw", "tmp"]
@@ -236,7 +238,7 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> 
     assert (recap["excluded_tags"], recap["excluded_tag_counts"]) == (["Stage:Gold"], {"Stage:Gold": 1})
     assert without_run_fields(build_summary(recap)) == without_run_fields(build_summary(recap_typed_one_by_one))
     rows, rows_typed_one_by_one = CSV_MACRO.build_recap_rows(recap), MACRO.build_recap_rows(recap_typed_one_by_one)
-    assert without_run_columns(rows) == without_run_columns(rows_typed_one_by_one)
+    assert without_durations(rows) == without_durations(rows_typed_one_by_one)
 
 
 # The included tag tmp, in the form of each macro.
@@ -370,7 +372,7 @@ def test_a_refused_form_changes_nothing(
 def test_tags_on_no_dataset_are_named_since_the_summary_dataset_has_no_row_for_them() -> None:
     project = FakeProject([make_dataset("ds", ["a"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a", "typo"], "excluded_tags": ["kep"]})
+    recap = run(MACRO, project, {"included_tags": ["a", "typo"], "excluded_tags": ["kep"]}).recap
 
     assert notices_of(recap) == ["2 tags are on no dataset. Included: typo. Excluded: kep."]
 
@@ -379,7 +381,7 @@ def test_a_category_tag_typed_with_a_typo_protects_nothing_and_is_named() -> Non
     # A simulation shows the typo: see docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
     project = FakeProject([make_dataset("raw", ["Stage:Raw"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["Stage:Raw"], "excluded_tags": ["Stage: Raw", "stage:Raw"]})
+    recap = run(MACRO, project, {"included_tags": ["Stage:Raw"], "excluded_tags": ["Stage: Raw", "stage:Raw"]}).recap
 
     assert status_of(recap, "raw") == STATUS_WOULD_BE_CLEARED
     assert notices_of(recap) == ["2 tags are on no dataset. Excluded: Stage: Raw, stage:Raw."]
@@ -388,7 +390,7 @@ def test_a_category_tag_typed_with_a_typo_protects_nothing_and_is_named() -> Non
 def test_an_included_tag_on_no_dataset_is_named_when_nothing_is_selected() -> None:
     project = FakeProject([make_dataset("ds", ["a"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["tpm"], "excluded_tags": ["kep"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["tpm"], "excluded_tags": ["kep"], **REAL_RUN}).recap
 
     assert notices_of(recap) == ["No dataset selected. Included tags on no dataset: tpm."]
 
@@ -396,13 +398,13 @@ def test_an_included_tag_on_no_dataset_is_named_when_nothing_is_selected() -> No
 def test_no_dataset_with_all_the_included_tags_selects_nothing_with_a_notice() -> None:
     project = FakeProject([make_dataset("one", ["a"]), make_dataset("other", ["b"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a", "b"], "included_match": "ALL"})
+    recap = run(MACRO, project, {"included_tags": ["a", "b"], "included_match": "ALL"}).recap
 
     assert notices_of(recap) == ["No dataset selected. No dataset has all the included tags."]
 
 
 def test_all_datasets_in_an_empty_project_selects_nothing_with_a_notice() -> None:
-    recap, _ = run(MACRO, FakeProject([]), {**ALL_DATASETS})
+    recap = run(MACRO, FakeProject([]), {**ALL_DATASETS}).recap
 
     assert notices_of(recap) == ["No dataset selected. This project has no dataset."]
 
@@ -415,7 +417,7 @@ def test_datasets_shared_by_other_projects_are_never_handled() -> None:
         [make_dataset("foreign", ["a"], project_key="OTHER"), make_dataset("local", ["a"]), make_dataset("kept", ["k"])]
     )
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "excluded_tags": ["k"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], "excluded_tags": ["k"], **REAL_RUN}).recap
 
     assert project.cleared == ["local"]
     assert "foreign" not in [row["name"] for row in recap["datasets"]]
@@ -425,7 +427,7 @@ def test_datasets_shared_by_other_projects_are_never_handled() -> None:
 def test_external_datasets_are_never_cleared_and_the_reason_names_the_connection() -> None:
     project = FakeProject([make_dataset("external", ["a"], managed=False)])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert project.cleared == []
     row = row_of(recap, "external")
@@ -439,7 +441,7 @@ def test_a_dataset_without_the_managed_flag_counts_as_external() -> None:
     del dataset["params"]["connection"]
     project = FakeProject([dataset])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert project.cleared == []
     assert row_of(recap, "unknown")["detail"] == "Is external"  # No connection to name.
@@ -448,7 +450,7 @@ def test_a_dataset_without_the_managed_flag_counts_as_external() -> None:
 def test_the_summary_dataset_is_never_cleared_by_its_own_run() -> None:
     project = FakeProject([make_dataset("recap", []), make_dataset("data", []), make_dataset("kept", ["k"])])
 
-    recap, _ = run(MACRO, project, {"excluded_tags": ["k"], "recap_dataset": "recap", **ALL_DATASETS, **REAL_RUN})
+    recap = run(MACRO, project, {"excluded_tags": ["k"], "recap_dataset": "recap", **ALL_DATASETS, **REAL_RUN}).recap
 
     assert project.cleared == ["data"]
     assert (row_of(recap, "recap")["skip_code"], row_of(recap, "recap")["detail"]) == (
@@ -464,7 +466,7 @@ def test_shared_datasets_are_skipped_when_the_option_is_unchecked() -> None:
     project = FakeProject([make_dataset("shared", ["a"]), make_dataset("local", ["a"])], shared={"shared": ["PROJ_B"]})
     config = {"included_tags": ["a"], "purge_shared": False, **REAL_RUN}
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert project.cleared == ["local"]
     row = row_of(recap, "shared")
@@ -480,7 +482,7 @@ def test_shared_datasets_are_cleared_by_default_with_a_risk_naming_the_projects(
     if purge_shared is not None:
         config["purge_shared"] = purge_shared
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert project.cleared == ["shared"]
     row = row_of(recap, "shared")
@@ -491,7 +493,7 @@ def test_shared_datasets_are_cleared_by_default_with_a_risk_naming_the_projects(
 def test_sharing_is_shown_in_a_simulation() -> None:
     project = FakeProject([make_dataset("shared", ["a"])], shared={"shared": ["PROJ_B"]})
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_shared": True})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_shared": True}).recap
 
     assert status_of(recap, "shared") == STATUS_WOULD_BE_CLEARED
     assert row_of(recap, "shared")["warnings"] == ["Shared with PROJ_B: the projects using it can break"]
@@ -515,7 +517,7 @@ def test_a_real_run_of_an_editor_that_skips_shared_datasets_stops_since_they_can
 def test_editors_who_check_the_option_clear_and_are_told_sharing_was_not_checked() -> None:
     project = FakeProject([make_dataset("shared", ["a"])], shared={"shared": ["PROJ_B"]}, is_admin=False)
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_shared": True, **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_shared": True, **REAL_RUN}).recap
 
     assert project.cleared == ["shared"]
     assert recap["sharing_checked"] is False
@@ -532,7 +534,7 @@ def test_only_the_datasets_to_clear_say_that_the_sharing_was_not_checked() -> No
     datasets = [make_dataset("to_clear", ["a"]), make_dataset("external", ["a"], managed=False)]
     project = FakeProject([*datasets, make_dataset("kept", ["a", "keep"])], is_admin=False)
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "excluded_tags": ["keep"], "purge_shared": True})
+    recap = run(MACRO, project, {"included_tags": ["a"], "excluded_tags": ["keep"], "purge_shared": True}).recap
 
     warnings = {row["name"]: row["warnings"] for row in recap["datasets"]}
     assert warnings == {"external": [], "kept": [], "to_clear": ["Sharing not checked: other projects may use it"]}
@@ -541,7 +543,7 @@ def test_only_the_datasets_to_clear_say_that_the_sharing_was_not_checked() -> No
 def test_a_simulation_shows_why_a_real_run_would_stop() -> None:
     project = FakeProject([make_dataset("ds", ["a"])], is_admin=False)
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_shared": False})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_shared": False}).recap
 
     assert str(recap["blockers"][0]).startswith('Sharing not checked. Check "Clear shared datasets"')
     assert status_of(recap, "ds") == STATUS_WOULD_BE_CLEARED
@@ -552,7 +554,7 @@ def test_a_long_error_is_cut_in_the_notice_and_whole_in_the_log(caplog: pytest.L
     error = "x" * 500
     project = FakeProject([make_dataset("ds", ["a"])], flow_error=RuntimeError(error))
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_without_recipe": True})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_without_recipe": True}).recap
 
     assert notices_of(recap) == [
         f"Recipes not checked. Datasets with no recipe are cleared too. DSS said: {'x' * 200}..."
@@ -570,7 +572,7 @@ def test_partitioned_datasets_are_skipped_unless_the_option_is_true(purge_partit
     if purge_partitioned is not None:
         config["purge_partitioned"] = purge_partitioned
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert project.cleared == []
     row = row_of(recap, "partitioned")
@@ -581,7 +583,7 @@ def test_partitioned_datasets_are_skipped_unless_the_option_is_true(purge_partit
 def test_checked_partitioned_datasets_are_cleared_with_a_risk() -> None:
     project = FakeProject([make_dataset("partitioned", ["a"], partitioned=True)])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_partitioned": True, **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_partitioned": True, **REAL_RUN}).recap
 
     assert project.cleared == ["partitioned"]
     assert row_of(recap, "partitioned")["warnings"] == ["All partitions are cleared (partitioned by day, country)"]
@@ -593,7 +595,7 @@ def test_checked_partitioned_datasets_are_cleared_with_a_risk() -> None:
 def test_datasets_no_recipe_builds_are_skipped_by_default() -> None:
     project = FakeProject([make_dataset("source", ["a"]), make_dataset("built", ["a"])], without_recipe=["source"])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert project.cleared == ["built"]
     row = row_of(recap, "source")
@@ -605,7 +607,7 @@ def test_datasets_no_recipe_builds_are_skipped_by_default() -> None:
 def test_checked_datasets_no_recipe_builds_are_cleared_with_a_risk() -> None:
     project = FakeProject([make_dataset("source", ["a"]), make_dataset("built", ["a"])], without_recipe=["source"])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_without_recipe": True, **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_without_recipe": True, **REAL_RUN}).recap
 
     assert project.cleared == ["built", "source"]
     assert row_of(recap, "source")["warnings"] == ["No recipe builds it: its data cannot be rebuilt"]
@@ -630,7 +632,7 @@ def test_an_unreadable_flow_stops_a_real_run_by_default() -> None:
 def test_an_unreadable_flow_is_a_notice_when_the_option_is_checked() -> None:
     project = FakeProject([make_dataset("ds", ["a"])], flow_error=RuntimeError("timeout"))
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_without_recipe": True, **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_without_recipe": True, **REAL_RUN}).recap
 
     assert project.cleared == ["ds"]
     assert recap["recipes_checked"] is False
@@ -644,7 +646,7 @@ def test_an_excluded_tag_on_no_dataset_does_not_stop_the_run_and_is_named() -> N
     # On purpose, even with "All datasets": see docs/adr/0002-an-excluded-tag-on-no-dataset-is-only-a-notice.md.
     project = FakeProject([make_dataset("gold", ["Stage:Gold"]), make_dataset("other", [])])
 
-    recap, _ = run(MACRO, project, {"excluded_tags": ["NoInList", "Stage:Gold"], **ALL_DATASETS, **REAL_RUN})
+    recap = run(MACRO, project, {"excluded_tags": ["NoInList", "Stage:Gold"], **ALL_DATASETS, **REAL_RUN}).recap
 
     assert project.cleared == ["other"]
     assert recap["excluded_tag_counts"] == {"NoInList": 0, "Stage:Gold": 1}
@@ -655,7 +657,7 @@ def test_an_excluded_tag_on_no_dataset_does_not_stop_the_run_and_is_named() -> N
 def test_an_excluded_tag_counts_every_dataset_carrying_it_not_only_the_selected_ones() -> None:
     project = FakeProject([make_dataset("tmp", ["tmp"]), make_dataset("keep_only", ["keep"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["tmp"], "excluded_tags": ["keep"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["tmp"], "excluded_tags": ["keep"], **REAL_RUN}).recap
 
     assert recap["blockers"] == []
     assert project.cleared == ["tmp"]
@@ -668,7 +670,7 @@ def test_an_excluded_tag_counts_every_dataset_carrying_it_not_only_the_selected_
 def test_only_an_explicit_false_clears_data(simulate: Any) -> None:
     project = FakeProject([make_dataset("ds", ["a"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "simulate": simulate})
+    recap = run(MACRO, project, {"included_tags": ["a"], "simulate": simulate}).recap
 
     assert project.cleared == []
     assert status_of(recap, "ds") == STATUS_WOULD_BE_CLEARED
@@ -678,7 +680,7 @@ def test_only_an_explicit_false_clears_data(simulate: Any) -> None:
 def test_simulation_is_the_default_and_still_reports_skipped_datasets() -> None:
     project = FakeProject([make_dataset("ds", ["a"]), make_dataset("external", ["a"], managed=False)])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"]})
+    recap = run(MACRO, project, {"included_tags": ["a"]}).recap
 
     assert project.cleared == []
     assert recap["simulate"] is True
@@ -693,7 +695,7 @@ def test_the_log_gives_each_decision_in_the_same_words_in_both_modes(
     caplog.set_level(logging.INFO)
     project = FakeProject([make_dataset("ds", ["a"]), make_dataset("external", ["a"], managed=False)])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "simulate": simulate})
+    recap = run(MACRO, project, {"included_tags": ["a"], "simulate": simulate}).recap
 
     # The decisions come before any clear: a real run never logs "Cleared (Simulate)".
     decisions = [message for message in caplog.messages if message.startswith("Decision for ")]
@@ -740,8 +742,9 @@ def test_a_failure_does_not_stop_the_following_datasets() -> None:
         [make_dataset(name, ["a"]) for name in ("d1", "d2", "d3", "d4")],
         clear_answers={"d2": RuntimeError("boom")},
     )
+    progress: list[int] = []
 
-    recap, progress = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}, progress_callback=progress.append).recap
 
     assert project.cleared == ["d1", "d2", "d3", "d4"]
     assert status_of(recap, "d2") == STATUS_FAILED
@@ -761,7 +764,7 @@ def test_a_failure_reported_in_the_response_counts_as_failed() -> None:
     }
     project = FakeProject([make_dataset("ds", ["a"])], clear_answers={"ds": failed_clear})
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert status_of(recap, "ds") == STATUS_FAILED
     assert row_of(recap, "ds")["detail"] == "ERROR: Unable to clear data"
@@ -771,7 +774,7 @@ def test_a_failure_reported_in_the_response_counts_as_failed() -> None:
 def test_either_error_flag_counts_as_failed(flag: str) -> None:
     project = FakeProject([make_dataset("ds", ["a"])], clear_answers={"ds": {flag: True, "messages": []}})
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert status_of(recap, "ds") == STATUS_FAILED
     assert row_of(recap, "ds")["detail"] == "DSS reported an error without any message."
@@ -781,7 +784,7 @@ def test_success_false_without_error_is_cleared_and_keeps_the_warnings_of_dss() 
     answer = {"success": False, "messages": [{"severity": "WARNING", "message": "Table was already empty"}]}
     project = FakeProject([make_dataset("ds", ["a"])], clear_answers={"ds": answer})
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert status_of(recap, "ds") == STATUS_CLEARED
     assert row_of(recap, "ds")["detail"] == "WARNING: Table was already empty"
@@ -791,7 +794,7 @@ def test_success_false_without_error_is_cleared_and_keeps_the_warnings_of_dss() 
 def test_an_unexpected_answer_is_a_failure_and_the_run_goes_on(answer: Any) -> None:
     project = FakeProject([make_dataset("d1", ["a"]), make_dataset("d2", ["a"])], clear_answers={"d1": answer})
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert status_of(recap, "d1") == STATUS_FAILED
     assert row_of(recap, "d1")["detail"].startswith("DSS answered in an unexpected way, check the dataset")
@@ -799,14 +802,17 @@ def test_an_unexpected_answer_is_a_failure_and_the_run_goes_on(answer: Any) -> N
 
 
 def test_no_selected_dataset_still_completes_the_progress() -> None:
-    recap, progress = run(MACRO, FakeProject([make_dataset("ds", ["other"])]), {"included_tags": ["a"], **REAL_RUN})
+    progress: list[int] = []
+    project = FakeProject([make_dataset("ds", ["other"])])
+
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}, progress_callback=progress.append).recap
 
     assert recap["datasets"] == []
     assert progress == [100]
 
 
 def test_the_recap_says_which_macro_ran_and_how_the_lists_match() -> None:
-    recap, _ = run(MACRO, FakeProject([]), {"excluded_tags": ["k"], **ALL_DATASETS})
+    recap = run(MACRO, FakeProject([]), {"excluded_tags": ["k"], **ALL_DATASETS}).recap
 
     assert (recap["macro"], recap["macro_label"]) == ("clear-datasets-by-tags", "Clear Datasets by Tags")
     assert (recap["included_scope"], recap["included_match"], recap["excluded_match"]) == ("ALL_DATASETS", "ANY", "ANY")
@@ -831,7 +837,7 @@ def test_the_detail_says_why_a_dataset_is_selected_or_excluded(
 ) -> None:
     project = FakeProject([make_dataset("in", ["a"]), make_dataset("both", ["a", "k"])])
 
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     assert {row["name"]: row["detail"] for row in recap["datasets"]} == expected
 
@@ -842,7 +848,7 @@ def test_after_a_clear_the_detail_keeps_the_reason_unless_dss_says_more() -> Non
         [make_dataset("quiet", ["a"]), make_dataset("talkative", ["a"])], clear_answers={"talkative": answer}
     )
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], **REAL_RUN}).recap
 
     assert row_of(recap, "quiet")["detail"] == "Has included tags"
     assert row_of(recap, "talkative")["detail"] == "WARNING: Table was already empty"
@@ -857,7 +863,10 @@ def test_raise_exception_stops_the_clearing_at_the_first_failure() -> None:
         clear_answers={"d2": RuntimeError("boom")},
     )
 
-    recap, progress = run(MACRO, project, {"included_tags": ["a"], "on_error": "STOP", **REAL_RUN})
+    progress: list[int] = []
+    config = {"included_tags": ["a"], "on_error": "STOP", **REAL_RUN}
+
+    recap = run(MACRO, project, config, progress_callback=progress.append).recap
 
     assert project.cleared == ["d1", "d2"]
     assert [status_of(recap, name) for name in ("d1", "d2", "d3", "d4")] == [
@@ -895,6 +904,6 @@ def test_the_other_choices_try_every_dataset(on_error: str) -> None:
 def test_no_sharing_risk_when_the_sharing_was_read() -> None:
     project = FakeProject([make_dataset("local", ["a"])])
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"]})
+    recap = run(MACRO, project, {"included_tags": ["a"]}).recap
 
     assert row_of(recap, "local")["warnings"] == []

@@ -1,18 +1,38 @@
-"""Tests of the shared runner, with a minimal macro: the recap fields, the summary dataset, the log, failing the run."""
+"""Tests of the shared runner, with a minimal macro.
+
+First the finished run that run_to_end() returns: its recap, its summary dataset, its outcome and its page. Then what
+run_macro() adds: the end of the log, the error of a failed run, and the HTML recap.
+"""
 
 import json
 import logging
+import re
 from typing import Any, Optional
 
 import pytest
 
 from core.macro import RunBlockedError
+from core.problems import Problem
 from core.runner import RunFailedError, run_macro
-from recap.page import TONE_CAUTION, TONE_MUTED, TONE_PENDING
+from recap.page import TONE_CAUTION, TONE_DANGER, TONE_MUTED, TONE_PENDING, Banner
 from support.fakes import PROJECT_KEY, FakeClient, FakeProject, FakeRecapDataset, make_dataset
 from support.pages import read_banner_titles, read_summary
-from support.runs import run
+from support.runs import render, run
 from support.sample_macro import MACRO
+
+# What the sample macro and the runner say when d2 fails, or when the summary dataset r cannot be written.
+FAILED_D2 = "Failed: d2."
+DISK_FULL = "Summary not written to dataset r. DSS said: OSError: disk full."
+
+
+def make_project() -> FakeProject:
+    """Return a project with two datasets, d1 and d2."""
+    return FakeProject([make_dataset("d1", []), make_dataset("d2", [])])
+
+
+def make_full_dataset() -> FakeRecapDataset:
+    """Return a summary dataset that cannot be written: its disk is full."""
+    return FakeRecapDataset(write_error=OSError("disk full"))
 
 
 def run_with(
@@ -22,7 +42,7 @@ def run_with(
     client: Optional[FakeClient] = None,
     plugin_config: Optional[dict[str, Any]] = None,
 ) -> str:
-    """Run the sample macro through the runner and return its HTML recap. Checks which summary dataset it opens."""
+    """Run the sample macro with run_macro() and return its HTML recap. Checks which summary dataset it opens."""
     opened: list[str] = []
 
     def open_dataset(name: str) -> FakeRecapDataset:
@@ -52,8 +72,13 @@ def logged_summary(caplog: pytest.LogCaptureFixture) -> dict[str, Any]:
     return summary
 
 
+# The finished run: its recap and its summary dataset
+
+
 def test_the_recap_says_which_macro_ran_who_ran_it_and_when() -> None:
-    recap, progress = run(MACRO, FakeProject([make_dataset("ds", [])]), {})
+    progress: list[int] = []
+
+    recap = run(MACRO, FakeProject([make_dataset("ds", [])]), {}, progress_callback=progress.append).recap
 
     assert (recap["macro"], recap["macro_label"], recap["project_key"]) == ("sample-macro", "Sample Macro", "TEST")
     assert recap["run_by"] == "jdoe"
@@ -65,119 +90,122 @@ def test_the_recap_says_which_macro_ran_who_ran_it_and_when() -> None:
     assert progress == [100]
 
 
-def test_the_run_returns_the_html_recap_and_logs_the_summary(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-
-    html = run_with(FakeProject([make_dataset("ds", [])]), {})
-
-    assert "Sample Macro · Project TEST · Run by jdoe" in html
-    assert logged_summary(caplog)["datasets"] == [{"name": "ds", "status": "DONE"}]
-    assert any(record.getMessage().startswith("Done in ") for record in caplog.records)
-
-
-def test_the_run_goes_on_when_dss_does_not_say_who_runs_it() -> None:
-    project = FakeProject([make_dataset("ds", [])])
-
-    html = run_with(project, {}, client=FakeClient(project, auth_error=RuntimeError("no auth")))
-
-    assert "Run by unknown user" in html
-
-
-def test_the_recap_is_written_to_the_summary_dataset_with_the_columns_of_the_macro() -> None:
+def test_the_summary_dataset_gets_the_columns_of_every_run_then_those_of_the_macro() -> None:
     recap_dataset = FakeRecapDataset()
 
-    html = run_with(
-        FakeProject([make_dataset("d1", []), make_dataset("d2", [])]), {"recap_dataset": "r"}, recap_dataset
-    )
+    recap = run(MACRO, make_project(), {"recap_dataset": "r"}, recap_dataset).recap
 
-    assert [column["name"] for column in recap_dataset.schema] == MACRO.summary_columns
-    assert [row[1:] for row in recap_dataset.rows] == [["d1", "DONE"], ["d2", "DONE"]]
-    assert "<strong>Summary written.</strong> 2 rows in dataset r." in html
+    columns = ["run_id", "run_started_at", "macro", "project_key", "run_by", "dataset", "status"]
+    assert [column["name"] for column in recap_dataset.schema] == columns
+    run_values = [recap["run_id"], recap["started_at"], "sample-macro", "TEST", "jdoe"]
+    assert recap_dataset.rows == [[*run_values, "d1", "DONE"], [*run_values, "d2", "DONE"]]
+    assert recap["recap_dataset_result"] == {"name": "r", "rows_written": 2, "error": ""}
 
 
 def test_the_summary_dataset_keeps_the_earlier_runs() -> None:
     recap_dataset = FakeRecapDataset()
 
-    run_with(FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
-    run_with(FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
+    run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
+    run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
 
     assert len(recap_dataset.rows) == 2
     assert recap_dataset.rows[0][0] != recap_dataset.rows[1][0]
 
 
 def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_before() -> None:
-    html = run_with(FakeProject([make_dataset("ds", [])]), {"recap_to_dataset": False, "recap_dataset": "r"})
+    recap_dataset = FakeRecapDataset()
+    config = {"recap_to_dataset": False, "recap_dataset": "r"}
 
-    assert "Recap written" not in html
+    recap = run(MACRO, FakeProject([make_dataset("ds", [])]), config, recap_dataset).recap
 
-
-# The outcome of the run, and the two choices for errors
-
-
-def test_a_run_with_no_problem_has_the_outcome_success(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-
-    html = run_with(FakeProject([make_dataset("ds", [])]), {"on_error": "FAIL", "on_recap_error": "FAIL"})
-
-    summary = logged_summary(caplog)
-    assert (summary["outcome"], summary["problems"]) == ("SUCCESS", [])
-    assert "dtp-banner" not in html.split("</style>")[1]  # No banner at all.
+    assert recap["recap_dataset_result"] is None
+    assert (recap_dataset.schema, recap_dataset.rows) == ([], [])
 
 
-def test_a_failed_item_fails_the_run_by_default() -> None:
-    with pytest.raises(RunFailedError, match=r"^Failed: d2\."):
-        run_with(FakeProject([make_dataset("d1", []), make_dataset("d2", [])]), {"fail": ["d2"]})
+# The finished run: its outcome, from its problems and their choices in the form
 
 
-def test_continue_gives_a_warning_after_a_failed_item(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
+@pytest.mark.parametrize(
+    ("config", "summary_written", "outcome"),
+    [
+        pytest.param({"on_error": "FAIL", "on_recap_error": "FAIL"}, True, "SUCCESS", id="no problem"),
+        pytest.param({"fail": ["d2"]}, True, "FAILED", id="failed work, by default"),
+        pytest.param({"fail": ["d2"], "on_error": "CONTINUE"}, True, "WARNING", id="failed work, Continue"),
+        pytest.param({"fail": ["d2"], "on_error": "FAIL"}, True, "FAILED", id="failed work, Continue in error"),
+        pytest.param({"fail": ["d2"], "on_error": "STOP"}, True, "FAILED", id="failed work, Raise exception"),
+        pytest.param({}, False, "WARNING", id="summary not written, by default"),
+        pytest.param({"on_recap_error": "FAIL"}, False, "FAILED", id="summary not written, Fail the run"),
+        pytest.param({"on_error": "FAIL"}, False, "WARNING", id="summary not written, the work fails on error"),
+        pytest.param({"fail": ["d2"], "on_error": "CONTINUE"}, False, "WARNING", id="both, Continue"),
+        pytest.param({"fail": ["d2"], "on_error": "FAIL"}, False, "FAILED", id="both, the work fails the run"),
+        pytest.param(
+            {"fail": ["d2"], "on_error": "CONTINUE", "on_recap_error": "FAIL"},
+            False,
+            "FAILED",
+            id="both, the summary fails the run",
+        ),
+        pytest.param(
+            {"fail": ["d2"], "on_error": "FAIL", "on_recap_error": "FAIL"}, False, "FAILED", id="both fail the run"
+        ),
+    ],
+)
+def test_the_outcome_comes_from_the_problems_and_their_choices_in_the_form(
+    config: dict[str, Any], summary_written: bool, outcome: str
+) -> None:
+    recap_dataset = FakeRecapDataset() if summary_written else make_full_dataset()
 
-    html = run_with(
-        FakeProject([make_dataset("d1", []), make_dataset("d2", [])]), {"fail": ["d2"], "on_error": "CONTINUE"}
-    )
+    finished = run(MACRO, make_project(), {**config, "recap_dataset": "r"}, recap_dataset)
 
-    # The banner comes from the runner: the message of the macro in bold, then its hint.
-    assert '<div class="dtp-banner dtp-banner-danger"><strong>Failed: d2.</strong> Click "Failed".</div>' in html
-    assert logged_summary(caplog)["outcome"] == "WARNING"
-    assert [(r.levelname, r.getMessage()) for r in caplog.records if r.getMessage().startswith("Problem")] == [
-        ("WARNING", "Problem: Failed: d2.")
-    ]
+    assert finished.recap["outcome"] == outcome
+    assert finished.page.summary["outcome"] == outcome
 
 
-def test_on_error_fail_fails_the_run_after_the_work(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    project = FakeProject([make_dataset("d1", []), make_dataset("d2", [])])
+@pytest.mark.parametrize("config", [{}, {"recap_dataset": "r"}], ids=["no summary dataset", "a summary dataset"])
+def test_a_failed_work_gives_one_problem_with_or_without_a_summary_dataset(config: dict[str, Any]) -> None:
+    finished = run(MACRO, make_project(), {"fail": ["d2"], "on_error": "CONTINUE", **config})
 
-    with pytest.raises(RunFailedError, match=r"^Failed: d2\. Details in the run log\.$"):
-        run_with(project, {"fail": ["d2"], "on_error": "FAIL"})
-
-    summary = logged_summary(caplog)  # The run log has the recap anyway.
-    assert (len(summary["datasets"]), summary["outcome"]) == (2, "FAILED")
-    assert any(r.levelname == "ERROR" and r.getMessage() == "Problem: Failed: d2." for r in caplog.records)
-
-
-def test_a_failed_run_points_to_the_summary_dataset_when_it_was_written() -> None:
-    project = FakeProject([make_dataset("d1", []), make_dataset("d2", [])])
-    config = {"fail": ["d2"], "on_error": "FAIL", "recap_dataset": "r"}
-
-    with pytest.raises(RunFailedError, match=r"^Failed: d2\. Details in the summary dataset r\.$"):
-        run_with(project, config, FakeRecapDataset())
+    # The banner of the problem: the message of the macro in bold, then its hint.
+    banner = Banner(TONE_DANGER, FAILED_D2, 'Click "Failed".')
+    assert finished.recap["problems"] == [Problem(FAILED_D2, False, banner)]
+    assert finished.page.problem_banners == [banner]
+    assert finished.page.summary["problems"] == [FAILED_D2]
 
 
-def test_a_summary_dataset_not_written_gives_a_warning_by_default(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
+def test_a_summary_dataset_not_written_is_a_problem_and_keeps_its_data() -> None:
     recap_dataset = FakeRecapDataset(["customer_id"], [["c1"]])
 
-    html = run_with(FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
+    finished = run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, recap_dataset)
 
-    assert '<div class="dtp-banner"><strong>Summary not written.</strong> Dataset r. DSS said: ValueError: ' in html
-    assert "Summary written." not in html
+    [problem] = finished.recap["problems"]
+    assert problem.message.startswith("Summary not written to dataset r. DSS said: ValueError: ")
+    assert not problem.fails_run
+    assert (problem.banner.tone, problem.banner.title) == (TONE_CAUTION, "Summary not written.")
+    assert problem.banner.text.startswith("Dataset r. DSS said: ValueError: ")
     assert recap_dataset.rows == [["c1"]]
-    assert logged_summary(caplog)["outcome"] == "WARNING"
-    problems = [(r.levelname, r.getMessage()) for r in caplog.records if r.getMessage().startswith("Problem")]
-    assert len(problems) == 1
-    assert problems[0][0] == "WARNING"
-    assert problems[0][1].startswith("Problem: Summary not written to dataset r. DSS said: ValueError: ")
+
+
+def test_both_problems_are_listed_the_work_first() -> None:
+    config = {"fail": ["d2"], "on_error": "CONTINUE", "recap_dataset": "r"}
+
+    finished = run(MACRO, make_project(), config, make_full_dataset())
+
+    assert [problem.message for problem in finished.recap["problems"]] == [FAILED_D2, DISK_FULL]
+    assert [banner.tone for banner in finished.page.problem_banners] == [TONE_DANGER, TONE_CAUTION]
+
+
+# The finished run: its page
+
+
+def test_the_json_recap_of_the_macro_ends_with_the_outcome_and_the_problems() -> None:
+    finished = run(MACRO, make_project(), {"fail": ["d2"], "on_error": "CONTINUE"})
+
+    summary = finished.page.summary
+    assert list(summary) == ["run_id", "run_by", "datasets", "outcome", "problems"]
+    assert (summary["run_id"], summary["outcome"], summary["problems"]) == (
+        finished.recap["run_id"],
+        "WARNING",
+        [FAILED_D2],
+    )
 
 
 def test_the_banners_show_in_the_order_of_the_user_guide() -> None:
@@ -188,14 +216,13 @@ def test_the_banners_show_in_the_order_of_the_user_guide() -> None:
         "on_error": "CONTINUE",
         "recap_dataset": "r",
     }
-    recap_dataset = FakeRecapDataset(write_error=OSError("disk full"))
 
-    html = run_with(FakeProject([make_dataset("d1", []), make_dataset("d2", [])]), config, recap_dataset)
+    html = render(run(MACRO, make_project(), config, make_full_dataset()))
 
     # By colour: blue, red, yellow, grey. In a colour: the banners of the macro, the notices, then the problems.
     assert read_banner_titles(html) == [
         "Blue banner of the macro.",
-        "Failed: d2.",
+        FAILED_D2,
         "Yellow banner of the macro.",
         "Yellow notice.",
         "Summary not written.",
@@ -203,49 +230,107 @@ def test_the_banners_show_in_the_order_of_the_user_guide() -> None:
     ]
 
 
-def test_on_recap_error_fail_fails_the_run(caplog: pytest.LogCaptureFixture) -> None:
+# What run_macro() adds: the end of the log
+
+
+def test_the_run_returns_the_html_recap_and_logs_the_same_json_recap(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
-    recap_dataset = FakeRecapDataset(write_error=OSError("disk full"))
+
+    html = run_with(FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, FakeRecapDataset())
+
+    assert "Sample Macro · Project TEST · Run by jdoe" in html
+    assert "<strong>Summary written.</strong> 1 row in dataset r." in html
+    summary = logged_summary(caplog)
+    assert (summary["datasets"], summary["outcome"]) == ([{"name": "ds", "status": "DONE"}], "SUCCESS")
+    assert read_summary(html) == summary
+
+
+def test_the_log_ends_with_the_totals_the_problems_the_outcome_then_the_json_recap(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    config = {"fail": ["d2"], "on_error": "CONTINUE", "recap_dataset": "r"}
+
+    run_with(make_project(), config, make_full_dataset())
+
+    end = [(record.levelname, record.getMessage()) for record in caplog.records][-5:]
+    assert re.fullmatch(r"Done in \d+\.\d\d s: 2 datasets", end[0][1])
+    assert end[1:4] == [
+        ("WARNING", f"Problem: {FAILED_D2}"),
+        ("WARNING", f"Problem: {DISK_FULL}"),
+        ("INFO", "Outcome: WARNING"),
+    ]
+    assert end[4][1].startswith("RECAP_JSON ")
+
+
+def test_a_problem_that_fails_the_run_is_logged_as_an_error_and_the_log_keeps_the_recap(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+
+    with pytest.raises(RunFailedError):
+        run_with(make_project(), {"fail": ["d2"], "on_error": "FAIL"})
+
+    summary = logged_summary(caplog)
+    assert (len(summary["datasets"]), summary["outcome"]) == (2, "FAILED")
+    assert ("ERROR", f"Problem: {FAILED_D2}") in [(record.levelname, record.getMessage()) for record in caplog.records]
+
+
+def test_the_run_goes_on_when_dss_does_not_say_who_runs_it() -> None:
+    project = FakeProject([make_dataset("ds", [])])
+
+    html = run_with(project, {}, client=FakeClient(project, auth_error=RuntimeError("no auth")))
+
+    assert "Run by unknown user" in html
+
+
+# What run_macro() adds: the message of a failed run
+
+
+def test_a_failed_work_fails_the_run_by_default() -> None:
+    with pytest.raises(RunFailedError, match=r"^Failed: d2\. Details in the run log\.$"):
+        run_with(make_project(), {"fail": ["d2"]})
+
+
+@pytest.mark.parametrize("on_error", ["FAIL", "STOP"])
+def test_a_failed_work_fails_the_run_when_the_form_asks_for_it(on_error: str) -> None:
+    with pytest.raises(RunFailedError, match=r"^Failed: d2\. Details in the run log\.$"):
+        run_with(make_project(), {"fail": ["d2"], "on_error": on_error})
+
+
+def test_a_failed_run_points_to_the_summary_dataset_when_it_was_written() -> None:
+    config = {"fail": ["d2"], "on_error": "FAIL", "recap_dataset": "r"}
+
+    with pytest.raises(RunFailedError, match=r"^Failed: d2\. Details in the summary dataset r\.$"):
+        run_with(make_project(), config, FakeRecapDataset())
+
+
+def test_on_recap_error_fail_fails_the_run() -> None:
     config = {"on_recap_error": "FAIL", "recap_dataset": "r"}
 
     message = r"^Summary not written to dataset r\. DSS said: OSError: disk full\. Details in the run log\.$"
     with pytest.raises(RunFailedError, match=message):
-        run_with(FakeProject([make_dataset("ds", [])]), config, recap_dataset)
-
-    assert logged_summary(caplog)["outcome"] == "FAILED"
-    message = "Problem: Summary not written to dataset r. DSS said: OSError: disk full."
-    assert any(r.levelname == "ERROR" and r.getMessage() == message for r in caplog.records)
-
-
-def test_on_error_fail_does_not_cover_the_summary_dataset() -> None:
-    recap_dataset = FakeRecapDataset(write_error=OSError("disk full"))
-    config = {"on_error": "FAIL", "recap_dataset": "r"}
-
-    html = run_with(FakeProject([make_dataset("ds", [])]), config, recap_dataset)
-
-    assert "<strong>Summary not written.</strong>" in html
+        run_with(FakeProject([make_dataset("ds", [])]), config, make_full_dataset())
 
 
 def test_both_problems_make_one_message_the_work_first() -> None:
-    recap_dataset = FakeRecapDataset(write_error=OSError("disk full"))
-    config = {"fail": ["ds"], "on_error": "FAIL", "on_recap_error": "FAIL", "recap_dataset": "r"}
+    config = {"fail": ["d2"], "on_error": "FAIL", "on_recap_error": "FAIL", "recap_dataset": "r"}
 
     with pytest.raises(
         RunFailedError,
         match=(
-            r"^Failed: ds\. Summary not written to dataset r\. DSS said: OSError: disk full\. "
+            r"^Failed: d2\. Summary not written to dataset r\. DSS said: OSError: disk full\. "
             r"Details in the run log\.$"
         ),
     ):
-        run_with(FakeProject([make_dataset("ds", [])]), config, recap_dataset)
+        run_with(make_project(), config, make_full_dataset())
 
 
 def test_a_failed_run_message_also_gives_the_problems_that_do_not_fail_it() -> None:
-    recap_dataset = FakeRecapDataset(write_error=OSError("disk full"))
-    config = {"fail": ["ds"], "on_error": "CONTINUE", "on_recap_error": "FAIL", "recap_dataset": "r"}
+    config = {"fail": ["d2"], "on_error": "CONTINUE", "on_recap_error": "FAIL", "recap_dataset": "r"}
 
-    with pytest.raises(RunFailedError, match=r"^Failed: ds\. Summary not written"):
-        run_with(FakeProject([make_dataset("ds", [])]), config, recap_dataset)
+    with pytest.raises(RunFailedError, match=r"^Failed: d2\. Summary not written"):
+        run_with(make_project(), config, make_full_dataset())
 
 
 def test_fail_the_run_returns_the_recap_when_everything_worked() -> None:
@@ -264,6 +349,9 @@ def test_a_blocked_run_writes_no_recap(caplog: pytest.LogCaptureFixture) -> None
 
     assert (recap_dataset.schema, recap_dataset.rows) == ([], [])
     assert not [record for record in caplog.records if record.getMessage().startswith("RECAP_JSON ")]
+
+
+# What run_macro() adds: the AG Grid of the plugin settings
 
 
 def test_the_plugin_settings_choose_the_ag_grid_of_a_downloaded_recap() -> None:
@@ -285,51 +373,3 @@ def test_an_ignored_ag_grid_setting_is_logged_before_the_work(caplog: pytest.Log
     ignored = next(i for i, message in enumerate(messages) if message.startswith("AG Grid URL of the plugin settings"))
     assert ignored < next(i for i, message in enumerate(messages) if message.startswith("Sample Macro | project"))
     assert '"url": ""' in html
-
-
-def test_raise_exception_also_fails_the_run(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-
-    with pytest.raises(RunFailedError, match=r"^Failed: d1\. Details in the run log\.$"):
-        run_with(FakeProject([make_dataset("d1", [])]), {"fail": ["d1"], "on_error": "STOP"})
-
-    assert logged_summary(caplog)["outcome"] == "FAILED"
-    assert any(r.levelname == "ERROR" and r.getMessage() == "Problem: Failed: d1." for r in caplog.records)
-
-
-def test_the_page_and_its_summary_are_built_once(
-    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    caplog.set_level(logging.INFO)
-    calls: list[str] = []
-    build_recap_page = MACRO.build_recap_page
-
-    def counted(recap: dict[str, Any]) -> Any:
-        calls.append(recap["run_id"])
-        return build_recap_page(recap)
-
-    monkeypatch.setattr(MACRO, "build_recap_page", counted)
-
-    html = run_with(FakeProject([make_dataset("ds", [])]), {})
-
-    assert len(calls) == 1
-    # The log and the HTML hold the same summary, with the outcome and the problems.
-    summary = logged_summary(caplog)
-    assert summary["run_id"] == calls[0]
-    assert (summary["outcome"], summary["problems"]) == ("SUCCESS", [])
-    assert read_summary(html) == summary
-
-
-def test_the_macro_says_what_failed_once_even_with_a_summary_dataset(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[str] = []
-    describe_failures = MACRO.describe_failures
-
-    def counted(recap: dict[str, Any]) -> Any:
-        calls.append(recap["run_id"])
-        return describe_failures(recap)
-
-    monkeypatch.setattr(MACRO, "describe_failures", counted)
-
-    run_with(FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, FakeRecapDataset())
-
-    assert len(calls) == 1

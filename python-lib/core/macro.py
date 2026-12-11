@@ -43,7 +43,8 @@ class MaintenanceMacro(ABC):
 
     id: str  # Its folder in python-runnables.
     label: str  # Its name on the Macros page, as in its runnable.json.
-    summary_columns: list[str]  # The columns of its summary dataset.
+    # The columns of its summary dataset, after the common columns, COMMON_SUMMARY_COLUMNS of core/runner.py.
+    summary_columns: list[str]
 
     @abstractmethod
     def run(
@@ -64,7 +65,10 @@ class MaintenanceMacro(ABC):
 
     @abstractmethod
     def build_recap_rows(self, recap: dict[str, Any]) -> list[list[str]]:
-        """Return the rows of the summary dataset, as texts in the order of summary_columns."""
+        """Return the rows of the summary dataset, as texts in the order of summary_columns.
+
+        The runner writes the values of the common columns before them.
+        """
 
     @abstractmethod
     def build_recap_page(self, recap: dict[str, Any]) -> RecapPage:
@@ -78,7 +82,7 @@ class MaintenanceMacro(ABC):
     def describe_failures(self, recap: dict[str, Any]) -> Optional[WorkFailure]:
         """Return what failed in the work, or None when nothing did. A macro that only reads returns None.
 
-        The runner asks it once, right after the work, and turns it into a problem of the run: see
+        The runner asks it once, after the summary dataset, and turns it into a problem of the run: see
         core/problems.py. It shows the failure in a red banner, logs it, and fails the run with it
         when "If an error occurs" asks to end the run in error. The runner handles the summary dataset
         itself.

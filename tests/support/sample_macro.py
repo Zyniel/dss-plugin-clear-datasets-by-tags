@@ -26,7 +26,7 @@ from recap.page import (
     Table,
 )
 
-SUMMARY_COLUMNS = ["run_id", "dataset", "status"]
+SUMMARY_COLUMNS = ["dataset", "status"]
 STATUS_DONE = "DONE"
 STATUS_FAILED = "FAILED"
 STATUSES = [
@@ -72,8 +72,8 @@ class SampleMacro(MaintenanceMacro):
         return f"{len(recap['datasets'])} datasets"
 
     def build_recap_rows(self, recap: dict[str, Any]) -> list[list[str]]:
-        """Return one row per dataset: the run, the dataset and its status."""
-        return [[recap["run_id"], row["name"], row["status"]] for row in recap["datasets"]]
+        """Return one row per dataset: its name and its status."""
+        return [[row["name"], row["status"]] for row in recap["datasets"]]
 
     def build_recap_page(self, recap: dict[str, Any]) -> RecapPage:
         """Return a page with one figure and the table of the datasets."""

@@ -1,4 +1,7 @@
-"""Tests of the recap: the JSON recap, the summary dataset rows, the failure message and the HTML page."""
+"""Tests of the recap: the JSON recap, the summary dataset rows, the failure message and the HTML page.
+
+The tests that run the macro run it to its end, with the runner: their recap has its outcome and its problems.
+"""
 
 import json
 import re
@@ -23,11 +26,10 @@ from macros.clear_datasets_by_tags.recap import (
     describe_counts,
     describe_failures,
 )
-from recap.html import render_recap_html
 from recap.page import Option
 from support.fakes import FakeProject, make_dataset
 from support.pages import metric_value, read_summary
-from support.runs import run
+from support.runs import render, run
 
 REAL_RUN = {"simulate": False}
 LIST_IT = 'Click "Failed" to list it.'
@@ -98,8 +100,7 @@ def make_recap(rows: list[dict[str, Any]], **values: Any) -> dict[str, Any]:
 
 def recap_html(project: FakeProject, config: dict[str, Any]) -> str:
     """Run the macro on the fake project and return its HTML recap."""
-    recap, _ = run(MACRO, project, config)
-    return render_recap_html(recap, build_recap_page(recap))
+    return render(run(MACRO, project, config))
 
 
 # JSON recap and log
@@ -107,7 +108,7 @@ def recap_html(project: FakeProject, config: dict[str, Any]) -> str:
 
 def test_summary_of_a_real_run_is_plain_json() -> None:
     project = FakeProject([make_dataset("ok", ["a"]), make_dataset("ext", ["a"], managed=False)], shared={"ok": ["B"]})
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_shared": True, **REAL_RUN})
+    recap = run(MACRO, project, {"included_tags": ["a"], "purge_shared": True, **REAL_RUN}).recap
 
     summary = json.loads(json.dumps(build_summary(recap)))
 
@@ -132,7 +133,7 @@ def test_summary_of_a_real_run_is_plain_json() -> None:
 def test_summary_gives_the_notices_and_the_blockers_as_texts() -> None:
     project = FakeProject([make_dataset("ds", ["a"])], is_admin=False, flow_error=RuntimeError("timeout"))
     config = {"included_tags": ["a"], "purge_shared": False, "purge_without_recipe": True}
-    recap, _ = run(MACRO, project, config)
+    recap = run(MACRO, project, config).recap
 
     summary = json.loads(json.dumps(build_summary(recap)))
 
@@ -177,8 +178,9 @@ def test_one_recap_row_per_selected_dataset_in_the_column_order() -> None:
 
     records = [dict(zip(SUMMARY_COLUMNS, row)) for row in rows]
     assert MACRO.summary_columns == SUMMARY_COLUMNS
+    # The runner writes the columns of every run before them: see the tests of the runner.
     assert all(len(row) == len(SUMMARY_COLUMNS) for row in rows)
-    assert records[0]["run_id"] == "r1"
+    assert SUMMARY_COLUMNS[0] == "simulate"
     assert records[0]["simulate"] == "false"
     assert records[0]["shared_with"] == "B, C"
     assert records[0]["warnings"] == "w1 | w2"
@@ -228,16 +230,21 @@ def test_failures_never_name_the_datasets_however_many_they_are() -> None:
     assert describe_failures(recap) == WorkFailure("180 of 180 datasets failed.", LIST_THEM)
 
 
-def test_a_run_that_goes_on_counts_the_failures_and_says_how_to_list_them() -> None:
+def test_a_run_that_goes_on_after_a_failed_dataset_shows_the_warning_outcome_and_its_problem() -> None:
     project = FakeProject(
         [make_dataset(name, ["a"]) for name in ("ok1", "ok2", "ko1", "ko2")],
         clear_answers={"ko1": RuntimeError("boom"), "ko2": RuntimeError("boom")},
     )
 
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "on_error": "CONTINUE", **REAL_RUN})
+    html = recap_html(project, {"included_tags": ["a"], "on_error": "CONTINUE", **REAL_RUN})
 
-    # The runner shows it in a red banner: the message in bold, then the hint.
-    assert describe_failures(recap) == WorkFailure("2 of 4 datasets failed, 2 cleared.", LIST_THEM)
+    # The runner shows the failures in a red banner: the counts in bold, then how to list them.
+    assert (
+        '<div class="dtp-banner dtp-banner-danger"><strong>2 of 4 datasets failed, 2 cleared.</strong> '
+        f"{LIST_THEM}</div>"
+    ) in html
+    summary = read_summary(html)
+    assert (summary["outcome"], summary["problems"]) == ("WARNING", ["2 of 4 datasets failed, 2 cleared."])
 
 
 # HTML page
@@ -374,9 +381,9 @@ def test_the_table_row_joins_the_detail_and_the_risks() -> None:
         [make_dataset("ds", ["a"], partitioned=True)],
         clear_answers={"ds": {"messages": [{"severity": "WARNING", "message": "slow"}]}},
     )
-    recap, _ = run(MACRO, project, {"included_tags": ["a"], "purge_partitioned": True, **REAL_RUN})
+    page = run(MACRO, project, {"included_tags": ["a"], "purge_partitioned": True, **REAL_RUN}).page
 
-    row = build_recap_page(recap).table.rows[0]
+    row = page.table.rows[0]
 
     assert row["detail"] == "WARNING: slow; All partitions are cleared (partitioned by day, country)"
     assert (row["dataset"], row["status"], row["included_tags"], row["type"]) == ("ds", "CLEARED", ["a"], "PostgreSQL")
@@ -385,9 +392,9 @@ def test_the_table_row_joins_the_detail_and_the_risks() -> None:
 
 def test_the_table_does_not_repeat_on_each_row_that_the_sharing_was_not_checked() -> None:
     project = FakeProject([make_dataset("ds", ["a"])], is_admin=False)
-    recap, _ = run(MACRO, project, {"included_tags": ["a"]})
+    recap, page = run(MACRO, project, {"included_tags": ["a"]})
 
-    assert build_recap_page(recap).table.rows[0]["detail"] == "Has included tags"
+    assert page.table.rows[0]["detail"] == "Has included tags"
     # The summary dataset and the JSON recap keep it: each of their rows stands alone.
     risk = "Sharing not checked: other projects may use it"
     assert dict(zip(SUMMARY_COLUMNS, build_recap_rows(recap)[0]))["warnings"] == risk
@@ -397,8 +404,8 @@ def test_the_table_does_not_repeat_on_each_row_that_the_sharing_was_not_checked(
 def test_every_status_and_column_of_the_table_is_known() -> None:
     assert {status.code for status in STATUSES} == {"CLEARED", "WOULD_BE_CLEARED", "FAILED", "SKIPPED", "EXCLUDED"}
     assert STATUSES[0].code == STATUS_FAILED  # Failures first.
-    recap, _ = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), {"included_tags": ["a"]})
-    assert set(build_recap_page(recap).table.rows[0]) == {column.field for column in COLUMNS}
+    page = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), {"included_tags": ["a"]}).page
+    assert set(page.table.rows[0]) == {column.field for column in COLUMNS}
 
 
 def test_nothing_selected_shows_a_message() -> None:
@@ -500,9 +507,8 @@ def test_a_notice_is_shown() -> None:
 
 def test_the_options_say_which_are_not_at_the_defaults_of_the_form() -> None:
     config = {"included_tags": ["a"], "purge_shared": True, "purge_partitioned": True, "recap_dataset": "recap"}
-    recap, _ = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), config)
 
-    page = build_recap_page(recap)
+    page = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), config).page
 
     # In the order of the form. "Simulate" is not one: it has its banner.
     assert page.options == [
@@ -516,13 +522,13 @@ def test_the_options_say_which_are_not_at_the_defaults_of_the_form() -> None:
     assert [section.title for section in page.sections] == ["Included tags"]
 
 
-def test_the_hidden_json_block_holds_the_summary() -> None:
-    recap, _ = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), {"included_tags": ["a"]})
+def test_the_hidden_json_block_holds_the_summary_then_the_outcome_and_the_problems() -> None:
+    finished = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), {"included_tags": ["a"]})
 
-    html = render_recap_html(recap, build_recap_page(recap))
+    html = render(finished)
 
-    # The runner adds the outcome and the problems: see the tests of the runner.
-    assert read_summary(html) == json.loads(json.dumps(build_summary(recap)))
+    summary = {**build_summary(finished.recap), "outcome": "SUCCESS", "problems": []}
+    assert read_summary(html) == json.loads(json.dumps(summary))
 
 
 def test_free_text_of_the_project_is_escaped() -> None:
@@ -530,9 +536,8 @@ def test_free_text_of_the_project_is_escaped() -> None:
     dataset = make_dataset(attack, [attack], managed=False)
     dataset["type"] = attack
     dataset["params"]["connection"] = attack
-    recap, _ = run(MACRO, FakeProject([dataset]), {"included_tags": [attack]})
 
-    html = render_recap_html(recap, build_recap_page(recap))
+    html = render(run(MACRO, FakeProject([dataset]), {"included_tags": [attack]}))
 
     assert "<script>alert(1)" not in html
     assert "alert" not in html[html.rindex("<script>") :]

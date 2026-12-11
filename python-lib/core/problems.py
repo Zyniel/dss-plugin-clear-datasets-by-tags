@@ -2,8 +2,9 @@
 
 A problem is a failure of the work, or of the summary dataset. This module turns each problem into
 all that shows it: its banner, its log line, its part of the message of a failed run, and its entry
-in the JSON recap. The macro only says what failed in its work, once: describe_failures(). The
-runner adds the problems to the page of the macro, so recap/html.py shows them as it shows the rest.
+in the JSON recap. The macro only says what failed in its work: describe_failures(). The runner works
+out the problems and the outcome once, at the end of the run, then adds the problems to the page of the
+macro, so recap/html.py shows them as it shows the rest.
 
 The outcome of a run is:
 
@@ -14,10 +15,11 @@ The outcome of a run is:
 """
 
 import logging
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, Optional
 
-from core.macro import MaintenanceMacro
+from core.macro import WorkFailure
 from core.options import FAILING_ON_ERROR, ON_ERROR_FAIL
+from recap.dataset import SummaryDatasetResult
 from recap.page import TONE_CAUTION, TONE_DANGER, Banner, RecapPage
 from recap.text import describe_dss_error
 
@@ -34,46 +36,37 @@ class Problem(NamedTuple):
     banner: Banner  # How the recap of a run that goes on shows it.
 
 
-def set_work_problem(macro: MaintenanceMacro, recap: dict[str, Any]) -> None:
-    """Set the problems of the run to the failure of its work, if any, and set the outcome.
+def build_problems(
+    failure: Optional[WorkFailure], options: dict[str, Any], summary_dataset: Optional[SummaryDatasetResult]
+) -> list[Problem]:
+    """Return the problems of a run that went to its end: the failure of its work, then its summary dataset.
 
-    Call it once, right after the work: it asks the macro what failed.
+    :param failure: what failed in the work, as describe_failures() of the macro gives it
+    :param options: the options of the run: its choices for errors say which problem fails the run
+    :param summary_dataset: how the run wrote its summary dataset, or None when the form asks for none
     """
     problems = []
-    failure = macro.describe_failures(recap)
     if failure:
         # Only the macros that change data have "If an error occurs", in their "Run" section.
-        fails_run = recap["options"].get("on_error") in FAILING_ON_ERROR
+        fails_run = options.get("on_error") in FAILING_ON_ERROR
         problems.append(Problem(failure.message, fails_run, Banner(TONE_DANGER, failure.message, failure.hint)))
-    set_problems(recap, problems)
+    if summary_dataset and summary_dataset["error"]:
+        name, error = summary_dataset["name"], describe_dss_error(summary_dataset["error"])
+        problems.append(
+            Problem(
+                f"Summary not written to dataset {name}. {error}",
+                options.get("on_recap_error") == ON_ERROR_FAIL,
+                Banner(TONE_CAUTION, "Summary not written.", f"Dataset {name}. {error}"),
+            )
+        )
+    return problems
 
 
-def add_summary_dataset_problem(recap: dict[str, Any]) -> None:
-    """Add the summary dataset to the problems if it was not written, and update the outcome.
-
-    Call it after set_work_problem(), once the summary dataset is written or has failed.
-    """
-    result = recap["recap_dataset_result"]
-    if not (result and result["error"]):
-        return
-    error = describe_dss_error(result["error"])
-    problem = Problem(
-        f"Summary not written to dataset {result['name']}. {error}",
-        recap["options"].get("on_recap_error") == ON_ERROR_FAIL,
-        Banner(TONE_CAUTION, "Summary not written.", f"Dataset {result['name']}. {error}"),
-    )
-    set_problems(recap, [*recap["problems"], problem])
-
-
-def set_problems(recap: dict[str, Any], problems: list[Problem]) -> None:
-    """Set the problems of the run in the recap, and the outcome they give."""
+def decide_outcome(problems: list[Problem]) -> str:
+    """Return the outcome that the problems of a run give."""
     if any(problem.fails_run for problem in problems):
-        outcome = OUTCOME_FAILED
-    elif problems:
-        outcome = OUTCOME_WARNING
-    else:
-        outcome = OUTCOME_SUCCESS
-    recap.update(problems=problems, outcome=outcome)
+        return OUTCOME_FAILED
+    return OUTCOME_WARNING if problems else OUTCOME_SUCCESS
 
 
 def with_problems(page: RecapPage, recap: dict[str, Any]) -> RecapPage:
