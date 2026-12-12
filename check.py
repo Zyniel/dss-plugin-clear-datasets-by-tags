@@ -82,9 +82,9 @@ def run_check(check: Check) -> bool:
     env = {name: value for name, value in os.environ.items() if name != NO_BYTECODE_VARIABLE}
     result = subprocess.run(check.command, cwd=ROOT, env=env, capture_output=True, encoding="utf-8", errors="replace")
     passed = result.returncode == 0
-    status = f"{'ok  ' if passed else 'FAIL'} {check.name}"
+    line = f"{'ok  ' if passed else 'FAIL'} {check.name}"
     counts = find_pytest_counts(result.stdout) if passed and check.runs_pytest else None
-    print(f"{status}: {counts}" if counts else status, flush=True)
+    print(f"{line}: {counts}" if counts else line, flush=True)
     if not passed:
         print(result.stdout + result.stderr, flush=True)
     return passed

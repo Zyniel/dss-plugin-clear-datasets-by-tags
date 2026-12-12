@@ -19,7 +19,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 - `ruff format` writes LF line endings, the ones git stores, with `line-ending = "lf"` in `pyproject.toml`. `check.py`, and the ruff hook of Claude Code, now fail on a Python file with CRLF, such as one that `Path.write_text` writes on Windows, and `uv run ruff format .` fixes it. Before, such a file kept its CRLF until the commit, and git warned about it at each `git diff`.
 - `check.py` gives the counts of the tests next to the `ok` of a run of pytest, such as `ok   pytest on Python 3.13: 725 passed, 24 skipped`: no need to run pytest again for them. The output of a check that fails is the same as before.
 - `tests/plugin/test_macro_names.py` also checks the comments and docstrings of `tests/`, and the ids of its test cases: the `id` of a `pytest.param` and the `ids` of a `pytest.mark.parametrize`, written as strings.
-- `AGENTS.md` points to [the architecture](docs/architecture.md), to read before the code of a change to the runner or a macro, and its pointer to `docs/agents/issue-tracker.md` starts with what to do there: read or create an issue. That doc says to read an issue with `--json`: piped, `gh issue view <number> --comments` prints only the comments, and nothing for an issue with none.
+- `AGENTS.md` points to [the architecture](docs/architecture.md), to read before the code of a change to the runner or a macro, and its pointer to `docs/agents/issue-tracker.md` starts with what to do there: read, list or create an issue. That doc says to read an issue with `--json`: piped, `gh issue view <number> --comments` prints only the comments, and nothing for an issue with none.
 
 ## 2.1.2 - 2026-12-08
 

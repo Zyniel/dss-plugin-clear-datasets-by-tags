@@ -1,4 +1,4 @@
-"""Tests that the docs for developers, the notes of the next release and the code name each macro as the glossary says.
+"""Tests that the docs for developers, the notes, the code and the tests name each macro as the glossary says.
 
 The glossary says "the <name> macro", and "the Clear Datasets by Tags plugin", never a name alone. These tests check
 the docs for developers, the notes of the next release, the alt texts of the README, the comments and docstrings of
@@ -46,9 +46,14 @@ DEVELOPER_DOCS = sorted(
     if path not in UNCHECKED_DOCS
 )
 TEST_FILES = sorted(ROOT.glob("tests/**/*.py"))
-CODE_FILES = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**/*.py"), *TEST_FILES])
+PYTHON_FILES = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**/*.py"), *TEST_FILES])
 # The calls that give a test case its id, with their keyword: a string, or a list of strings for parametrize.
 ID_KEYWORDS = {"pytest.param": "id", "pytest.mark.parametrize": "ids"}
+
+
+def format_path(path: Path) -> str:
+    """Return the path of a file from the root of the repository, as the id of its test."""
+    return path.relative_to(ROOT).as_posix()
 
 
 def find_names_alone(text: str) -> list[str]:
@@ -91,6 +96,8 @@ def param_ids(source: str) -> Iterator[tuple[int, str]]:
         if not isinstance(node, ast.Call):
             continue
         name = ID_KEYWORDS.get(ast.unparse(node.func))
+        if name is None:
+            continue
         for keyword in node.keywords:
             if keyword.arg == name:
                 values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
@@ -144,7 +151,7 @@ def test_the_ids_of_the_test_cases_are_the_strings_of_pytest_param_and_parametri
     assert sorted(param_ids(source)) == [(1, "Report Dataset Tags"), (1, "two"), (4, "Clear Datasets by Tags")]
 
 
-@pytest.mark.parametrize("path", DEVELOPER_DOCS, ids=lambda path: path.relative_to(ROOT).as_posix())
+@pytest.mark.parametrize("path", DEVELOPER_DOCS, ids=format_path)
 def test_the_docs_for_developers_name_each_macro_as_the_glossary_says(path: Path) -> None:
     assert describe_names_alone(markdown_lines(path.read_text(encoding="utf-8"))) == []
 
@@ -161,11 +168,11 @@ def test_the_notes_of_the_next_release_name_each_macro_as_the_glossary_says() ->
     assert describe_names_alone(markdown_lines(notes)) == []
 
 
-@pytest.mark.parametrize("path", CODE_FILES, ids=lambda path: path.relative_to(ROOT).as_posix())
+@pytest.mark.parametrize("path", PYTHON_FILES, ids=format_path)
 def test_the_comments_and_docstrings_name_each_macro_as_the_glossary_says(path: Path) -> None:
     assert describe_names_alone(python_texts(path)) == []
 
 
-@pytest.mark.parametrize("path", TEST_FILES, ids=lambda path: path.relative_to(ROOT).as_posix())
+@pytest.mark.parametrize("path", TEST_FILES, ids=format_path)
 def test_the_ids_of_the_test_cases_name_each_macro_as_the_glossary_says(path: Path) -> None:
     assert describe_names_alone(param_ids(path.read_text(encoding="utf-8"))) == []

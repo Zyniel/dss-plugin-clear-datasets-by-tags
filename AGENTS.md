@@ -8,7 +8,7 @@ The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-
 
 ### Issue tracker
 
-Read or create an issue with the commands of `docs/agents/issue-tracker.md`: GitHub Issues of `Zyniel/dss-plugin-clear-datasets-by-tags`, through the `gh` CLI.
+Read, list or create an issue with the commands of `docs/agents/issue-tracker.md`: GitHub Issues of `Zyniel/dss-plugin-clear-datasets-by-tags`.
 
 ### Triage labels
 
