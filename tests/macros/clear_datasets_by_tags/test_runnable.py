@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from core.macro import MaintenanceMacro
-from core.runner import RunFailedError
+from core.runner import COMMON_SUMMARY_COLUMNS, RunFailedError
 from macros.clear_datasets_by_tags import CSV_MACRO, MACRO
 from macros.clear_datasets_by_tags.recap import SUMMARY_COLUMNS
 from support.dataiku_stub import install_fake_dataiku, load_runnable_class
@@ -46,8 +46,9 @@ def test_the_runnable_clears_writes_the_summary_dataset_and_returns_the_recap(mo
         ("recap", PROJECT_KEY, True)
     ]
     recap_dataset = opened[0][3]
-    assert [column["name"] for column in recap_dataset.schema] == SUMMARY_COLUMNS
-    records = [dict(zip(SUMMARY_COLUMNS, row)) for row in recap_dataset.rows]
+    columns = COMMON_SUMMARY_COLUMNS + SUMMARY_COLUMNS
+    assert [column["name"] for column in recap_dataset.schema] == columns
+    records = [dict(zip(columns, row)) for row in recap_dataset.rows]
     assert [(record["dataset"], record["status"]) for record in records] == [
         ("kept", "EXCLUDED"),
         ("other", "CLEARED"),

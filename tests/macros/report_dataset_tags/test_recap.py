@@ -1,31 +1,33 @@
-"""Tests of the recap: the JSON recap, the summary dataset rows and the HTML page."""
+"""Tests of the recap: the JSON recap, the summary dataset rows and the HTML page.
+
+The tests run the macro to its end, with the runner: their recap has its outcome and its problems.
+"""
 
 import json
 from typing import Any, Optional
 
+from core.runner import FinishedRun
 from macros.report_dataset_tags import MACRO
 from macros.report_dataset_tags.recap import (
     COLUMNS_BY_TAG,
     COLUMNS_BY_TAG_AND_DATASET,
     NO_TAG,
     SUMMARY_COLUMNS,
-    build_recap_page,
     build_recap_rows,
     build_summary,
     describe_counts,
     describe_failures,
 )
-from recap.html import render_recap_html
 from recap.page import COLUMN_TAGS, Option
-from support.fakes import FakeProject, make_dataset
-from support.pages import metric_value
-from support.runs import run
+from support.fakes import FakeProject, make_dataset, make_unwritable_summary_dataset
+from support.pages import metric_value, read_summary
+from support.runs import render, run
 
 CATEGORIES = {"Stage": ["Raw", "Clean"]}
 
 
-def make_recap(config: Optional[dict[str, Any]] = None, **project_values: Any) -> dict[str, Any]:
-    """Return the recap of a run on four datasets, two with no tag, one with an unknown category tag."""
+def make_run(config: Optional[dict[str, Any]] = None, **project_values: Any) -> FinishedRun:
+    """Return a run on four datasets, two with no tag, one with an unknown category tag."""
     project = FakeProject(
         [
             make_dataset("a", ["tmp", "Stage:Raw"]),
@@ -37,12 +39,11 @@ def make_recap(config: Optional[dict[str, Any]] = None, **project_values: Any) -
         tag_categories=CATEGORIES,
         **project_values,
     )
-    recap, _ = run(MACRO, project, config or {})
-    return recap
+    return run(MACRO, project, config or {})
 
 
 def test_summary_is_plain_json_with_the_counts() -> None:
-    summary = json.loads(json.dumps(build_summary(make_recap())))
+    summary = json.loads(json.dumps(build_summary(make_run().recap)))
 
     assert summary["counts"] == {
         "datasets": 4,
@@ -66,11 +67,11 @@ def test_summary_is_plain_json_with_the_counts() -> None:
 
 
 def test_describe_counts_for_the_log() -> None:
-    assert describe_counts(make_recap()) == "4 datasets, 2 with no tag; 4 tags: 2 used, 1 unknown, 1 unused"
+    assert describe_counts(make_run().recap) == "4 datasets, 2 with no tag; 4 tags: 2 used, 1 unknown, 1 unused"
 
 
 def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
-    recap = make_recap()
+    recap = make_run().recap
 
     records = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(recap)]
 
@@ -85,15 +86,14 @@ def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
     ]
     assert records[1]["dataset_type"] == "PostgreSQL"
     assert records[0]["dataset_type"] == ""
-    assert {record["run_id"] for record in records} == {recap["run_id"]}
 
 
 def test_nothing_in_the_work_of_a_macro_that_only_reads_can_fail() -> None:
-    assert describe_failures(make_recap()) is None
+    assert describe_failures(make_run().recap) is None
 
 
 def test_the_table_has_a_row_per_tag_and_one_for_the_datasets_with_no_tag() -> None:
-    table = build_recap_page(make_recap()).table
+    table = make_run().page.table
 
     assert [row["tag"] for row in table.rows] == ["old", "Stage:Raw", "Stage:Rwa", "tmp", ""]
     assert NO_TAG == ""  # No real tag can be taken for this row.
@@ -111,7 +111,7 @@ def test_the_table_has_a_row_per_tag_and_one_for_the_datasets_with_no_tag() -> N
 
 
 def test_not_aggregated_the_table_has_a_row_per_tag_and_dataset() -> None:
-    table = build_recap_page(make_recap({"aggregate_by_tag": False})).table
+    table = make_run({"aggregate_by_tag": False}).page.table
 
     assert table.title == "Tags and datasets"
     assert table.columns == COLUMNS_BY_TAG_AND_DATASET
@@ -141,9 +141,7 @@ def test_dataset_names_are_never_shown_as_chips() -> None:
 
 
 def test_the_html_recap_gives_the_figures_categories_and_options() -> None:
-    recap = make_recap()
-
-    html = render_recap_html(recap, build_recap_page(recap))
+    html = render(make_run())
 
     assert "Report Dataset Tags · Project TEST · Run by jdoe" in html
     assert [metric_value(html, label) for label in ["Datasets", "Tagged", "Untagged"]] == ["4", "2", "2"]
@@ -158,7 +156,7 @@ def test_the_html_recap_gives_the_figures_categories_and_options() -> None:
 
 
 def test_the_figures_of_the_tags_come_first_then_the_datasets_with_no_tag() -> None:
-    page = build_recap_page(make_recap())
+    page = make_run().page
 
     # The strip reads "4 Tags | 2 Used | 1 Unknown | 1 Unused | 2 Untagged", then "4 Datasets · 2 Tagged · Duration".
     labels = ["Tags", "Used", "Unknown", "Unused", "Untagged", "Datasets", "Tagged", "Duration"]
@@ -166,7 +164,7 @@ def test_the_figures_of_the_tags_come_first_then_the_datasets_with_no_tag() -> N
 
 
 def test_the_options_say_which_are_not_at_the_defaults_of_the_form() -> None:
-    page = build_recap_page(make_recap({"aggregate_by_tag": False}))
+    page = make_run({"aggregate_by_tag": False}).page
 
     assert page.options == [
         Option("Show unused tags", "yes"),
@@ -178,23 +176,45 @@ def test_the_options_say_which_are_not_at_the_defaults_of_the_form() -> None:
 
 def test_an_unknown_category_stands_out_and_unchecked_figures_are_hidden() -> None:
     project = FakeProject([make_dataset("a", ["Stgae:Raw"])], tag_categories=CATEGORIES)
-    recap, _ = run(MACRO, project, {"show_unused_tags": False})
 
-    html = render_recap_html(recap, build_recap_page(recap))
+    html = render(run(MACRO, project, {"show_unused_tags": False}))
 
     assert '<span class="dtp-tag dtp-tag-caution">Stgae: 1 tag, 1 dataset</span>' in html
     assert 'dtp-metric-label">Unused' not in html
 
-    recap, _ = run(MACRO, FakeProject([make_dataset("a", ["x"])], is_instance_admin=False), {})
-    html = render_recap_html(recap, build_recap_page(recap))
+    html = render(run(MACRO, FakeProject([make_dataset("a", ["x"])], is_instance_admin=False), {}))
     assert 'dtp-metric-label">Unknown' not in html
     assert "No category tag on the datasets." in html
     assert '<div class="dtp-banner"><strong>Category tags not checked.</strong> ' in html
 
 
 def test_a_project_with_no_dataset_and_no_tag_shows_a_message() -> None:
-    recap, _ = run(MACRO, FakeProject([]), {})
-
-    html = render_recap_html(recap, build_recap_page(recap))
+    html = render(run(MACRO, FakeProject([]), {}))
 
     assert "<p>This project has no dataset and no tag.</p>" in html
+
+
+def test_a_summary_dataset_not_written_shows_the_warning_outcome_and_its_problem() -> None:
+    project = FakeProject([make_dataset("a", ["tmp"])])
+
+    html = render(run(MACRO, project, {"recap_dataset": "recap"}, make_unwritable_summary_dataset()))
+
+    # The runner shows it in a yellow banner: what failed in bold, then the dataset and the error of DSS.
+    assert (
+        '<div class="dtp-banner"><strong>Summary not written.</strong> '
+        "Dataset recap. DSS said: OSError: disk full.</div>"
+    ) in html
+    summary = read_summary(html)
+    assert (summary["outcome"], summary["problems"]) == (
+        "WARNING",
+        ["Summary not written to dataset recap. DSS said: OSError: disk full."],
+    )
+
+
+def test_the_hidden_json_block_holds_the_summary_then_the_outcome_and_the_problems() -> None:
+    finished = make_run()
+
+    html = render(finished)
+
+    summary = {**build_summary(finished.recap), "outcome": "SUCCESS", "problems": []}
+    assert read_summary(html) == json.loads(json.dumps(summary))

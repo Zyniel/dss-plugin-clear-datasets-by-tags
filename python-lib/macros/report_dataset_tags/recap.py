@@ -36,14 +36,10 @@ from recap.page import (
 )
 from recap.text import format_count, format_duration
 
-# One row per tag and dataset. An unused tag has a row with no dataset, and a dataset with no tag
-# has a row with no tag. Every column is stored as text: see write_recap_dataset().
+# The columns of this macro, after the common columns that the runner writes: one row per tag and dataset. An unused
+# tag has a row with no dataset, and a dataset with no tag has a row with no tag. Every column is stored as text: see
+# write_recap_dataset().
 SUMMARY_COLUMNS = [
-    "run_id",
-    "run_started_at",
-    "macro",
-    "project_key",
-    "run_by",
     "tag",
     "tag_category",
     "tag_status",
@@ -137,14 +133,13 @@ def build_summary(recap: dict[str, Any]) -> dict[str, Any]:
 
 def build_recap_rows(recap: dict[str, Any]) -> list[list[str]]:
     """Return the rows of the summary dataset, in the order of SUMMARY_COLUMNS."""
-    run = [recap["run_id"], recap["started_at"], recap["macro"], recap["project_key"], recap["run_by"]]
     types = recap["dataset_types"]
     rows = [
-        [*run, row["tag"], row["category"], row["status"], name, types.get(name, "")]
+        [row["tag"], row["category"], row["status"], name, types.get(name, "")]
         for row in recap["tags"]
         for name in row["datasets"] or [""]
     ]
-    rows.extend([*run, NO_TAG, "", STATUS_UNTAGGED, name, types.get(name, "")] for name in recap["untagged_datasets"])
+    rows.extend([NO_TAG, "", STATUS_UNTAGGED, name, types.get(name, "")] for name in recap["untagged_datasets"])
     return rows
 
 

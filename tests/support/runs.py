@@ -1,17 +1,33 @@
-"""Run a macro on a fake project, as the shared runner does, and read its recap."""
+"""Run a macro on a fake project through the shared runner, to its end, and read what it gives."""
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, Optional
 
 from core.macro import MaintenanceMacro
-from core.runner import run_recap
-from support.fakes import PROJECT_KEY, FakeProject
+from core.runner import FinishedRun, run_to_end
+from recap.html import render_recap_html
+from support.fakes import PROJECT_KEY, FakeProject, FakeRecapDataset
 
 
-def run(macro: MaintenanceMacro, project: FakeProject, config: dict[str, Any]) -> tuple[dict[str, Any], list[int]]:
-    """Run a macro on the fake project and return its recap and the progress it reported."""
-    progress: list[int] = []
-    recap = run_recap(macro, project, PROJECT_KEY, config, progress.append, run_by="jdoe")
-    return recap, progress
+def run(
+    macro: MaintenanceMacro,
+    project: FakeProject,
+    config: dict[str, Any],
+    summary_dataset: Optional[FakeRecapDataset] = None,
+    progress_callback: Callable[[int], None] = lambda _: None,
+) -> FinishedRun:
+    """Run a macro on the fake project as jdoe, and return the finished run: its recap and its page.
+
+    :param summary_dataset: the summary dataset, when the form asks for one. None: an empty one
+    :param progress_callback: called with the percentage of the work done
+    """
+    dataset = FakeRecapDataset() if summary_dataset is None else summary_dataset
+    return run_to_end(macro, project, PROJECT_KEY, config, progress_callback, lambda _: dataset, run_by="jdoe")
+
+
+def render(finished: FinishedRun) -> str:
+    """Return the HTML recap of a finished run, as run_macro() returns it."""
+    return render_recap_html(finished.recap, finished.page)
 
 
 def row_of(recap: dict[str, Any], name: str) -> dict[str, Any]:

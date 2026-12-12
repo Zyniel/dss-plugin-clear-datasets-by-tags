@@ -48,13 +48,9 @@ from recap.page import (
 )
 from recap.text import format_count, format_duration
 
-# Every column is stored as text: see write_recap_dataset().
+# The columns of this macro, after the common columns that the runner writes. Every column is stored as text: see
+# write_recap_dataset().
 SUMMARY_COLUMNS = [
-    "run_id",
-    "run_started_at",
-    "macro",
-    "project_key",
-    "run_by",
     "simulate",
     "dataset",
     "dataset_type",
@@ -204,11 +200,6 @@ def build_recap_rows(recap: dict[str, Any]) -> list[list[str]]:
         duration = "" if row["duration"] is None else f"{row['duration']:.3f}"
         rows.append(
             [
-                recap["run_id"],
-                recap["started_at"],
-                recap["macro"],
-                recap["project_key"],
-                recap["run_by"],
                 format_flag(recap["simulate"]),
                 row["name"],
                 row["type"],
