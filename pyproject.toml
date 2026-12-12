@@ -56,6 +56,11 @@ convention = "pep257"
 # Each fake method stands in for the DSS method of the same name. Its class says how it differs.
 "tests/support/fakes.py" = ["D102", "D105", "D107"]
 
+[tool.ruff.format]
+# LF, the line endings that git stores (.gitattributes). ruff format --check fails on a file with CRLF, such as one that
+# Path.write_text writes on Windows, and ruff format fixes it.
+line-ending = "lf"
+
 [tool.mypy]
 python_version = "3.9"
 strict = true

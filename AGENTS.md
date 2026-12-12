@@ -8,7 +8,7 @@ The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for `Zyniel/dss-plugin-clear-datasets-by-tags`, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Read or create an issue with the commands of `docs/agents/issue-tracker.md`: GitHub Issues of `Zyniel/dss-plugin-clear-datasets-by-tags`, through the `gh` CLI.
 
 ### Triage labels
 
@@ -17,6 +17,10 @@ The five default triage labels are used as-is: `needs-triage`, `needs-info`, `re
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and one `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Architecture
+
+Before you read the code of a change to the runner or a macro, read `docs/architecture.md`: the map of the packages, the steps of a run, and what a macro provides.
 
 ### Coding standards
 

@@ -90,7 +90,7 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 uv run python check.py
 ```
 
-It runs the checks of the CI, one after the other, the tests on each Python version included. It prints `ok` or `FAIL` for each, the output of those that fail only, and ends in error if one fails. The command is the same in bash and PowerShell. `check.py` gives the checks and the Python versions of the tests: the CI runs it, and so do Prepare release and Release. A new check goes in `check.py` only.
+It runs the checks of the CI, one after the other, the tests on each Python version included. It prints `ok` or `FAIL` for each, the output of those that fail only, and ends in error if one fails. A run of the tests that passes also gives their counts, such as `ok   pytest on Python 3.13: 725 passed, 24 skipped`. The command is the same in bash and PowerShell. `check.py` gives the checks and the Python versions of the tests: the CI runs it, and so do Prepare release and Release. A new check goes in `check.py` only.
 
 Two options run a part of the checks, as the jobs of the CI do. `--help` lists them, with the Python versions:
 
@@ -100,7 +100,7 @@ Two options run a part of the checks, as the jobs of the CI do. `--help` lists t
 Good to know:
 
 - **One check at a time.** `check.py` lists the command of each check, such as `uv run pytest` or `uv run ruff check .`.
-- **`uv run ruff format .`** fixes the format. `uv run ruff check --fix .` fixes what it can.
+- **`uv run ruff format .`** fixes the format, with the line endings: LF, the ones git stores, even on Windows, where `Path.write_text` writes CRLF. `uv run ruff check --fix .` fixes what it can.
 - **The conventions.** Ruff checks those it can, with the rules of `pyproject.toml`. [CODING_STANDARDS.md](../CODING_STANDARDS.md) gives the others.
 - **mypy, one runnable at a time.** All runnables are named `runnable.py`, and mypy refuses two files with the same name in one run. This is why `check.py` runs mypy on each.
 - **mypy 1.x.** mypy 2 cannot check code for Python 3.9 any more.
@@ -129,7 +129,7 @@ The tests have the same layout as `python-lib`:
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
-| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release, the alt texts of the README and the code name each macro as the glossary says. |
+| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release, the alt texts of the README, the code and the tests, with the ids of their cases, name each macro as the glossary says. |
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 

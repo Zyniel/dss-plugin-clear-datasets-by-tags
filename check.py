@@ -7,6 +7,7 @@ tests, on Python 3.13: each tests job of the CI runs it with its Python. `--help
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,13 +25,17 @@ TESTED_PYTHONS = [DSS_PYTHON, NEWER_PYTHON]
 # Python writes the __pycache__ folders on the CI. The shell of a coding agent sets this variable, which stops it: the
 # checks run without it, so that a test that reads a __pycache__ folder by mistake fails here as on the CI.
 NO_BYTECODE_VARIABLE = "PYTHONDONTWRITEBYTECODE"
+# The last line of pytest, such as "=== 725 passed, 24 skipped in 12.34s ===", or "in 75.20s (0:01:15) ===" past a
+# minute: its counts come before the duration.
+PYTEST_SUMMARY = re.compile(r"=* *(?P<counts>.+?) in [0-9.]+s\b")
 
 
 class Check(NamedTuple):
-    """A check: its name, and the command that runs it from the root of the repository."""
+    """A check: its name, the command that runs it from the root of the repository, and whether it runs pytest."""
 
     name: str
     command: list[str]
+    runs_pytest: bool = False
 
 
 def list_checks(with_tests: bool) -> list[Check]:
@@ -58,15 +63,28 @@ def build_tests_check(version: str) -> Check:
     else:
         # --isolated leaves the environment of the project on the Python of DSS 13.
         command = ["uv", "run", "--isolated", "--locked", "--python", version, "pytest"]
-    return Check(f"pytest on Python {version}", command)
+    return Check(f"pytest on Python {version}", command, runs_pytest=True)
+
+
+def find_pytest_counts(output: str) -> Optional[str]:
+    """Return the counts of tests that the last line of pytest gives, such as "725 passed, 24 skipped", or None."""
+    lines = output.strip().splitlines()
+    summary = PYTEST_SUMMARY.match(lines[-1]) if lines else None
+    return summary.group("counts") if summary else None
 
 
 def run_check(check: Check) -> bool:
-    """Run the check, print its name and whether it passed, and its output if it failed. Return True if it passed."""
+    """Run the check, print its name and whether it passed, and its output if it failed. Return True if it passed.
+
+    The line of a run of pytest that passed also gives the counts of its tests, so that its result is at hand without
+    running pytest again.
+    """
     env = {name: value for name, value in os.environ.items() if name != NO_BYTECODE_VARIABLE}
     result = subprocess.run(check.command, cwd=ROOT, env=env, capture_output=True, encoding="utf-8", errors="replace")
     passed = result.returncode == 0
-    print(f"{'ok  ' if passed else 'FAIL'} {check.name}", flush=True)
+    status = f"{'ok  ' if passed else 'FAIL'} {check.name}"
+    counts = find_pytest_counts(result.stdout) if passed and check.runs_pytest else None
+    print(f"{status}: {counts}" if counts else status, flush=True)
     if not passed:
         print(result.stdout + result.stderr, flush=True)
     return passed
