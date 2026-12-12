@@ -157,13 +157,14 @@ def run_to_end(
     summary_options = read_recap_options(config, project_key)
     logger.info("Summary options: %s", summary_options)
 
-    name = summary_options["recap_dataset"]
-    fields = macro.run(project, project_key, config, name, progress_callback)
+    summary_dataset_name = summary_options["recap_dataset"]
+    fields = macro.run(project, project_key, config, summary_dataset_name, progress_callback)
     duration = time.time() - start_time
     summary_dataset = None
-    if name:
+    if summary_dataset_name:
         run_values = [run_id, started_at, macro.id, project_key, run_by]
-        summary_dataset = save_recap(macro, fields, run_values, name, summary_options["recap_append"], open_dataset)
+        keep_earlier_runs = summary_options["recap_append"]
+        summary_dataset = save_recap(macro, fields, run_values, summary_dataset_name, keep_earlier_runs, open_dataset)
     # The outcome, once: the macro says what failed in its work, and the summary dataset is written or has failed.
     problems = build_problems(macro.describe_failures(fields), fields["options"], summary_dataset, summary_options)
     record = RunRecord(

@@ -153,11 +153,16 @@ def test_an_unreadable_project_tag_list_is_a_notice() -> None:
 
 
 def test_options_show_unused_tags_and_aggregate_by_tag_by_default() -> None:
-    options = read_options({"recap_dataset": "recap"})
+    options = read_options({})
 
     assert options["show_unused_tags"] is OPTION_DEFAULTS["show_unused_tags"] is True
     assert options["aggregate_by_tag"] is OPTION_DEFAULTS["aggregate_by_tag"] is True
-    assert list(options) == ["show_unused_tags", "aggregate_by_tag"]  # The runner reads the "Summary" section.
+
+
+def test_the_options_of_the_form_leave_the_summary_options_to_the_runner() -> None:
+    options = read_options({"recap_dataset": "recap", "recap_append": False})
+
+    assert options == {"show_unused_tags": True, "aggregate_by_tag": True}
 
 
 @pytest.mark.parametrize("option", ["show_unused_tags", "aggregate_by_tag"])
@@ -171,9 +176,12 @@ def test_the_log_gives_the_options_of_the_form_after_the_summary_options(caplog:
 
     run(MACRO, FakeProject([]), {"aggregate_by_tag": False, "recap_dataset": "recap"})
 
-    summary_options = next(i for i, message in enumerate(caplog.messages) if message.startswith("Summary options: "))
-    options = caplog.messages.index("Options: {'show_unused_tags': True, 'aggregate_by_tag': False}")
-    assert summary_options < options
+    option_lines = [message for message in caplog.messages if message.startswith(("Summary options: ", "Options: "))]
+    assert option_lines == [
+        "Summary options: {'recap_to_dataset': True, 'recap_dataset': 'recap', 'recap_append': True, "
+        "'on_recap_error': 'CONTINUE'}",
+        "Options: {'show_unused_tags': True, 'aggregate_by_tag': False}",
+    ]
 
 
 def test_the_macro_returns_no_blockers_since_it_changes_nothing() -> None:

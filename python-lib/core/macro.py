@@ -61,8 +61,7 @@ class MaintenanceMacro(ABC):
         :param summary_dataset_name: the summary dataset of the run, which the work leaves alone, or None when the
             form asks for none. The runner reads it in the "Summary" section of the form, before the work.
         :param progress_callback: called with the percentage of the work done
-        :raises ValueError: if the rest of the form, after its "Summary" section, is not valid, before changing
-            anything
+        :raises ValueError: if the form, other than its "Summary" section, is not valid, before changing anything
         :raises RunBlockedError: in a real run, if a blocker stops it, before changing anything
         """
 

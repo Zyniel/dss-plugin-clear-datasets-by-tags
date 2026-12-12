@@ -378,8 +378,10 @@ def test_a_refused_form_changes_nothing(
 @pytest.mark.parametrize(
     ("macro", "tags"),
     [
-        pytest.param(MACRO, {"excluded_tags": ["Stage:Gold"]}, id="Clear Datasets by Tags"),
-        pytest.param(CSV_MACRO, {"included_tags_text": 'tmp, "Stage:Gold'}, id="Clear Datasets by Tags (CSV)"),
+        pytest.param(MACRO, {"excluded_tags": ["Stage:Gold"]}, id="the Clear Datasets by Tags macro"),
+        pytest.param(
+            CSV_MACRO, {"included_tags_text": 'tmp, "Stage:Gold'}, id="the Clear Datasets by Tags (CSV) macro"
+        ),
     ],
 )
 def test_a_form_whose_tags_and_summary_section_are_both_not_valid_is_refused_for_its_summary_section(
@@ -767,12 +769,13 @@ def test_the_log_gives_the_options_of_the_form_after_the_summary_options(caplog:
 
     run(MACRO, FakeProject([]), {"included_tags": ["a"], "purge_shared": False, "recap_dataset": "recap"})
 
-    summary_options = next(i for i, message in enumerate(caplog.messages) if message.startswith("Summary options: "))
-    options = caplog.messages.index(
+    option_lines = [message for message in caplog.messages if message.startswith(("Summary options: ", "Options: "))]
+    assert option_lines == [
+        "Summary options: {'recap_to_dataset': True, 'recap_dataset': 'recap', 'recap_append': True, "
+        "'on_recap_error': 'CONTINUE'}",
         "Options: {'simulate': True, 'purge_shared': False, 'purge_partitioned': False, 'purge_without_recipe': False, "
-        "'on_error': 'FAIL'}"
-    )
-    assert summary_options < options
+        "'on_error': 'FAIL'}",
+    ]
 
 
 # Clearing and reporting
