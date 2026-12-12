@@ -136,8 +136,9 @@ class RecapPage(NamedTuple):
     sections: list[Section]
     table: Table
     summary: dict[str, Any]  # The recap as JSON data, for the hidden block read by the API.
-    # The banners of the problems of the run. The runner sets them (core/problems.py), not the macro: they show after
-    # the notices of the same colour, as the user guide lists them.
+    # The notices of the run, then the banners of its problems. The runner sets them (core/runner.py), not the macro:
+    # in each colour, they show after the banners of the macro, as the user guide lists them.
+    notices: Sequence[Banner] = ()
     problem_banners: Sequence[Banner] = ()
     options: Sequence[Option] = ()  # The options of the form of the run, in its order.
     # Another view of the run, such as one row per tag. The figures filter the first table only.

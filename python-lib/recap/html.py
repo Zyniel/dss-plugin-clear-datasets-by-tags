@@ -14,6 +14,7 @@ from core.options import (
     RUN_OPTION_DEFAULTS,
     RUN_OPTION_LABELS,
 )
+from core.record import RunRecord
 from recap.page import (
     ALL_STATUSES,
     COLUMN_LONG_TEXT,
@@ -486,19 +487,17 @@ def render_banner(banner: Banner) -> str:
     return f'<div class="{BANNER_CLASSES[banner.tone]}">{" ".join(words)}</div>'
 
 
-def build_run_banners(recap: dict[str, Any]) -> list[Banner]:
-    """Return the banners every recap has, besides those of the page: the notices, and the summary dataset if written.
+def build_summary_dataset_banners(record: RunRecord) -> list[Banner]:
+    """Return the banner of the summary dataset when the run wrote it, or none.
 
-    The runner sets the banners of the problems in the page, which shows them after the notices: see
+    A summary dataset not written is a problem of the run, whose banner the runner adds to the page: see
     core/problems.py.
     """
-    banners = list(recap["notices"])
-
-    result = recap["recap_dataset_result"]
-    if result and not result["error"]:
-        rows = format_count(result["rows_written"], "row")
-        banners.append(Banner(TONE_MUTED, "Summary written.", f"{rows} in dataset {result['name']}."))
-    return banners
+    result = record.summary_dataset
+    if not result or result["error"]:
+        return []
+    rows = format_count(result["rows_written"], "row")
+    return [Banner(TONE_MUTED, "Summary written.", f"{rows} in dataset {result['name']}.")]
 
 
 def render_metric(metric: Metric, statuses: dict[str, OrderedStatus]) -> str:
@@ -766,7 +765,7 @@ def render_grid_script(root_id: str, number: int, page: RecapPage, grid_cdn: Gri
     return f"<script>{script}</script>"
 
 
-def render_recap_html(recap: dict[str, Any], page: RecapPage, grid_cdn: Optional[GridCdn] = None) -> str:
+def render_recap_html(record: RunRecord, page: RecapPage, grid_cdn: Optional[GridCdn] = None) -> str:
     """Return the HTML of the full recap.
 
     It has no title of its own: DSS shows "Result" above the HTML of a macro, and the plugin cannot
@@ -777,25 +776,25 @@ def render_recap_html(recap: dict[str, Any], page: RecapPage, grid_cdn: Optional
     value from the project sits inside that element, and the grid script after it holds none.
 
     The hidden JSON block holds the summary of the page, for the code that runs the macro through
-    the API. For a run, the runner has added the outcome and the problems to it. A browser never runs
-    nor displays a script of type application/json.
+    the API. For a run, the runner has added to it what every recap has, such as the outcome and the
+    problems. A browser never runs nor displays a script of type application/json.
 
     The meta tag keeps accents readable in the recap downloaded from DSS.
 
-    :param recap: the recap of the run, for the fields every recap has
-    :param page: what the macro shows
+    :param record: the run record, for the context line and the summary dataset
+    :param page: what the macro shows, with what the runner adds to it, such as the notices and the problems
     :param grid_cdn: the AG Grid to load outside DSS, from read_grid_cdn(); the default one if None
     """
-    root_id = f"dtp-recap-{recap['run_id']}"
+    root_id = f"dtp-recap-{record.run_id}"
     cdn = read_grid_cdn(None) if grid_cdn is None else grid_cdn
-    started_at = escape_text(format_started_at(recap["started_at"]))
+    started_at = escape_text(format_started_at(record.started_at))
     context = (
-        f"{escape_text(recap['macro_label'])} · Project {escape_text(recap['project_key'])} · "
-        f"Run by {escape_text(recap['run_by'] or 'unknown user')} · Started {started_at}"
+        f"{escape_text(record.macro_label)} · Project {escape_text(record.project_key)} · "
+        f"Run by {escape_text(record.run_by or 'unknown user')} · Started {started_at}"
     )
     # Sorted by colour. In each colour: the banners of the macro, the notices, then the problems.
     banners = sorted(
-        [*page.banners, *build_run_banners(recap), *page.problem_banners],
+        [*page.banners, *page.notices, *build_summary_dataset_banners(record), *page.problem_banners],
         key=lambda banner: BANNER_ORDER.index(banner.tone),
     )
     summary = to_html_script_json(page.summary)

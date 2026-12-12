@@ -3,6 +3,7 @@
 from typing import Any, Optional
 
 from core.macro import WorkFailure
+from core.record import RunRecord
 from macros.report_dataset_tags.report import (
     OPTION_DEFAULTS,
     OPTION_LABELS,
@@ -34,7 +35,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count, format_duration
+from recap.text import format_count
 
 # The columns of this macro, after the common columns that the runner writes: one row per tag and dataset. An unused
 # tag has a row with no dataset, and a dataset with no tag has a row with no tag. Every column is stored as text: see
@@ -79,13 +80,13 @@ COLUMNS_BY_TAG_AND_DATASET = [
 ]
 
 
-def count_totals(recap: dict[str, Any]) -> dict[str, int]:
+def count_totals(fields: dict[str, Any]) -> dict[str, int]:
     """Return the totals of the run: datasets, tags, and tags per status."""
-    statuses = [row["status"] for row in recap["tags"]]
+    statuses = [row["status"] for row in fields["tags"]]
     return {
-        "datasets": recap["scanned_count"],
-        "tagged": recap["scanned_count"] - len(recap["untagged_datasets"]),
-        "untagged": len(recap["untagged_datasets"]),
+        "datasets": fields["scanned_count"],
+        "tagged": fields["scanned_count"] - len(fields["untagged_datasets"]),
+        "untagged": len(fields["untagged_datasets"]),
         "tags": len(statuses),
         "used": statuses.count(STATUS_USED),
         "unknown": statuses.count(STATUS_UNKNOWN),
@@ -93,29 +94,24 @@ def count_totals(recap: dict[str, Any]) -> dict[str, int]:
     }
 
 
-def describe_counts(recap: dict[str, Any]) -> str:
+def describe_counts(fields: dict[str, Any]) -> str:
     """Return the totals of the run for the log."""
-    counts = count_totals(recap)
+    counts = count_totals(fields)
     return (
         f"{counts['datasets']} datasets, {counts['untagged']} with no tag; {counts['tags']} tags: "
         f"{counts['used']} used, {counts['unknown']} unknown, {counts['unused']} unused"
     )
 
 
-def build_summary(recap: dict[str, Any]) -> dict[str, Any]:
+def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
     """Return the recap as plain JSON data: for the API, the run log and the hidden block of the HTML."""
     return {
-        "run_id": recap["run_id"],
-        "macro": recap["macro"],
-        "project_key": recap["project_key"],
-        "run_by": recap["run_by"],
-        "started_at": recap["started_at"],
-        "options": recap["options"],
-        "categories_checked": recap["categories_checked"],
-        "notices": [str(notice) for notice in recap["notices"]],
-        "counts": count_totals(recap),
-        "duration_seconds": round(recap["duration"], 3),
-        "recap_dataset": recap["recap_dataset_result"],
+        "options": fields["options"],
+        "categories_checked": fields["categories_checked"],
+        "notices": [str(notice) for notice in fields["notices"]],
+        "counts": count_totals(fields),
+        "duration_seconds": round(record.duration, 3),
+        "recap_dataset": record.summary_dataset,
         "tags": [
             {
                 "tag": row["tag"],
@@ -125,58 +121,60 @@ def build_summary(recap: dict[str, Any]) -> dict[str, Any]:
                 "dataset_count": len(row["datasets"]),
                 "datasets": row["datasets"],
             }
-            for row in recap["tags"]
+            for row in fields["tags"]
         ],
-        "untagged_datasets": recap["untagged_datasets"],
+        "untagged_datasets": fields["untagged_datasets"],
     }
 
 
-def build_recap_rows(recap: dict[str, Any]) -> list[list[str]]:
+def build_recap_rows(fields: dict[str, Any]) -> list[list[str]]:
     """Return the rows of the summary dataset, in the order of SUMMARY_COLUMNS."""
-    types = recap["dataset_types"]
+    types = fields["dataset_types"]
     rows = [
         [row["tag"], row["category"], row["status"], name, types.get(name, "")]
-        for row in recap["tags"]
+        for row in fields["tags"]
         for name in row["datasets"] or [""]
     ]
-    rows.extend([NO_TAG, "", STATUS_UNTAGGED, name, types.get(name, "")] for name in recap["untagged_datasets"])
+    rows.extend([NO_TAG, "", STATUS_UNTAGGED, name, types.get(name, "")] for name in fields["untagged_datasets"])
     return rows
 
 
-def describe_failures(recap: dict[str, Any]) -> Optional[WorkFailure]:
+def describe_failures(fields: dict[str, Any]) -> Optional[WorkFailure]:
     """Return None: this macro only reads, so nothing in its work can fail. Only the summary dataset can."""
     return None
 
 
-def build_metrics(recap: dict[str, Any]) -> list[Metric]:
-    """Return the headline figures of the run: the tags by status, the datasets with no tag, then the facts."""
-    counts = count_totals(recap)
+def build_metrics(fields: dict[str, Any]) -> list[Metric]:
+    """Return the headline figures of the macro: the tags by status, the datasets with no tag, then the facts.
+
+    The runner adds the "Duration" figure after them.
+    """
+    counts = count_totals(fields)
     metrics = [
         Metric("Tags", str(counts["tags"]), ALL_STATUSES),
         Metric("Used", str(counts["used"]), STATUS_USED),
     ]
-    if recap["categories_checked"]:
+    if fields["categories_checked"]:
         metrics.append(Metric("Unknown", str(counts["unknown"]), STATUS_UNKNOWN))
-    if recap["options"]["show_unused_tags"]:
+    if fields["options"]["show_unused_tags"]:
         metrics.append(Metric("Unused", str(counts["unused"]), STATUS_UNUSED))
     return [
         *metrics,
         Metric("Untagged", str(counts["untagged"]), STATUS_UNTAGGED),
         Metric("Datasets", str(counts["datasets"])),
         Metric("Tagged", str(counts["tagged"])),
-        Metric("Duration", format_duration(recap["duration"])),
     ]
 
 
-def build_category_chips(recap: dict[str, Any]) -> list[Chip]:
+def build_category_chips(fields: dict[str, Any]) -> list[Chip]:
     """Return one chip per category on the datasets, with its tags and datasets. An unknown category stands out."""
     tags_by_category: dict[str, int] = {}
     datasets_by_category: dict[str, set[str]] = {}
-    for row in recap["tags"]:
+    for row in fields["tags"]:
         if row["category"] and row["datasets"]:
             tags_by_category[row["category"]] = tags_by_category.get(row["category"], 0) + 1
             datasets_by_category.setdefault(row["category"], set()).update(row["datasets"])
-    known = recap["known_categories"]  # None when the categories could not be read.
+    known = fields["known_categories"]  # None when the categories could not be read.
     return [
         Chip(
             f"{category}: {format_count(tags_by_category[category], 'tag')}, "
@@ -187,9 +185,9 @@ def build_category_chips(recap: dict[str, Any]) -> list[Chip]:
     ]
 
 
-def build_sections(recap: dict[str, Any]) -> list[Section]:
+def build_sections(fields: dict[str, Any]) -> list[Section]:
     """Return the tag categories on the datasets."""
-    category_chips = build_category_chips(recap)
+    category_chips = build_category_chips(fields)
     return [
         Section(
             "Tag categories", chips=category_chips, text="" if category_chips else "No category tag on the datasets."
@@ -197,7 +195,7 @@ def build_sections(recap: dict[str, Any]) -> list[Section]:
     ]
 
 
-def build_rows_by_tag(recap: dict[str, Any]) -> list[dict[str, Any]]:
+def build_rows_by_tag(fields: dict[str, Any]) -> list[dict[str, Any]]:
     """Return one row per tag, and one row with an empty tag for the datasets with no tag.
 
     Dataset names are plain text.
@@ -211,28 +209,28 @@ def build_rows_by_tag(recap: dict[str, Any]) -> list[dict[str, Any]]:
             "datasets": ", ".join(row["datasets"]),
             "category": row["category"],
         }
-        for row in recap["tags"]
+        for row in fields["tags"]
     ]
-    if recap["untagged_datasets"]:
+    if fields["untagged_datasets"]:
         rows.append(
             {
                 "tag": NO_TAG,
                 "status": STATUS_UNTAGGED,
                 "detail": "Datasets with no tag",
-                "dataset_count": len(recap["untagged_datasets"]),
-                "datasets": ", ".join(recap["untagged_datasets"]),
+                "dataset_count": len(fields["untagged_datasets"]),
+                "datasets": ", ".join(fields["untagged_datasets"]),
                 "category": "",
             }
         )
     return rows
 
 
-def build_rows_by_tag_and_dataset(recap: dict[str, Any]) -> list[dict[str, Any]]:
+def build_rows_by_tag_and_dataset(fields: dict[str, Any]) -> list[dict[str, Any]]:
     """Return one row per tag and dataset.
 
     An unused tag has a row with no dataset, and a dataset with no tag has a row with no tag.
     """
-    types = recap["dataset_types"]
+    types = fields["dataset_types"]
     rows = [
         {
             "tag": row["tag"],
@@ -242,7 +240,7 @@ def build_rows_by_tag_and_dataset(recap: dict[str, Any]) -> list[dict[str, Any]]
             "category": row["category"],
             "detail": row["detail"],
         }
-        for row in recap["tags"]
+        for row in fields["tags"]
         for name in row["datasets"] or [""]
     ]
     rows += [
@@ -254,17 +252,17 @@ def build_rows_by_tag_and_dataset(recap: dict[str, Any]) -> list[dict[str, Any]]
             "category": "",
             "detail": "No tag",
         }
-        for name in recap["untagged_datasets"]
+        for name in fields["untagged_datasets"]
     ]
     return rows
 
 
-def build_table(recap: dict[str, Any]) -> Table:
+def build_table(fields: dict[str, Any]) -> Table:
     """Return the table, with one row per tag, or one row per tag and dataset."""
-    if recap["options"]["aggregate_by_tag"]:
-        title, columns, rows = "Tags", COLUMNS_BY_TAG, build_rows_by_tag(recap)
+    if fields["options"]["aggregate_by_tag"]:
+        title, columns, rows = "Tags", COLUMNS_BY_TAG, build_rows_by_tag(fields)
     else:
-        title, columns, rows = "Tags and datasets", COLUMNS_BY_TAG_AND_DATASET, build_rows_by_tag_and_dataset(recap)
+        title, columns, rows = "Tags and datasets", COLUMNS_BY_TAG_AND_DATASET, build_rows_by_tag_and_dataset(fields)
     return Table(
         title=title,
         columns=columns,
@@ -276,13 +274,13 @@ def build_table(recap: dict[str, Any]) -> Table:
     )
 
 
-def build_recap_page(recap: dict[str, Any]) -> RecapPage:
+def build_recap_page(fields: dict[str, Any], record: RunRecord) -> RecapPage:
     """Return what the HTML recap shows."""
     return RecapPage(
         banners=[],
-        metrics=build_metrics(recap),
-        sections=build_sections(recap),
-        table=build_table(recap),
-        summary=build_summary(recap),
-        options=build_options(recap["options"], OPTION_LABELS, OPTION_DEFAULTS),
+        metrics=build_metrics(fields),
+        sections=build_sections(fields),
+        table=build_table(fields),
+        summary=build_summary(fields, record),
+        options=build_options(fields["options"], OPTION_LABELS, OPTION_DEFAULTS),
     )

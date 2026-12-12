@@ -38,7 +38,8 @@ from recap.page import (
     Section,
     Table,
 )
-from support.pages import read_summary, read_table_rows
+from support.pages import read_banner_titles, read_summary, read_table_rows
+from support.runs import make_run_record
 from support.sample_macro import STATUS_DONE, STATUS_FAILED, STATUSES
 
 COLUMNS = [
@@ -65,21 +66,6 @@ def make_row(name: str, status: str = STATUS_DONE, **values: Any) -> dict[str, A
     return row
 
 
-def make_recap(**values: Any) -> dict[str, Any]:
-    """Return the fields every recap has, as the runner adds them, for the page of a run."""
-    recap: dict[str, Any] = {
-        "run_id": "r1",
-        "macro_label": "Sample Macro",
-        "project_key": "TEST",
-        "run_by": "jdoe",
-        "started_at": "2026-11-02T19:10:00Z",
-        "notices": [],
-        "recap_dataset_result": None,
-    }
-    recap.update(values)
-    return recap
-
-
 def make_page(rows: Any = None, **values: Any) -> RecapPage:
     """Return a page with a figure and a table of two rows, one done and one failed, unless rows are given."""
     rows = [make_row("a_ok", seconds=0.123), make_row("z_ko", STATUS_FAILED)] if rows is None else rows
@@ -88,9 +74,9 @@ def make_page(rows: Any = None, **values: Any) -> RecapPage:
     return page._replace(**values)
 
 
-def html_of(page: RecapPage, **recap_values: Any) -> str:
-    """Return the HTML recap of a page, for a run with these recap values."""
-    return render_recap_html(make_recap(**recap_values), page)
+def html_of(page: RecapPage, **record_values: Any) -> str:
+    """Return the HTML recap of a page, for a run with these values in its run record."""
+    return render_recap_html(make_run_record(**record_values), page)
 
 
 def grid_script_of(html: str) -> str:
@@ -123,28 +109,37 @@ def test_banners_are_sorted_by_tone_whoever_adds_them() -> None:
         Banner(TONE_PENDING, "Simulation.", 'Uncheck "Simulate".'),
     ]
     notices = [Banner(TONE_MUTED, "For information."), Banner(TONE_CAUTION, "Check that.")]
+    problem_banners = [Banner(TONE_DANGER, "A problem.")]
     written = {"name": "recap", "rows_written": 1, "error": ""}
 
-    html = html_of(make_page(banners=banners), notices=notices, recap_dataset_result=written)
+    page = make_page(banners=banners, notices=notices, problem_banners=problem_banners)
+    html = html_of(page, summary_dataset=written)
 
     assert '<div class="dtp-banner dtp-banner-pending"><strong>Simulation.</strong> Uncheck "Simulate".</div>' in html
     assert '<div class="dtp-banner dtp-banner-danger"><strong>It failed.</strong></div>' in html
     assert '<div class="dtp-banner"><strong>Check this.</strong> Twice.</div>' in html
     assert '<div class="dtp-banner dtp-banner-muted"><strong>For information.</strong></div>' in html
-    titles = ["Simulation.", "It failed.", "Check this.", "Check that.", "For information.", "Summary written."]
-    positions = [html.index(title) for title in titles]
-    assert positions == sorted(positions)
+    # In each colour: the banners of the macro, the notices, the summary dataset, then the problems.
+    assert read_banner_titles(html) == [
+        "Simulation.",
+        "It failed.",
+        "A problem.",
+        "Check this.",
+        "Check that.",
+        "For information.",
+        "Summary written.",
+    ]
 
 
 def test_the_summary_dataset_result_is_shown() -> None:
     written = {"name": "recap", "rows_written": 1, "error": ""}
     assert (
         '<div class="dtp-banner dtp-banner-muted"><strong>Summary written.</strong> 1 row in dataset recap.</div>'
-    ) in html_of(make_page(), recap_dataset_result=written)
+    ) in html_of(make_page(), summary_dataset=written)
 
     # Not written, it is a problem of the run: the runner adds its banner to the page.
     failed = {"name": "recap", "rows_written": 0, "error": "ValueError: <bad>."}
-    assert "Summary written." not in html_of(make_page(), recap_dataset_result=failed)
+    assert "Summary written." not in html_of(make_page(), summary_dataset=failed)
 
 
 def test_no_banner_when_there_is_nothing_to_say() -> None:
@@ -449,9 +444,10 @@ def test_free_text_is_escaped_and_angularjs_is_kept_out() -> None:
         summary={"name": attack},
         options=[Option(attack, attack, changed=True)],
         second_table=make_second_table([{"tag": attack, "status": attack}])._replace(title=attack, note=attack),
+        notices=[Banner(TONE_CAUTION, attack, attack)],
     )
 
-    html = html_of(page, project_key=attack, run_by=attack, notices=[Banner(TONE_CAUTION, attack, attack)])
+    html = html_of(page, project_key=attack, run_by=attack)
 
     assert "<script>alert(1)" not in html
     assert "&lt;script&gt;" in html
@@ -618,14 +614,14 @@ def test_the_grid_cdn_of_the_plugin_settings(settings: dict[str, Any], expected:
 def test_the_grid_cdn_goes_into_the_script_without_closing_it() -> None:
     cdn = read_grid_cdn({"ag_grid_url": "https://repo.example.com/ag.js</script><script>alert(1)//"})
 
-    html = render_recap_html(make_recap(), make_page(), cdn)
+    html = render_recap_html(make_run_record(), make_page(), cdn)
 
     assert html.count("</script>") == 3  # The two JSON blocks and the grid script.
     assert "https://repo.example.com/ag.js\\u003c/script\\u003e" in grid_script_of(html)
 
 
 def test_no_grid_cdn_when_turned_off() -> None:
-    script = grid_script_of(render_recap_html(make_recap(), make_page(), read_grid_cdn({"ag_grid_url": ""})))
+    script = grid_script_of(render_recap_html(make_run_record(), make_page(), read_grid_cdn({"ag_grid_url": ""})))
 
     assert 'var cdn = {"url": "", "integrity": ""};' in script
     assert "cdn.jsdelivr.net" not in script

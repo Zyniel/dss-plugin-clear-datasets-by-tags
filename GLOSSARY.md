@@ -65,6 +65,10 @@ _Avoid_: error, failed check
 A failure of the work, or of the summary dataset. The problems of a run set its outcome.
 _Avoid_: warning, error
 
+**Run record**:
+What every run has, whatever its macro: its id, the macro, the project, who ran it, when, how long, its "Summary" options, whether its summary dataset was written, its outcome and its problems.
+_Avoid_: recap (what a run gives), run metadata, run context
+
 ## Datasets
 
 **Dataset of the project**:

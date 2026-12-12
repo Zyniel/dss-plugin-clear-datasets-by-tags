@@ -5,6 +5,7 @@ from typing import Any, NamedTuple, Optional
 
 from core.macro import WorkFailure
 from core.project import format_projects
+from core.record import RunRecord
 from core.tags import INCLUDE_ALL_DATASETS, INCLUDE_LABEL, MATCH_CHOICES
 from macros.clear_datasets_by_tags.clearing import (
     OPTION_DEFAULTS,
@@ -46,7 +47,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count, format_duration
+from recap.text import format_count
 
 # The columns of this macro, after the common columns that the runner writes. Every column is stored as text: see
 # write_recap_dataset().
@@ -126,50 +127,45 @@ def round_duration(duration: Any) -> Any:
     return None if duration is None else round(duration, 3)
 
 
-def describe_counts(recap: dict[str, Any]) -> str:
+def describe_counts(fields: dict[str, Any]) -> str:
     """Return the totals of the run for the log, for the statuses this kind of run can have."""
-    counts = count_by_status(recap["datasets"])
+    counts = count_by_status(fields["datasets"])
     # A simulation clears nothing, so nothing fails. A real run marks nothing "Cleared (Simulate)".
-    other_mode = {STATUS_CLEARED, STATUS_FAILED} if recap["simulate"] else {STATUS_WOULD_BE_CLEARED}
+    other_mode = {STATUS_CLEARED, STATUS_FAILED} if fields["simulate"] else {STATUS_WOULD_BE_CLEARED}
     totals = ", ".join(
         f"{count} {STATUS_LABELS[status].lower()}" for status, count in counts.items() if status not in other_mode
     )
-    return f"{totals}, out of {len(recap['datasets'])} selected and {recap['scanned_count']} scanned datasets"
+    return f"{totals}, out of {len(fields['datasets'])} selected and {fields['scanned_count']} scanned datasets"
 
 
-def build_summary(recap: dict[str, Any]) -> dict[str, Any]:
+def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
     """Return the recap as plain JSON data: for the API, the run log and the hidden block of the HTML."""
-    counts = count_by_status(recap["datasets"])
+    counts = count_by_status(fields["datasets"])
     return {
-        "run_id": recap["run_id"],
-        "macro": recap["macro"],
-        "project_key": recap["project_key"],
-        "run_by": recap["run_by"],
-        "started_at": recap["started_at"],
-        "simulate": recap["simulate"],
-        "options": recap["options"],
-        "included_scope": recap["included_scope"],
-        "included_tags": recap["included_tags"],
-        "included_match": recap["included_match"],
-        "excluded_tags": recap["excluded_tags"],
-        "excluded_match": recap["excluded_match"],
-        "included_tag_counts": recap["included_tag_counts"],
-        "excluded_tag_counts": recap["excluded_tag_counts"],
-        "sharing_checked": recap["sharing_checked"],
-        "recipes_checked": recap["recipes_checked"],
-        "notices": [str(notice) for notice in recap["notices"]],
-        "blockers": [str(blocker) for blocker in recap["blockers"]],
+        "simulate": fields["simulate"],
+        "options": fields["options"],
+        "included_scope": fields["included_scope"],
+        "included_tags": fields["included_tags"],
+        "included_match": fields["included_match"],
+        "excluded_tags": fields["excluded_tags"],
+        "excluded_match": fields["excluded_match"],
+        "included_tag_counts": fields["included_tag_counts"],
+        "excluded_tag_counts": fields["excluded_tag_counts"],
+        "sharing_checked": fields["sharing_checked"],
+        "recipes_checked": fields["recipes_checked"],
+        "notices": [str(notice) for notice in fields["notices"]],
+        "blockers": [str(blocker) for blocker in fields["blockers"]],
         "counts": {
-            "scanned": recap["scanned_count"],
-            "selected": len(recap["datasets"]),
+            "scanned": fields["scanned_count"],
+            "selected": len(fields["datasets"]),
             "cleared": counts[STATUS_CLEARED],
             "would_be_cleared": counts[STATUS_WOULD_BE_CLEARED],
             "failed": counts[STATUS_FAILED],
             "skipped": counts[STATUS_SKIPPED],
             "excluded": counts[STATUS_EXCLUDED],
         },
-        "duration_seconds": round(recap["duration"], 3),
-        "recap_dataset": recap["recap_dataset_result"],
+        "duration_seconds": round(record.duration, 3),
+        "recap_dataset": record.summary_dataset,
         "datasets": [
             {
                 "name": row["name"],
@@ -187,20 +183,20 @@ def build_summary(recap: dict[str, Any]) -> dict[str, Any]:
                 "partition_dimensions": row["partition_dimensions"],
                 "duration_seconds": round_duration(row["duration"]),
             }
-            for row in recap["datasets"]
+            for row in fields["datasets"]
         ],
     }
 
 
-def build_recap_rows(recap: dict[str, Any]) -> list[list[str]]:
+def build_recap_rows(fields: dict[str, Any]) -> list[list[str]]:
     """Return one row per selected dataset, in the order of SUMMARY_COLUMNS."""
     rows = []
-    for row in recap["datasets"]:
+    for row in fields["datasets"]:
         shared_with = format_projects(row["shared_with"]) if row["is_shared"] else ""
         duration = "" if row["duration"] is None else f"{row['duration']:.3f}"
         rows.append(
             [
-                format_flag(recap["simulate"]),
+                format_flag(fields["simulate"]),
                 row["name"],
                 row["type"],
                 row["status"],
@@ -219,14 +215,14 @@ def build_recap_rows(recap: dict[str, Any]) -> list[list[str]]:
     return rows
 
 
-def describe_failures(recap: dict[str, Any]) -> Optional[WorkFailure]:
+def describe_failures(fields: dict[str, Any]) -> Optional[WorkFailure]:
     """Return how many datasets could not be cleared and how to list them, or None. The runner decides the rest."""
-    counts = count_by_status(recap["datasets"])
+    counts = count_by_status(fields["datasets"])
     failed, cleared = counts[STATUS_FAILED], counts[STATUS_CLEARED]
     if not failed:
         return None
 
-    not_tried = sum(1 for row in recap["datasets"] if row["skip_code"] == SKIP_STOPPED)
+    not_tried = sum(1 for row in fields["datasets"] if row["skip_code"] == SKIP_STOPPED)
     message = f"{failed} of {format_count(failed + cleared + not_tried, 'dataset')} failed"
     if cleared:
         message += f", {cleared} cleared"
@@ -236,10 +232,10 @@ def describe_failures(recap: dict[str, Any]) -> Optional[WorkFailure]:
     return WorkFailure(f"{message}.", hint)
 
 
-def build_risk_banners(recap: dict[str, Any]) -> list[Banner]:
+def build_risk_banners(fields: dict[str, Any]) -> list[Banner]:
     """Return the banner counting the datasets to clear that carry a risk. The table has their risks."""
-    final_status = STATUS_WOULD_BE_CLEARED if recap["simulate"] else STATUS_CLEARED
-    rows = [row for row in recap["datasets"] if row["status"] == final_status]
+    final_status = STATUS_WOULD_BE_CLEARED if fields["simulate"] else STATUS_CLEARED
+    rows = [row for row in fields["datasets"] if row["status"] == final_status]
     risks = {
         "shared": [row["name"] for row in rows if row["is_shared"]],
         "partitioned": [row["name"] for row in rows if row["partition_dimensions"]],
@@ -250,7 +246,7 @@ def build_risk_banners(recap: dict[str, Any]) -> list[Banner]:
         return []
 
     carry = "carries" if at_risk == 1 else "carry"
-    if recap["simulate"]:
+    if fields["simulate"]:
         title = f"{format_count(at_risk, 'dataset')} to clear {carry} a risk."
     else:
         title = f"{format_count(at_risk, 'cleared dataset')} {carry} a risk."
@@ -258,55 +254,54 @@ def build_risk_banners(recap: dict[str, Any]) -> list[Banner]:
     return [Banner(TONE_CAUTION, title, f"{counts}.")]
 
 
-def build_banners(recap: dict[str, Any]) -> list[Banner]:
+def build_banners(fields: dict[str, Any]) -> list[Banner]:
     """Return the banners of this macro. The shared code adds the notices, the problems and the summary dataset."""
     banners = []
-    if recap["simulate"]:
+    if fields["simulate"]:
         simulate = OPTION_LABELS["simulate"]
         banners.append(Banner(TONE_PENDING, "Simulation, nothing was cleared.", f'Uncheck "{simulate}" to clear.'))
     banners.extend(
         Banner(TONE_DANGER, f"A real run would stop: {blocker.check} not checked.", blocker.text)
-        for blocker in recap["blockers"]
+        for blocker in fields["blockers"]
     )
-    return banners + build_risk_banners(recap)
+    return banners + build_risk_banners(fields)
 
 
-def build_metrics(recap: dict[str, Any]) -> list[Metric]:
-    """Return the headline figures of the run."""
-    counts = count_by_status(recap["datasets"])
+def build_metrics(fields: dict[str, Any]) -> list[Metric]:
+    """Return the headline figures of the macro. The runner adds the "Duration" figure after them."""
+    counts = count_by_status(fields["datasets"])
 
     def status_metric(status: str) -> Metric:
         # Clicking the figure shows the datasets of this status: it has the label of the table.
         return Metric(STATUS_LABELS[status], str(counts[status]), status)
 
     metrics = []
-    if recap["simulate"]:
+    if fields["simulate"]:
         metrics.append(status_metric(STATUS_WOULD_BE_CLEARED))
     else:
         metrics.append(status_metric(STATUS_CLEARED))
         metrics.append(status_metric(STATUS_FAILED))
     metrics.append(status_metric(STATUS_SKIPPED))
-    if recap["excluded_tags"]:
+    if fields["excluded_tags"]:
         metrics.append(status_metric(STATUS_EXCLUDED))
-    metrics.append(Metric("Selected", str(len(recap["datasets"])), ALL_STATUSES))
-    metrics.append(Metric("Scanned", str(recap["scanned_count"])))
-    metrics.append(Metric("Duration", format_duration(recap["duration"])))
+    metrics.append(Metric("Selected", str(len(fields["datasets"])), ALL_STATUSES))
+    metrics.append(Metric("Scanned", str(fields["scanned_count"])))
     return metrics
 
 
-def build_tag_lists(recap: dict[str, Any]) -> list[TagList]:
+def build_tag_lists(fields: dict[str, Any]) -> list[TagList]:
     """Return the lists of tags of the run: the included tags, unless it includes all datasets, then the excluded tags.
 
     An included tag on no dataset selects nothing: it stands out, it may be a typo.
     """
     tag_lists = []
-    if recap["included_scope"] != INCLUDE_ALL_DATASETS:
+    if fields["included_scope"] != INCLUDE_ALL_DATASETS:
         tag_lists.append(
-            TagList("Included", "included_tags", recap["included_match"], recap["included_tag_counts"], True)
+            TagList("Included", "included_tags", fields["included_match"], fields["included_tag_counts"], True)
         )
-    if recap["excluded_tags"]:
+    if fields["excluded_tags"]:
         tag_lists.append(
-            TagList("Excluded", "excluded_tags", recap["excluded_match"], recap["excluded_tag_counts"], False)
+            TagList("Excluded", "excluded_tags", fields["excluded_match"], fields["excluded_tag_counts"], False)
         )
     return tag_lists
 
@@ -321,15 +316,15 @@ def build_tag_section(tag_list: TagList) -> Section:
     return Section(f"{tag_list.name} tags", note, chips, in_second_table=True)
 
 
-def build_sections(recap: dict[str, Any]) -> list[Section]:
+def build_sections(fields: dict[str, Any]) -> list[Section]:
     """Return the included tags, or that the run includes all datasets, then the excluded tags."""
     sections = []
-    if recap["included_scope"] == INCLUDE_ALL_DATASETS:
+    if fields["included_scope"] == INCLUDE_ALL_DATASETS:
         sections.append(Section(INCLUDE_LABEL, text="All datasets of the project."))
-    return sections + [build_tag_section(tag_list) for tag_list in build_tag_lists(recap)]
+    return sections + [build_tag_section(tag_list) for tag_list in build_tag_lists(fields)]
 
 
-def build_table(recap: dict[str, Any]) -> Table:
+def build_table(fields: dict[str, Any]) -> Table:
     """Return the table of the selected datasets."""
     rows = [
         {
@@ -344,9 +339,9 @@ def build_table(recap: dict[str, Any]) -> Table:
             "type": row["type"],
             "duration": round_duration(row["duration"]),
         }
-        for row in recap["datasets"]
+        for row in fields["datasets"]
     ]
-    if recap["included_scope"] == INCLUDE_ALL_DATASETS:
+    if fields["included_scope"] == INCLUDE_ALL_DATASETS:
         empty_message = "This project has no dataset."
     else:
         empty_message = "No dataset of this project matches the included tags."
@@ -361,22 +356,22 @@ def build_table(recap: dict[str, Any]) -> Table:
     )
 
 
-def build_tag_table(recap: dict[str, Any], metrics: list[Metric]) -> Optional[Table]:
+def build_tag_table(fields: dict[str, Any], metrics: list[Metric]) -> Optional[Table]:
     """Return one row per tag of the form, or None if the form has no tag.
 
     A row gives the list of the tag, whether it is on a dataset of the project, how many, then the selected datasets
-    with the tag in each status of the figures, from the rows of the recap. A count of 0 shows nothing.
+    with the tag in each status of the figures, from the dataset rows of the run. A count of 0 shows nothing.
 
     :param metrics: the figures of the run: a column follows each figure of a status, in their order
     """
-    tag_lists = build_tag_lists(recap)
+    tag_lists = build_tag_lists(fields)
     if not tag_lists:
         return None
 
     statuses = [metric.status for metric in metrics if metric.status in STATUS_LABELS]
     selected: Counter[tuple[str, str, str]] = Counter(
         (tag_list.row_field, tag, row["status"])
-        for row in recap["datasets"]
+        for row in fields["datasets"]
         for tag_list in tag_lists
         for tag in row[tag_list.row_field]
     )
@@ -408,15 +403,17 @@ def build_tag_table(recap: dict[str, Any], metrics: list[Metric]) -> Optional[Ta
     )
 
 
-def build_recap_page(recap: dict[str, Any]) -> RecapPage:
+def build_recap_page(fields: dict[str, Any], record: RunRecord) -> RecapPage:
     """Return what the HTML recap shows: the selected datasets, and, if the form has tags, the Tags table."""
-    metrics = build_metrics(recap)
+    metrics = build_metrics(fields)
     return RecapPage(
-        banners=build_banners(recap),
+        banners=build_banners(fields),
         metrics=metrics,
-        sections=build_sections(recap),
-        table=build_table(recap),
-        summary=build_summary(recap),
-        options=build_options(recap["options"], {name: OPTION_LABELS[name] for name in SHOWN_OPTIONS}, OPTION_DEFAULTS),
-        second_table=build_tag_table(recap, metrics),
+        sections=build_sections(fields),
+        table=build_table(fields),
+        summary=build_summary(fields, record),
+        options=build_options(
+            fields["options"], {name: OPTION_LABELS[name] for name in SHOWN_OPTIONS}, OPTION_DEFAULTS
+        ),
+        second_table=build_tag_table(fields, metrics),
     )

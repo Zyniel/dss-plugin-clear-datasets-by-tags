@@ -11,6 +11,7 @@ from typing import Any, Optional
 from core.macro import MaintenanceMacro, RunBlockedError, WorkFailure
 from core.options import read_recap_options, read_run_options
 from core.project import list_project_datasets
+from core.record import RunRecord
 from recap.page import (
     ALL_STATUSES,
     COLUMN_STATUS,
@@ -45,7 +46,7 @@ class SampleMacro(MaintenanceMacro):
     def run(
         self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
     ) -> dict[str, Any]:
-        """Mark each dataset, and return the recap.
+        """Mark each dataset, and return the fields of the macro.
 
         :raises ValueError: if the "Summary" section of the form is not valid
         :raises RunBlockedError: when config["stop"] is set, as a blocker would
@@ -67,25 +68,24 @@ class SampleMacro(MaintenanceMacro):
             "datasets": rows,
         }
 
-    def describe_counts(self, recap: dict[str, Any]) -> str:
+    def describe_counts(self, fields: dict[str, Any]) -> str:
         """Return the number of datasets."""
-        return f"{len(recap['datasets'])} datasets"
+        return f"{len(fields['datasets'])} datasets"
 
-    def build_recap_rows(self, recap: dict[str, Any]) -> list[list[str]]:
+    def build_recap_rows(self, fields: dict[str, Any]) -> list[list[str]]:
         """Return one row per dataset: its name and its status."""
-        return [[row["name"], row["status"]] for row in recap["datasets"]]
+        return [[row["name"], row["status"]] for row in fields["datasets"]]
 
-    def build_recap_page(self, recap: dict[str, Any]) -> RecapPage:
+    def build_recap_page(self, fields: dict[str, Any], record: RunRecord) -> RecapPage:
         """Return a page with one figure and the table of the datasets."""
         columns = [Column("name", "Dataset", pinned=True), Column("status", "Status", COLUMN_STATUS)]
-        table = Table("Datasets", columns, STATUSES, recap["datasets"], "No dataset.", "Search", "sample.csv")
-        metrics = [Metric("Datasets", str(len(recap["datasets"])), status=ALL_STATUSES)]
-        summary = {"run_id": recap["run_id"], "run_by": recap["run_by"], "datasets": recap["datasets"]}
-        return RecapPage(recap["banners"], metrics, [], table, summary)
+        table = Table("Datasets", columns, STATUSES, fields["datasets"], "No dataset.", "Search", "sample.csv")
+        metrics = [Metric("Datasets", str(len(fields["datasets"])), status=ALL_STATUSES)]
+        return RecapPage(fields["banners"], metrics, [], table, {"datasets": fields["datasets"]})
 
-    def describe_failures(self, recap: dict[str, Any]) -> Optional[WorkFailure]:
+    def describe_failures(self, fields: dict[str, Any]) -> Optional[WorkFailure]:
         """Return the names of the failed datasets, or None."""
-        failed = [row["name"] for row in recap["datasets"] if row["status"] == STATUS_FAILED]
+        failed = [row["name"] for row in fields["datasets"] if row["status"] == STATUS_FAILED]
         return WorkFailure(f"Failed: {', '.join(failed)}.", 'Click "Failed".') if failed else None
 
 

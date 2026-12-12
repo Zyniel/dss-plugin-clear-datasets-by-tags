@@ -18,7 +18,7 @@ The Python conventions of this repository that ruff cannot check. Ruff checks th
 
 - A record with fixed fields is a `NamedTuple`.
 - A record that becomes JSON as it is, or that the code fills in steps, is a `TypedDict`, such as `DatasetRow` or `GridCdn`. `json.dumps` would write a `NamedTuple` as a list.
-- A plain `dict` holds data whose keys vary: the recap, since each macro has its own fields, and the rows of a `Table`, whose keys are the column fields.
+- A plain `dict` holds data whose keys vary: the fields of a macro, which `run()` returns, since each macro has its own, and the rows of a `Table`, whose keys are the column fields.
 - A field of several items is a `list`. With a default, it is a `Sequence` with `()` as the default, such as `Section.chips`: a list default would be shared by every instance.
 
 ## Errors as text
