@@ -2,7 +2,7 @@
 
 Issues and specs are GitHub issues. Use the `gh` CLI from the clone, which gives it the repo.
 
-- **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`. Issues and PRs share one number sequence: when `#42` is no issue, it is `gh pr view 42`.
+- **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`. Use `--json`. Piped, as in the shell of an agent, `gh issue view <number> --comments` prints only the comments, without the title and the body: for an issue with none, it prints nothing and exits 0. Issues and PRs share one number sequence: when `#42` is no issue, it is `gh pr view 42`.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`, with `--label` and `--state` filters.
 - **Sub-issue**: `gh issue create --parent <parent>`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards.
 - **Blocking**: GitHub's native issue dependencies, which its UI shows: `gh issue create --blocked-by <blocker>`, or `gh issue edit <child> --add-blocked-by <blocker>` afterwards. `gh issue view <n> --json blockedBy` lists the blockers.

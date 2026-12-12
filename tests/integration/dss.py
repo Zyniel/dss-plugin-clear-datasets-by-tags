@@ -143,7 +143,7 @@ def run_macro(project: Any, macro_id: str, params: dict[str, Any]) -> dict[str, 
 
 
 def row_of(recap: dict[str, Any], name: str) -> dict[str, Any]:
-    """Return the recap row of a dataset of Clear Datasets by Tags."""
+    """Return the recap row of a dataset in a recap of the Clear Datasets by Tags macro."""
     rows: list[dict[str, Any]] = [row for row in recap["datasets"] if row["name"] == name]
     assert len(rows) == 1, f"{name} is not once in the recap: {[row['name'] for row in recap['datasets']]}"
     return rows[0]

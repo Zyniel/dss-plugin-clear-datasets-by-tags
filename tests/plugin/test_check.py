@@ -1,4 +1,4 @@
-"""Tests of check.py, which runs the checks of the CI: its environment, and its mode that runs only the tests.
+"""Tests of check.py, which runs the checks of the CI: its environment, its mode that runs only the tests, its output.
 
 The tests jobs of the CI run that mode, one Python each. See docs/development.md.
 """
@@ -14,13 +14,18 @@ import check
 from support.dataiku_stub import ROOT
 
 
-def record_runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], dict[str, Any]]]:
-    """Make every command that check.py runs pass without running it, and return those commands, with their options."""
+def record_runs(
+    monkeypatch: pytest.MonkeyPatch, returncode: int = 0, stdout: str = ""
+) -> list[tuple[list[str], dict[str, Any]]]:
+    """Stand in for every command that check.py runs, and return those commands, with their options.
+
+    Each one ends with the return code and the output given: by default, it passes and prints nothing.
+    """
     runs: list[tuple[list[str], dict[str, Any]]] = []
 
     def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
         runs.append((command, options))
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+        return subprocess.CompletedProcess(command, returncode, stdout=stdout, stderr="")
 
     monkeypatch.setattr(subprocess, "run", run)
     return runs
@@ -45,6 +50,35 @@ def test_tests_on_a_python_runs_pytest_on_that_python_and_nothing_else(
     assert exit_code == 0
     assert [command for command, _ in runs] == [command]
     assert capsys.readouterr().out == f"ok   pytest on Python {version}\n"
+
+
+@pytest.mark.parametrize(
+    ("last_line", "counts"),
+    [
+        pytest.param("===== 725 passed, 24 skipped in 12.34s =====", "725 passed, 24 skipped", id="passed and skipped"),
+        pytest.param("===== 3 passed, 1 warning in 75.20s (0:01:15) =====", "3 passed, 1 warning", id="past a minute"),
+    ],
+)
+def test_a_run_of_pytest_that_passes_prints_its_counts_next_to_ok(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], last_line: str, counts: str
+) -> None:
+    record_runs(monkeypatch, stdout=f"tests/core/test_options.py ....    [100%]\n\n{last_line}\n")
+
+    check.main(["--tests-on", "3.13"])
+
+    assert capsys.readouterr().out == f"ok   pytest on Python 3.13: {counts}\n"
+
+
+def test_a_run_of_pytest_that_fails_prints_its_output_as_it_is(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = "FAILED tests/core/test_options.py::test_a_value\n===== 1 failed, 2 passed in 0.12s =====\n"
+    record_runs(monkeypatch, returncode=1, stdout=output)
+
+    exit_code = check.main(["--tests-on", "3.13"])
+
+    assert exit_code == 1
+    assert capsys.readouterr().out == f"FAIL pytest on Python 3.13\n{output}\n"
 
 
 def test_tests_on_a_python_that_the_checks_do_not_test_fails_with_the_versions_they_test() -> None:
