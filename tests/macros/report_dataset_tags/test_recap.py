@@ -72,10 +72,10 @@ def test_describe_counts_for_the_log() -> None:
 def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
     fields = make_run().fields
 
-    records = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(fields)]
+    rows_by_column = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(fields)]
 
     assert MACRO.summary_columns == SUMMARY_COLUMNS
-    assert [(r["tag"], r["tag_category"], r["tag_status"], r["dataset"]) for r in records] == [
+    assert [(r["tag"], r["tag_category"], r["tag_status"], r["dataset"]) for r in rows_by_column] == [
         ("old", "", "UNUSED", ""),
         ("Stage:Raw", "Stage", "USED", "a"),
         ("Stage:Rwa", "Stage", "UNKNOWN", "b"),
@@ -83,8 +83,8 @@ def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
         ("", "", "UNTAGGED", "c"),
         ("", "", "UNTAGGED", "d"),
     ]
-    assert records[1]["dataset_type"] == "PostgreSQL"
-    assert records[0]["dataset_type"] == ""
+    assert rows_by_column[1]["dataset_type"] == "PostgreSQL"
+    assert rows_by_column[0]["dataset_type"] == ""
 
 
 def test_nothing_in_the_work_of_a_macro_that_only_reads_can_fail() -> None:

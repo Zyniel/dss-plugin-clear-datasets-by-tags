@@ -1,7 +1,7 @@
 """Tests of the shared runner, with a minimal macro.
 
-First the finished run that run_to_end() returns: its recap, its summary dataset, its outcome and its page. Then what
-run_macro() adds: the end of the log, the error of a failed run, and the HTML recap.
+First the finished run that run_to_end() returns: its run record, the fields of the macro, its summary dataset, its
+outcome and its page. Then what run_macro() adds: the end of the log, the error of a failed run, and the HTML recap.
 """
 
 import json
@@ -74,7 +74,7 @@ def logged_summary(caplog: pytest.LogCaptureFixture) -> dict[str, Any]:
     return summary
 
 
-# The finished run: its recap and its summary dataset
+# The finished run: its run record, the fields of the macro and its summary dataset
 
 
 def test_the_run_record_says_which_macro_ran_who_ran_it_when_and_how_long() -> None:

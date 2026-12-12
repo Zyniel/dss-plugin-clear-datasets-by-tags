@@ -226,8 +226,8 @@ def without_durations(rows: list[list[str]]) -> list[list[str]]:
 
 
 def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> None:
-    # The two macros give the same recap, but for the macro: the JSON recap, the summary dataset and the HTML recap
-    # are built from it.
+    # The two macros give the same fields, but for the macro: the JSON recap, the summary dataset and the HTML recap
+    # are built from them.
     typed_one_by_one = {"included_tags": ["Stage:Raw", "tmp"], "excluded_tags": ["Stage:Gold"], **REAL_RUN}
     in_texts = {"included_tags_text": 'Stage:Raw\ntmp, "Stage:Raw"', "excluded_tags_text": "Stage:Gold", **REAL_RUN}
     project = make_stage_project()
