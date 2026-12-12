@@ -1,4 +1,4 @@
-"""Tests that the docs for developers, the notes, the code and the tests name each macro as the glossary says.
+"""Tests that the docs, the notes of the next release, the code and the tests name each macro as the glossary says.
 
 The glossary says "the <name> macro", and "the Clear Datasets by Tags plugin", never a name alone. These tests check
 the docs for developers, the notes of the next release, the alt texts of the README, the comments and docstrings of
