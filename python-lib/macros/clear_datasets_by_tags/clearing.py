@@ -15,7 +15,6 @@ from core.options import (
     RUN_OPTION_LABELS,
     describe_unchecked,
     read_checkbox,
-    read_recap_options,
     read_run_options,
 )
 from core.project import (
@@ -125,18 +124,14 @@ class DatasetRow(TypedDict):
     duration: Optional[float]  # The seconds the clear took. None when it was not tried.
 
 
-def read_options(config: dict[str, Any], project_key: str) -> dict[str, Any]:
-    """Return the options of the form.
+def read_options(config: dict[str, Any]) -> dict[str, Any]:
+    """Return the options of the form, with its "Run" section. The runner reads its "Summary" section.
 
     Any value that is not a real true or false gives the default: a simulation, shared datasets
-    cleared, partitioned and recipe-less datasets skipped, and the earlier runs kept in the summary
-    dataset.
-
-    :raises ValueError: if the summary dataset belongs to another project, or if none is picked while checked
+    cleared, partitioned and recipe-less datasets skipped.
     """
     options = {name: read_checkbox(config, name, default) for name, default in OPTION_DEFAULTS.items()}
     options.update(read_run_options(config))
-    options.update(read_recap_options(config, project_key))
     return options
 
 
@@ -144,6 +139,7 @@ def decide(
     tagged: TaggedDataset,
     rules: TagRules,
     options: dict[str, Any],
+    summary_dataset_name: Optional[str],
     shared_datasets: Optional[dict[str, list[str]]],
     datasets_without_recipe: Optional[set[str]],
 ) -> DatasetRow:
@@ -151,6 +147,8 @@ def decide(
 
     A dataset to clear gets the status TO_CLEAR: step 2 clears it, or marks it WOULD_BE_CLEARED in a simulation.
     The detail says why it is selected, excluded or skipped.
+
+    :param summary_dataset_name: the summary dataset of the run, which is never cleared, or None
     """
     dataset = tagged.dataset
     name = dataset["name"]
@@ -188,7 +186,7 @@ def decide(
     if tagged.is_excluded:
         row["status"], row["detail"] = STATUS_EXCLUDED, describe_match("excluded", rules.excluded_match)
         return row
-    if name == options["recap_dataset"]:
+    if name == summary_dataset_name:
         return skip(SKIP_SUMMARY_DATASET, "Is the summary dataset")
     if dataset.get("managed") is not True:
         # DSS does not manage the data of an external dataset, so it is never cleared.
@@ -341,6 +339,7 @@ def run_clearing(
     project: Any,
     project_key: str,
     config: dict[str, Any],
+    summary_dataset_name: Optional[str],
     progress_callback: Callable[[int], None],
     tag_form: TagForm,
 ) -> dict[str, Any]:
@@ -349,6 +348,7 @@ def run_clearing(
     :param project: project handle from dataiku.api_client()
     :param project_key: key of this project
     :param config: values of the macro form
+    :param summary_dataset_name: the summary dataset of the run, which is never cleared, or None
     :param progress_callback: called with the percentage of datasets processed
     :param tag_form: where the form of the macro gives its tags
     :raises ValueError: if the form is not valid, or gives a value in the tag fields of the other macro, before
@@ -357,7 +357,7 @@ def run_clearing(
     """
     refuse_tag_fields_of_another_form(config, tag_form)
     rules = read_tag_rules(config, tag_form.fields)
-    options = read_options(config, project_key)
+    options = read_options(config)
     simulate = options["simulate"]
 
     logger.info("%s", "Simulation, nothing is cleared" if simulate else "Real run, data is cleared")
@@ -403,7 +403,7 @@ def run_clearing(
     excluded_tag_counts = {tag: count_datasets_with_tag(project_datasets, tag) for tag in rules.excluded_tags}
 
     rows = [
-        decide(tagged, rules, options, shared_datasets, datasets_without_recipe)
+        decide(tagged, rules, options, summary_dataset_name, shared_datasets, datasets_without_recipe)
         for tagged in select_datasets(project_datasets, rules)
     ]
     rows.sort(key=lambda row: row["name"])

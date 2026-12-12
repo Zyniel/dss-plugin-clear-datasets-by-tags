@@ -34,9 +34,14 @@ class ClearDatasetsByTagsMacro(MaintenanceMacro):
     tag_form = TagForm(TAGS_ONE_BY_ONE, TAG_TEXTS, CSV_LABEL)
 
     def run(
-        self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
+        self,
+        project: Any,
+        project_key: str,
+        config: dict[str, Any],
+        summary_dataset_name: Optional[str],
+        progress_callback: Callable[[int], None],
     ) -> dict[str, Any]:
-        return run_clearing(project, project_key, config, progress_callback, self.tag_form)
+        return run_clearing(project, project_key, config, summary_dataset_name, progress_callback, self.tag_form)
 
     def describe_counts(self, fields: dict[str, Any]) -> str:
         return describe_counts(fields)

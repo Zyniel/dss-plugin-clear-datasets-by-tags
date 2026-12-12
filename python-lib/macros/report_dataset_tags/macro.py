@@ -27,7 +27,12 @@ class ReportDatasetTagsMacro(MaintenanceMacro):
     summary_columns = SUMMARY_COLUMNS
 
     def run(
-        self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
+        self,
+        project: Any,
+        project_key: str,
+        config: dict[str, Any],
+        summary_dataset_name: Optional[str],
+        progress_callback: Callable[[int], None],
     ) -> dict[str, Any]:
         return run_report(project, project_key, config, progress_callback)
 

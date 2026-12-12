@@ -4,8 +4,9 @@ The runner keeps it apart from the fields of the macro, and builds it once, at t
 The macro lays out its page with it, and recap/html.py shows its context line and its summary dataset from it.
 """
 
-from typing import NamedTuple, Optional
+from typing import Any, NamedTuple, Optional
 
+from core.options import SummaryOptions
 from recap.dataset import SummaryDatasetResult
 from recap.page import Banner
 
@@ -28,10 +29,20 @@ class RunRecord(NamedTuple):
     run_by: str  # The login of the user who ran it, or "" when DSS does not give it.
     started_at: str  # In UTC, such as "2026-11-02T19:10:00Z".
     duration: float  # The seconds of the work of the macro.
+    summary_options: SummaryOptions  # The options of the "Summary" section, which the runner reads before the work.
     # How the run wrote its summary dataset, or None when the form asks for none.
     summary_dataset: Optional[SummaryDatasetResult]
     outcome: str  # OUTCOME_SUCCESS, OUTCOME_WARNING or OUTCOME_FAILED, of core/problems.py.
     problems: list[Problem]  # The failure of the work first, then the summary dataset.
+
+    def all_options(self, options: dict[str, Any]) -> dict[str, Any]:
+        """Return the options of the form of the run: those of the macro, then the "Summary" options.
+
+        The JSON recap and the settings of the recap give them in this order.
+
+        :param options: the options of the form of the macro, as the fields of the macro give them
+        """
+        return {**options, **self.summary_options}
 
     @property
     def written_summary_dataset(self) -> Optional[SummaryDatasetResult]:

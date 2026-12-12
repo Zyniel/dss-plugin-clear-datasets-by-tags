@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from core.macro import MaintenanceMacro
+from core.options import SummaryOptions
 from core.problems import OUTCOME_SUCCESS
 from core.record import RunRecord
 from core.runner import FinishedRun, run_to_end
@@ -28,7 +29,10 @@ def run(
 
 
 def make_run_record(**values: Any) -> RunRecord:
-    """Return the run record of a run of the sample macro on the fake project by jdoe, unless values say otherwise."""
+    """Return the run record of a run of the sample macro on the fake project by jdoe, unless values say otherwise.
+
+    Its "Summary" options are those of a form left at its defaults: no summary dataset.
+    """
     record = RunRecord(
         run_id="r1",
         macro_id="sample-macro",
@@ -37,6 +41,9 @@ def make_run_record(**values: Any) -> RunRecord:
         run_by="jdoe",
         started_at="2026-11-02T19:10:00Z",
         duration=90.0,
+        summary_options=SummaryOptions(
+            recap_to_dataset=False, recap_dataset=None, recap_append=True, on_recap_error="CONTINUE"
+        ),
         summary_dataset=None,
         outcome=OUTCOME_SUCCESS,
         problems=[],

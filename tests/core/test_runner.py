@@ -99,13 +99,64 @@ def test_the_run_record_says_how_the_run_wrote_its_summary_dataset() -> None:
     assert (record.outcome, record.problems) == ("SUCCESS", [])
 
 
+def test_the_run_record_keeps_the_summary_options() -> None:
+    config = {"recap_dataset": "r", "recap_append": False, "on_recap_error": "FAIL"}
+
+    record = run(MACRO, make_project(), config, FakeRecapDataset()).record
+
+    assert record.summary_options == {
+        "recap_to_dataset": True,
+        "recap_dataset": "r",
+        "recap_append": False,
+        "on_recap_error": "FAIL",
+    }
+
+
+@pytest.mark.parametrize(
+    ("config", "message"),
+    [
+        ({"recap_dataset": "OTHER.r"}, "The summary dataset must belong to this project, not to project OTHER."),
+        ({"recap_to_dataset": True, "recap_dataset": ""}, 'Pick a summary dataset, or uncheck "Write to a dataset".'),
+    ],
+    ids=["dataset of another project", "no dataset picked"],
+)
+def test_a_summary_section_that_is_not_valid_is_refused_and_the_work_never_runs(
+    config: dict[str, Any], message: str
+) -> None:
+    progress: list[int] = []
+    summary_dataset = FakeRecapDataset()
+
+    # The sample macro does not read the "Summary" section: the runner does, before the work.
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        run(MACRO, make_project(), config, summary_dataset, progress.append)
+
+    assert progress == []  # The sample macro reports its progress at the end of its work.
+    assert (summary_dataset.schema, summary_dataset.rows) == ([], [])
+
+
+def test_the_summary_options_are_logged_on_a_line_of_their_own_before_the_work(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+
+    run(MACRO, make_project(), {"recap_dataset": "r", "recap_append": False}, FakeRecapDataset())
+
+    # Right after the line that says who runs which macro on which project.
+    start = caplog.messages.index("Sample Macro | project TEST | run by jdoe")
+    assert caplog.messages[start + 1] == (
+        "Summary options: {'recap_to_dataset': True, 'recap_dataset': 'r', 'recap_append': False, "
+        "'on_recap_error': 'CONTINUE'}"
+    )
+
+
 def test_the_runner_adds_nothing_to_the_fields_of_the_macro() -> None:
     config = {"fail": ["d2"], "on_error": "CONTINUE", "recap_dataset": "r"}
 
     fields = run(MACRO, make_project(), config, make_unwritable_summary_dataset()).fields
 
     # What run() of the sample macro returns, and nothing else: the run record holds the rest.
-    assert list(fields) == ["options", "banners", "notices", "blockers", "datasets"]
+    assert list(fields) == ["options", "banners", "notices", "datasets"]
+    assert fields["options"] == {"on_error": "CONTINUE"}  # The options of its form, without the "Summary" options.
 
 
 def test_the_summary_dataset_gets_the_columns_of_every_run_then_those_of_the_macro() -> None:

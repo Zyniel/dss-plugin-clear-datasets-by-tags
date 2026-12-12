@@ -15,7 +15,7 @@ import logging
 from collections.abc import Callable
 from typing import Any, Optional, TypedDict
 
-from core.options import read_checkbox, read_recap_options
+from core.options import read_checkbox
 from core.project import list_project_datasets
 from recap.page import TONE_CAUTION, Banner
 from recap.text import describe_dss_error
@@ -50,14 +50,12 @@ class TagRow(TypedDict):
     datasets: list[str]  # Empty for an unused tag.
 
 
-def read_options(config: dict[str, Any], project_key: str) -> dict[str, Any]:
-    """Return the options of the form. An "on_error" sent through the API is ignored.
+def read_options(config: dict[str, Any]) -> dict[str, Any]:
+    """Return the options of the form. The runner reads its "Summary" section.
 
-    :raises ValueError: if the summary dataset belongs to another project, or if none is picked while checked
+    An "on_error" sent through the API is ignored: this macro only reads, so it has no "Run" section.
     """
-    options = {name: read_checkbox(config, name, default) for name, default in OPTION_DEFAULTS.items()}
-    options.update(read_recap_options(config, project_key))
-    return options
+    return {name: read_checkbox(config, name, default) for name, default in OPTION_DEFAULTS.items()}
 
 
 def read_project_tags(project: Any) -> list[str]:
@@ -109,9 +107,8 @@ def run_report(
     :param project_key: key of this project
     :param config: values of the macro form
     :param progress_callback: called with 100 at the end
-    :raises ValueError: if the form is not valid
     """
-    options = read_options(config, project_key)
+    options = read_options(config)
     logger.info("Options: %s", options)
     notices: list[Banner] = []  # What the reader must know. The run goes on.
 
@@ -167,7 +164,6 @@ def run_report(
     return {
         "options": options,
         "notices": notices,
-        "blockers": [],
         "categories_checked": categories is not None,
         "known_categories": None if categories is None else sorted(categories),
         "scanned_count": len(datasets),

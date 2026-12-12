@@ -375,6 +375,25 @@ def test_a_refused_form_changes_nothing(
     assert project.cleared == []
 
 
+@pytest.mark.parametrize(
+    ("macro", "tags"),
+    [
+        pytest.param(MACRO, {"excluded_tags": ["Stage:Gold"]}, id="Clear Datasets by Tags"),
+        pytest.param(CSV_MACRO, {"included_tags_text": 'tmp, "Stage:Gold'}, id="Clear Datasets by Tags (CSV)"),
+    ],
+)
+def test_a_form_whose_tags_and_summary_section_are_both_not_valid_is_refused_for_its_summary_section(
+    macro: MaintenanceMacro, tags: dict[str, Any]
+) -> None:
+    project = make_stage_project()
+
+    # The runner reads the "Summary" section before the work, which reads the tags.
+    with pytest.raises(ValueError, match=r"^The summary dataset must belong to this project, not to project OTHER\.$"):
+        run(macro, project, {**tags, "recap_dataset": "OTHER.recap", **REAL_RUN})
+
+    assert project.cleared == []
+
+
 # Tags on no dataset
 
 
@@ -741,6 +760,19 @@ def test_the_log_gives_the_selection(caplog: pytest.LogCaptureFixture, config: d
     run(MACRO, FakeProject([]), config)
 
     assert expected in caplog.messages
+
+
+def test_the_log_gives_the_options_of_the_form_after_the_summary_options(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+
+    run(MACRO, FakeProject([]), {"included_tags": ["a"], "purge_shared": False, "recap_dataset": "recap"})
+
+    summary_options = next(i for i, message in enumerate(caplog.messages) if message.startswith("Summary options: "))
+    options = caplog.messages.index(
+        "Options: {'simulate': True, 'purge_shared': False, 'purge_partitioned': False, 'purge_without_recipe': False, "
+        "'on_error': 'FAIL'}"
+    )
+    assert summary_options < options
 
 
 # Clearing and reporting

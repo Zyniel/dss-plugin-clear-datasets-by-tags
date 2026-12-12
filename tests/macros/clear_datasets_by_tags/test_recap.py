@@ -67,9 +67,6 @@ def make_fields(rows: list[dict[str, Any]], **values: Any) -> dict[str, Any]:
             "purge_partitioned": False,
             "purge_without_recipe": False,
             "on_error": "FAIL",
-            "recap_dataset": "",
-            "recap_append": True,
-            "on_recap_error": "CONTINUE",
         },
         "included_scope": "TAGS",
         "included_tags": ["a"],
@@ -528,6 +525,11 @@ def test_the_json_recap_has_the_fields_of_the_automation_guide_in_their_order() 
         *("included_tags", "included_match", "excluded_tags", "excluded_match"),
         *("included_tag_counts", "excluded_tag_counts", "sharing_checked", "recipes_checked", "notices", "blockers"),
         *("counts", "duration_seconds", "recap_dataset", "datasets", "outcome", "problems"),
+    ]
+    # The options of the form of the macro, then the "Summary" options, which the run record holds.
+    assert list(summary["options"]) == [
+        *("simulate", "purge_shared", "purge_partitioned", "purge_without_recipe", "on_error"),
+        *("recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"),
     ]
     assert summary["duration_seconds"] == round(finished.record.duration, 3)
     assert summary["recap_dataset"] == {"name": "recap", "rows_written": 1, "error": ""}
