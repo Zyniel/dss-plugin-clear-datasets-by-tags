@@ -30,13 +30,11 @@ class MaintenanceMacro(ABC):
 
     run() returns the fields of the macro, a dict, with at least:
 
-    - "options": the options of the form, including those of read_recap_options(), and of
-      read_run_options() for a macro that changes data;
-    - "notices": what the reader must know, the run went on, as a list of Banner;
-    - "blockers": why a real run would stop. Only a simulation returns with blockers.
+    - "options": the options of its form, with those of read_run_options() for a macro that changes data, but
+      without the options of the "Summary" section: the runner reads them, and keeps them in the run record;
+    - "notices": what the reader must know, the run went on, as a list of Banner.
 
-    A macro that changes data also returns "simulate": True when the run changed nothing. A macro
-    that only reads, such as the Report Dataset Tags macro, has no simulation.
+    Its other fields are its own, such as "simulate" and "blockers" of the Clear Datasets by Tags macro.
 
     The runner adds nothing to these fields: it keeps what every run has in the run record, RunRecord of
     core/record.py. Each method receives the fields of the macro, and build_recap_page() the run record too.
@@ -49,14 +47,21 @@ class MaintenanceMacro(ABC):
 
     @abstractmethod
     def run(
-        self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
+        self,
+        project: Any,
+        project_key: str,
+        config: dict[str, Any],
+        summary_dataset_name: Optional[str],
+        progress_callback: Callable[[int], None],
     ) -> dict[str, Any]:
         """Do the work and return the fields of the macro.
 
         :param project: project handle from dataiku.api_client()
         :param config: values of the macro form
+        :param summary_dataset_name: the summary dataset of the run, which the work leaves alone, or None when the
+            form asks for none. The runner reads it in the "Summary" section of the form, before the work.
         :param progress_callback: called with the percentage of the work done
-        :raises ValueError: if the form is not valid, before changing anything
+        :raises ValueError: if the form, other than its "Summary" section, is not valid, before changing anything
         :raises RunBlockedError: in a real run, if a blocker stops it, before changing anything
         """
 
@@ -76,7 +81,8 @@ class MaintenanceMacro(ABC):
         """Return what the HTML recap shows of the macro, with the JSON recap of the macro in its summary.
 
         The summary holds the fields of the macro as plain JSON data, in the order of its automation guide, with the
-        fields of the run record that sit among them: "duration_seconds" and "recap_dataset". The runner then adds to
+        fields of the run record that sit among them: "options", the options of the macro then the "Summary" options,
+        as RunRecord.all_options() gives them, "duration_seconds" and "recap_dataset". The runner then adds to
         the page what every recap shows: see finish_page() of core/runner.py. It writes the summary on the RECAP_JSON
         line of the log, and the HTML recap holds it in a hidden block, for the API.
         """

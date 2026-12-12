@@ -18,7 +18,7 @@ import logging
 from typing import Any, Optional
 
 from core.macro import WorkFailure
-from core.options import FAILING_ON_ERROR, ON_ERROR_FAIL
+from core.options import FAILING_ON_ERROR, ON_ERROR_FAIL, SummaryOptions
 from core.record import Problem, RunRecord
 from recap.dataset import SummaryDatasetResult
 from recap.page import TONE_CAUTION, TONE_DANGER, Banner
@@ -30,13 +30,18 @@ OUTCOME_FAILED = "FAILED"  # Something went wrong, and the form asked to fail th
 
 
 def build_problems(
-    failure: Optional[WorkFailure], options: dict[str, Any], summary_dataset: Optional[SummaryDatasetResult]
+    failure: Optional[WorkFailure],
+    options: dict[str, Any],
+    summary_dataset: Optional[SummaryDatasetResult],
+    summary_options: SummaryOptions,
 ) -> list[Problem]:
     """Return the problems of a run that went to its end: the failure of its work, then its summary dataset.
 
     :param failure: what failed in the work, as describe_failures() of the macro gives it
-    :param options: the options of the run: its choices for errors say which problem fails the run
+    :param options: the options of the form of the macro: "If an error occurs" says whether the failure fails the run
     :param summary_dataset: how the run wrote its summary dataset, or None when the form asks for none
+    :param summary_options: the "Summary" options: "If the summary is not written" says whether a summary dataset not
+        written fails the run
     """
     problems = []
     if failure:
@@ -48,7 +53,7 @@ def build_problems(
         problems.append(
             Problem(
                 f"Summary not written to dataset {name}. {error}",
-                options.get("on_recap_error") == ON_ERROR_FAIL,
+                summary_options["on_recap_error"] == ON_ERROR_FAIL,
                 Banner(TONE_CAUTION, "Summary not written.", f"Dataset {name}. {error}"),
             )
         )

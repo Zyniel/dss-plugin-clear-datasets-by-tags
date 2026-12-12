@@ -419,7 +419,8 @@ def to_html_script_json(data: Any) -> str:
 def build_options(options: dict[str, Any], checkbox_labels: dict[str, str], defaults: dict[str, Any]) -> list[Option]:
     """Return the options of a run for its recap: the checkboxes of the macro, then the options of every form.
 
-    :param options: the options of the run, as the macro read them
+    :param options: the options of the run: those of the macro, then the "Summary" options, as RunRecord.all_options()
+        gives them
     :param checkbox_labels: the label of each checkbox the recap shows, in the order of the form
     :param defaults: the default value of each checkbox, as the macro reads the form with
     """

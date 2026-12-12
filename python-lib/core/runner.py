@@ -1,4 +1,4 @@
-"""Run a macro: do its work, save its recap, work out its outcome, log it, and return it as HTML.
+"""Run a macro: read its "Summary" section, do its work, save its recap, work out its outcome, log it, return its HTML.
 
 run_to_end() runs a macro to its end and returns the finished run, with no HTML and without raising
 RunFailedError: the tests read it. run_macro(), which runnable.py calls, is run_to_end(), then the end
@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from typing import Any, NamedTuple, Optional
 
 from core.macro import MaintenanceMacro
+from core.options import read_recap_options
 from core.problems import (
     OUTCOME_FAILED,
     build_failure_message,
@@ -60,7 +61,12 @@ def read_run_by(client: Any) -> str:
 
 
 def save_recap(
-    macro: MaintenanceMacro, fields: dict[str, Any], run_values: list[str], open_dataset: Callable[[str], Any]
+    macro: MaintenanceMacro,
+    fields: dict[str, Any],
+    run_values: list[str],
+    name: str,
+    keep_earlier_runs: bool,
+    open_dataset: Callable[[str], Any],
 ) -> SummaryDatasetResult:
     """Write the recap to the summary dataset: the common columns, then those of the macro.
 
@@ -68,14 +74,15 @@ def save_recap(
 
     :param fields: what run() of the macro returned
     :param run_values: the values of the common columns, in the order of COMMON_SUMMARY_COLUMNS
+    :param name: the summary dataset, from the "Summary" options
+    :param keep_earlier_runs: "Append mode", from the "Summary" options
     """
-    name = fields["options"]["recap_dataset"]
     result = SummaryDatasetResult(name=name, rows_written=0, error="")
     try:
         rows = [[*run_values, *values] for values in macro.build_recap_rows(fields)]
         dataset = open_dataset(name)
         result["rows_written"] = write_recap_dataset(
-            dataset, COMMON_SUMMARY_COLUMNS + macro.summary_columns, rows, fields["options"]["recap_append"]
+            dataset, COMMON_SUMMARY_COLUMNS + macro.summary_columns, rows, keep_earlier_runs
         )
         logger.info("Summary written to dataset %s: %d rows", name, result["rows_written"])
     except Exception as error:
@@ -129,30 +136,37 @@ def run_to_end(
     open_dataset: Callable[[str], Any],
     run_by: str = "",
 ) -> FinishedRun:
-    """Run a macro to its end: do its work, write its summary dataset, work out its outcome and build its page.
+    """Run a macro to its end: read its "Summary" section, do its work, write its summary dataset, build its page.
+
+    The outcome is worked out once, after the summary dataset.
 
     It makes no HTML and does not raise RunFailedError: run_macro() does, after the end of the log.
 
     :param project: project handle from dataiku.api_client()
     :param open_dataset: returns a dataiku.Dataset of this project from its name, for the summary dataset
     :param run_by: the login of the user running the macro, from read_run_by()
-    :raises ValueError: if the form is not valid, before anything changes
+    :raises ValueError: if the form is not valid, before anything changes: its "Summary" section before the work, the
+        rest in the work
     :raises RunBlockedError: in a real run, if a blocker stops it, before anything changes
     """
     run_id = uuid.uuid4().hex
     started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     start_time = time.time()
     logger.info("%s | project %s | run by %s", macro.label, project_key, run_by or "unknown user")
+    # Before the work, for every macro: no macro reads this section, so none can forget it and fail after its work.
+    summary_options = read_recap_options(config, project_key)
+    logger.info("Summary options: %s", summary_options)
 
-    fields = macro.run(project, project_key, config, progress_callback)
+    summary_dataset_name = summary_options["recap_dataset"]
+    fields = macro.run(project, project_key, config, summary_dataset_name, progress_callback)
     duration = time.time() - start_time
-    options = fields["options"]
     summary_dataset = None
-    if options["recap_dataset"]:
+    if summary_dataset_name:
         run_values = [run_id, started_at, macro.id, project_key, run_by]
-        summary_dataset = save_recap(macro, fields, run_values, open_dataset)
+        keep_earlier_runs = summary_options["recap_append"]
+        summary_dataset = save_recap(macro, fields, run_values, summary_dataset_name, keep_earlier_runs, open_dataset)
     # The outcome, once: the macro says what failed in its work, and the summary dataset is written or has failed.
-    problems = build_problems(macro.describe_failures(fields), options, summary_dataset)
+    problems = build_problems(macro.describe_failures(fields), fields["options"], summary_dataset, summary_options)
     record = RunRecord(
         run_id=run_id,
         macro_id=macro.id,
@@ -161,6 +175,7 @@ def run_to_end(
         run_by=run_by,
         started_at=started_at,
         duration=duration,
+        summary_options=summary_options,
         summary_dataset=summary_dataset,
         outcome=decide_outcome(problems),
         problems=problems,

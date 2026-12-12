@@ -1,7 +1,9 @@
 """Read the options of a macro form.
 
 Every macro form ends with the "Summary" section. A macro that changes data also has the "Run"
-section, just before it. The options of these two sections are read here.
+section, just before it. The options of these two sections are read here: the runner reads the
+"Summary" section of every form, before the work, and a macro that changes data reads its "Run"
+section.
 
 Each section has its own choice for errors: "If an error occurs" for the work, in the "Run" section,
 and "If the summary is not written" for the summary dataset, in the "Summary" section.
@@ -10,7 +12,7 @@ The parameter names keep the word recap (recap_to_dataset, recap_dataset, recap_
 on_recap_error): scenarios and API calls use them. Everywhere else, it is the summary dataset.
 """
 
-from typing import Any, Optional
+from typing import Any, Optional, TypedDict
 
 # The values of "If an error occurs" and "If the summary is not written". DSS shows a macro run as a
 # success or a failure, never as a warning.
@@ -52,6 +54,15 @@ RECAP_OPTION_LABELS = {
     "recap_append": "Append mode",
     "on_recap_error": "If the summary is not written",
 }
+
+
+class SummaryOptions(TypedDict):
+    """The options of the "Summary" section of a form. The JSON recap gives them after the options of the macro."""
+
+    recap_to_dataset: bool
+    recap_dataset: Optional[str]  # The name of the summary dataset, or None when the form asks for none.
+    recap_append: bool
+    on_recap_error: str  # ON_ERROR_CONTINUE or ON_ERROR_FAIL.
 
 
 def read_checkbox(config: dict[str, Any], name: str, default: bool) -> bool:
@@ -105,17 +116,17 @@ def read_run_options(config: dict[str, Any]) -> dict[str, Any]:
     return {"on_error": read_choice(config, "on_error", RUN_ERROR_CHOICES, RUN_OPTION_DEFAULTS["on_error"])}
 
 
-def read_recap_options(config: dict[str, Any], project_key: str) -> dict[str, Any]:
-    """Return the options of the "Summary" section of the form.
+def read_recap_options(config: dict[str, Any], project_key: str) -> SummaryOptions:
+    """Return the options of the "Summary" section of the form. The runner reads it, before the work: no macro does.
 
     :raises ValueError: if the summary dataset belongs to another project, or if none is picked while checked
     """
     recap_dataset = read_recap_dataset_name(config, project_key)
-    return {
-        "recap_to_dataset": recap_dataset is not None,
-        "recap_dataset": recap_dataset,
-        "recap_append": read_checkbox(config, "recap_append", RECAP_OPTION_DEFAULTS["recap_append"]),
-        "on_recap_error": read_choice(
+    return SummaryOptions(
+        recap_to_dataset=recap_dataset is not None,
+        recap_dataset=recap_dataset,
+        recap_append=read_checkbox(config, "recap_append", RECAP_OPTION_DEFAULTS["recap_append"]),
+        on_recap_error=read_choice(
             config, "on_recap_error", RECAP_ERROR_CHOICES, RECAP_OPTION_DEFAULTS["on_recap_error"]
         ),
-    }
+    )

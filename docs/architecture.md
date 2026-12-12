@@ -59,15 +59,15 @@ Each macro defines a subclass of `MaintenanceMacro` (in `core/macro.py`) and one
 | `id` | The name of its folder in `python-runnables`, for example `clear-datasets-by-tags`. |
 | `label` | Its name on the Macros page, the same as in its `runnable.json`. |
 | `summary_columns` | The columns of its summary dataset, after the 5 common columns that the runner writes for every macro. |
-| `run()` | Does the work and returns the fields of the macro (a dict). Raises `ValueError` if the form is not valid, and `RunBlockedError` if a blocker stops a real run. Both happen before anything changes. |
+| `run()` | Does the work and returns the fields of the macro (a dict). It gets the name of the summary dataset, which the work leaves alone: the runner reads the "Summary" section of the form, and no macro does (step 2). Raises `ValueError` if the rest of the form is not valid, and `RunBlockedError` if a blocker stops a real run. Both happen before anything changes. |
 | `describe_counts()` | The totals of the run, for the log, from the fields of the macro. |
 | `build_recap_rows()` | The rows of the summary dataset, from the fields of the macro, with the values of its own columns only. |
-| `build_recap_page()` | The description of the HTML recap (`RecapPage`), from the fields of the macro and the run record, with the JSON recap of the macro in its `summary`: for the API, the hidden block of the HTML and the `RECAP_JSON` log line. It holds only what the macro shows: the runner adds the rest (step 5). |
+| `build_recap_page()` | The description of the HTML recap (`RecapPage`), from the fields of the macro and the run record, with the JSON recap of the macro in its `summary`: for the API, the hidden block of the HTML and the `RECAP_JSON` log line. It holds only what the macro shows: the runner adds the rest (step 6). |
 | `describe_failures()` | What failed in the work, from the fields of the macro, as a `WorkFailure`, or `None` when nothing failed. A `WorkFailure` has the message, as counts, such as "1 of 3 datasets failed, 2 cleared.", and a hint that only the banner shows, such as `Click "Failed" to list them.`. The runner asks it once, after the summary dataset: it shows it in a red banner, logs it, and fails the run with it when "If an error occurs" asks for it. A macro that only reads returns `None`. |
 
-The fields of the macro, the dict that `run()` returns, have at least `options`, `notices` (a list of `Banner`) and `blockers`. A macro that changes data also returns `simulate`. The runner adds nothing to them.
+The fields of the macro, the dict that `run()` returns, have at least `options`, the options of its form without the "Summary" options, and `notices` (a list of `Banner`). A macro that changes data reads its "Run" section itself, so `on_error` is in its `options`: the runner reads it there to work out the outcome. The other fields are the macro's own, such as `simulate` and `blockers` of the Clear Datasets by Tags macro. The runner adds nothing to them.
 
-The JSON recap keeps the order of the automation guide of each macro. The runner writes its first five fields, `run_id`, `macro`, `project_key`, `run_by` and `started_at`, and its last two, `outcome` and `problems`. In between, the macro lays out its fields, with the fields of the run record that sit among them: `duration_seconds`, from the duration of the run, and `recap_dataset`, from the result of the summary dataset.
+The JSON recap keeps the order of the automation guide of each macro. The runner writes its first five fields, `run_id`, `macro`, `project_key`, `run_by` and `started_at`, and its last two, `outcome` and `problems`. In between, the macro lays out its fields, with the fields of the run record that sit among them: `options`, its own options then the "Summary" options, as `RunRecord.all_options()` gives them, `duration_seconds`, from the duration of the run, and `recap_dataset`, from the result of the summary dataset.
 
 ## The run record
 
@@ -81,8 +81,9 @@ The runner keeps what every run has, whatever its macro, in the run record (`Run
 | `run_by` | The login of the user who ran it, or `""` when DSS does not give it. |
 | `started_at` | When it started, in UTC, such as `2026-11-02T19:10:00Z`. |
 | `duration` | How long the work of the macro took, in seconds. |
+| `summary_options` | The options of the "Summary" section of the form (`SummaryOptions`, in `core/options.py`), which the runner reads before the work (step 2). |
 | `summary_dataset` | How the run wrote its summary dataset (`SummaryDatasetResult`: its name, the rows written and the error), or `None` when the form asks for none. |
-| `outcome` | `SUCCESS`, `WARNING` or `FAILED`: see step 4. |
+| `outcome` | `SUCCESS`, `WARNING` or `FAILED`: see step 5. |
 | `problems` | The problems of the run (`Problem`), the work first, then the summary dataset. |
 
 The runner builds it once, at the end of the run, after the outcome. It is a `NamedTuple`: once built, it does not change.
@@ -93,24 +94,25 @@ The smallest possible macro is in `tests/support/sample_macro.py`. The tests of 
 
 ## The steps of a run
 
-`core/runner.py` has two entries. `run_to_end()` runs a macro to its end, steps 2 to 5, and returns the finished run (`FinishedRun`): the run record, the fields of the macro and the page. It makes no HTML and does not raise `RunFailedError`: the tests of the runner and of the macros read the finished run. `run_macro()`, which `runnable.py` calls, is step 1, `run_to_end()`, then steps 6 and 7.
+`core/runner.py` has two entries. `run_to_end()` runs a macro to its end, steps 2 to 6, and returns the finished run (`FinishedRun`): the run record, the fields of the macro and the page. It makes no HTML and does not raise `RunFailedError`: the tests of the runner and of the macros read the finished run. `run_macro()`, which `runnable.py` calls, is step 1, `run_to_end()`, then steps 7 and 8.
 
 1. **Who runs the macro:** reads the login with `client.get_auth_info()`. If this fails, the login stays empty.
-2. **The work:** calls `macro.run()`, which returns the fields of the macro, and measures how long it took.
-3. **The summary dataset:** if the form asks for it, writes it: the 5 common columns, `run_id`, `run_started_at`, `macro`, `project_key` and `run_by`, which the runner fills, then the columns of the macro. A failure goes into the result of the summary dataset and does not stop the run: the work is already done.
-4. **The outcome:** worked out once, after the summary dataset. `core/problems.py` lists the problems, the work first (`macro.describe_failures()`, asked once), then the summary dataset, and gives the outcome. It gives each problem its banner, its log line and its part of the message of a failed run. Each problem fails the run only if its option asks for it: "Continue, run ends in error" or "Raise exception" in "If an error occurs" for the work, "Fail the run" in "If the summary is not written" for the summary dataset. With "Raise exception", the macro itself stops its work at the first error. The outcome is:
+2. **The "Summary" section:** reads the options of the "Summary" section of the form with `read_recap_options()`, and logs them on a line of their own, before the work. A section that is not valid raises `ValueError`, and the work never runs. The runner reads this section for every macro, and no macro reads it: none can forget it and fail after its work. So when the "Summary" section of a form and the rest of it, such as the tag rules of the Clear Datasets by Tags macro, are both not valid, the form is refused for its "Summary" section.
+3. **The work:** calls `macro.run()`, with the name of the summary dataset, which the work leaves alone, and measures how long it took. It returns the fields of the macro. The `Options:` line that a macro logs gives the options of its form only.
+4. **The summary dataset:** if the form asks for it, writes it: the 5 common columns, `run_id`, `run_started_at`, `macro`, `project_key` and `run_by`, which the runner fills, then the columns of the macro. A failure goes into the result of the summary dataset and does not stop the run: the work is already done.
+5. **The outcome:** worked out once, after the summary dataset. `core/problems.py` lists the problems, the work first (`macro.describe_failures()`, asked once), then the summary dataset, and gives the outcome. It gives each problem its banner, its log line and its part of the message of a failed run. Each problem fails the run only if its option asks for it: "Continue, run ends in error" or "Raise exception" in "If an error occurs", from the options of the macro, for the work, "Fail the run" in "If the summary is not written", from the "Summary" options, for the summary dataset. With "Raise exception", the macro itself stops its work at the first error. The outcome is:
    - `SUCCESS`: no problem;
    - `WARNING`: problems, and the run goes on. DSS shows the run as a success: it cannot show a macro run as a warning. So the recap shows each problem in a banner: red for the work, yellow for the summary dataset;
    - `FAILED`: a problem whose option asks to end the run in error.
 
    The runner then builds the run record.
-5. **The page:** `macro.build_recap_page()`, from the fields of the macro and the run record. The runner adds to it what every recap shows: the notices of the run, the banner of each problem, and the "Duration" figure, last. It also writes the first five fields and the last two of the JSON recap. `run_to_end()` returns here.
-6. **The end of the log:** writes the totals, one line per problem (WARNING, or ERROR when it fails the run), the outcome, then the `RECAP_JSON` line with the whole recap, then waits half a second. Without this wait, DSS 13.4.4 once lost this last line.
-7. **The end:** if the outcome is `FAILED`, raises `RunFailedError`. Its message gives every problem, then where the details are: the summary dataset if it was written, else the run log. Otherwise, returns the HTML recap of the page.
+6. **The page:** `macro.build_recap_page()`, from the fields of the macro and the run record. The runner adds to it what every recap shows: the notices of the run, the banner of each problem, and the "Duration" figure, last. It also writes the first five fields and the last two of the JSON recap. `run_to_end()` returns here.
+7. **The end of the log:** writes the totals, one line per problem (WARNING, or ERROR when it fails the run), the outcome, then the `RECAP_JSON` line with the whole recap, then waits half a second. Without this wait, DSS 13.4.4 once lost this last line.
+8. **The end:** if the outcome is `FAILED`, raises `RunFailedError`. Its message gives every problem, then where the details are: the summary dataset if it was written, else the run log. Otherwise, returns the HTML recap of the page.
 
 | Error | Raised by | When |
 |---|---|---|
-| `ValueError` | `macro.run()` | The form is not valid. Nothing changed. |
+| `ValueError` | `run_to_end()`, for the "Summary" section (step 2), or `macro.run()`, for the rest of the form | The form is not valid. Nothing changed. |
 | `RunBlockedError` | `macro.run()` | A blocker stops a real run. Nothing changed. |
 | `RunFailedError` | `run_macro()` | A problem whose option asks to end the run in error. The summary dataset and the log are written first. |
 

@@ -1,5 +1,6 @@
 """Tests of the report: which tags are used, unknown or unused, and which datasets have no tag."""
 
+import logging
 from typing import Any
 
 import pytest
@@ -14,7 +15,7 @@ from macros.report_dataset_tags.report import (
     read_options,
     split_category_tag,
 )
-from support.fakes import PROJECT_KEY, FakeProject, make_dataset
+from support.fakes import FakeProject, make_dataset
 from support.runs import run
 
 CATEGORIES = {"Stage": ["Raw", "Clean"], "Owner": ["Ops"]}
@@ -152,17 +153,41 @@ def test_an_unreadable_project_tag_list_is_a_notice() -> None:
 
 
 def test_options_show_unused_tags_and_aggregate_by_tag_by_default() -> None:
-    options = read_options({}, PROJECT_KEY)
+    options = read_options({})
 
     assert options["show_unused_tags"] is OPTION_DEFAULTS["show_unused_tags"] is True
     assert options["aggregate_by_tag"] is OPTION_DEFAULTS["aggregate_by_tag"] is True
-    assert options["recap_dataset"] is None
+
+
+def test_the_options_of_the_form_leave_the_summary_options_to_the_runner() -> None:
+    options = read_options({"recap_dataset": "recap", "recap_append": False})
+
+    assert options == {"show_unused_tags": True, "aggregate_by_tag": True}
 
 
 @pytest.mark.parametrize("option", ["show_unused_tags", "aggregate_by_tag"])
 @pytest.mark.parametrize("value", [None, "false", 0])
 def test_only_a_real_false_unchecks_an_option(option: str, value: Any) -> None:
-    assert read_options({option: value}, PROJECT_KEY)[option] is True
+    assert read_options({option: value})[option] is True
+
+
+def test_the_log_gives_the_options_of_the_form_after_the_summary_options(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+
+    run(MACRO, FakeProject([]), {"aggregate_by_tag": False, "recap_dataset": "recap"})
+
+    option_lines = [message for message in caplog.messages if message.startswith(("Summary options: ", "Options: "))]
+    assert option_lines == [
+        "Summary options: {'recap_to_dataset': True, 'recap_dataset': 'recap', 'recap_append': True, "
+        "'on_recap_error': 'CONTINUE'}",
+        "Options: {'show_unused_tags': True, 'aggregate_by_tag': False}",
+    ]
+
+
+def test_the_macro_returns_no_blockers_since_it_changes_nothing() -> None:
+    fields = run(MACRO, FakeProject([make_dataset("a", ["tmp"])]), {}).fields
+
+    assert "blockers" not in fields
 
 
 def test_not_aggregated_reports_the_same_tags() -> None:

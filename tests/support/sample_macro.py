@@ -9,7 +9,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from core.macro import MaintenanceMacro, RunBlockedError, WorkFailure
-from core.options import read_recap_options, read_run_options
+from core.options import read_run_options
 from core.project import list_project_datasets
 from core.record import RunRecord
 from recap.page import (
@@ -44,14 +44,18 @@ class SampleMacro(MaintenanceMacro):
     summary_columns = SUMMARY_COLUMNS
 
     def run(
-        self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
+        self,
+        project: Any,
+        project_key: str,
+        config: dict[str, Any],
+        summary_dataset_name: Optional[str],
+        progress_callback: Callable[[int], None],
     ) -> dict[str, Any]:
-        """Mark each dataset, and return the fields of the macro.
+        """Mark each dataset, and return the fields of the macro. It changes nothing: no dataset to leave alone.
 
-        :raises ValueError: if the "Summary" section of the form is not valid
         :raises RunBlockedError: when config["stop"] is set, as a blocker would
         """
-        options = {**read_run_options(config), **read_recap_options(config, project_key)}
+        options = read_run_options(config)
         if config.get("stop"):
             raise RunBlockedError("Nothing was done.")
         failing = config.get("fail") or []
@@ -64,7 +68,6 @@ class SampleMacro(MaintenanceMacro):
             "options": options,
             "banners": [Banner(tone, title) for tone, title in config.get("banners", [])],
             "notices": [Banner(tone, title) for tone, title in config.get("notices", [])],
-            "blockers": [],
             "datasets": rows,
         }
 

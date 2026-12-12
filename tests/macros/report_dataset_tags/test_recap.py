@@ -221,5 +221,10 @@ def test_the_json_recap_has_the_fields_of_the_automation_guide_in_their_order() 
         *("run_id", "macro", "project_key", "run_by", "started_at", "options", "categories_checked", "notices"),
         *("counts", "duration_seconds", "recap_dataset", "tags", "untagged_datasets", "outcome", "problems"),
     ]
+    # The options of the form of the macro, then the "Summary" options, which the run record holds.
+    assert list(summary["options"]) == [
+        *("show_unused_tags", "aggregate_by_tag"),
+        *("recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"),
+    ]
     assert summary["duration_seconds"] == round(finished.record.duration, 3)
     assert summary["recap_dataset"] == {"name": "recap", "rows_written": 6, "error": ""}

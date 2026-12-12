@@ -141,13 +141,14 @@ def describe_counts(fields: dict[str, Any]) -> str:
 def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
     """Return the JSON recap of the macro: its fields as plain JSON data, in the order of its automation guide.
 
-    The fields of the run record that sit among them, duration_seconds and recap_dataset, are here too. The runner adds
-    the first five fields and the last two: see finish_page() of core/runner.py.
+    The fields of the run record that sit among them, options with the "Summary" options, duration_seconds and
+    recap_dataset, are here too. The runner adds the first five fields and the last two: see finish_page() of
+    core/runner.py.
     """
     counts = count_by_status(fields["datasets"])
     return {
         "simulate": fields["simulate"],
-        "options": fields["options"],
+        "options": record.all_options(fields["options"]),
         "included_scope": fields["included_scope"],
         "included_tags": fields["included_tags"],
         "included_match": fields["included_match"],
@@ -417,7 +418,9 @@ def build_recap_page(fields: dict[str, Any], record: RunRecord) -> RecapPage:
         table=build_table(fields),
         summary=build_summary(fields, record),
         options=build_options(
-            fields["options"], {name: OPTION_LABELS[name] for name in SHOWN_OPTIONS}, OPTION_DEFAULTS
+            record.all_options(fields["options"]),
+            {name: OPTION_LABELS[name] for name in SHOWN_OPTIONS},
+            OPTION_DEFAULTS,
         ),
         second_table=build_tag_table(fields, metrics),
     )
