@@ -20,9 +20,9 @@ from support.runs import run
 CATEGORIES = {"Stage": ["Raw", "Clean"], "Owner": ["Ops"]}
 
 
-def tag_rows(recap: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Return the tag rows of the recap by tag."""
-    return {row["tag"]: row for row in recap["tags"]}
+def tag_rows(fields: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return the tag rows in the fields of the macro, by tag."""
+    return {row["tag"]: row for row in fields["tags"]}
 
 
 def test_each_tag_lists_the_datasets_carrying_it() -> None:
@@ -32,30 +32,30 @@ def test_each_tag_lists_the_datasets_carrying_it() -> None:
     )
     progress: list[int] = []
 
-    recap = run(MACRO, project, {}, progress_callback=progress.append).recap
+    fields = run(MACRO, project, {}, progress_callback=progress.append).fields
 
-    rows = tag_rows(recap)
-    assert [row["tag"] for row in recap["tags"]] == ["Stage:Raw", "tmp"]
+    rows = tag_rows(fields)
+    assert [row["tag"] for row in fields["tags"]] == ["Stage:Raw", "tmp"]
     assert (rows["tmp"]["status"], rows["tmp"]["datasets"], rows["tmp"]["category"]) == (STATUS_USED, ["a", "b"], "")
     assert (rows["Stage:Raw"]["category"], rows["Stage:Raw"]["datasets"]) == ("Stage", ["b"])
-    assert recap["untagged_datasets"] == ["c"]
-    assert recap["scanned_count"] == 3
+    assert fields["untagged_datasets"] == ["c"]
+    assert fields["scanned_count"] == 3
     assert progress == [100]
 
 
 def test_a_tag_twice_on_a_dataset_counts_once() -> None:
-    recap = run(MACRO, FakeProject([make_dataset("a", ["tmp", "tmp"])]), {}).recap
+    fields = run(MACRO, FakeProject([make_dataset("a", ["tmp", "tmp"])]), {}).fields
 
-    assert tag_rows(recap)["tmp"]["datasets"] == ["a"]
+    assert tag_rows(fields)["tmp"]["datasets"] == ["a"]
 
 
 def test_datasets_shared_by_other_projects_are_left_out() -> None:
     project = FakeProject([make_dataset("local", ["a"]), make_dataset("foreign", ["b"], project_key="OTHER")])
 
-    recap = run(MACRO, project, {"show_unused_tags": False}).recap
+    fields = run(MACRO, project, {"show_unused_tags": False}).fields
 
-    assert [row["tag"] for row in recap["tags"]] == ["a"]
-    assert recap["scanned_count"] == 1
+    assert [row["tag"] for row in fields["tags"]] == ["a"]
+    assert fields["scanned_count"] == 1
 
 
 # Unknown category tags
@@ -85,29 +85,29 @@ def test_split_category_tag(tag: str, expected: tuple[str, str]) -> None:
 def test_a_category_tag_the_categories_do_not_know_is_unknown() -> None:
     project = FakeProject([make_dataset("a", ["Stage:Rwa", "Stgae:Raw", "Stage:Clean"])], tag_categories=CATEGORIES)
 
-    recap = run(MACRO, project, {}).recap
+    fields = run(MACRO, project, {}).fields
 
-    rows = tag_rows(recap)
+    rows = tag_rows(fields)
     assert (rows["Stage:Rwa"]["status"], rows["Stage:Rwa"]["detail"]) == (
         STATUS_UNKNOWN,
         "Category Stage has no tag Rwa",
     )
     assert (rows["Stgae:Raw"]["status"], rows["Stgae:Raw"]["detail"]) == (STATUS_UNKNOWN, "No tag category Stgae")
     assert rows["Stage:Clean"]["status"] == STATUS_USED
-    assert recap["categories_checked"] is True
-    assert recap["known_categories"] == ["Owner", "Stage"]
-    assert recap["notices"] == []
+    assert fields["categories_checked"] is True
+    assert fields["known_categories"] == ["Owner", "Stage"]
+    assert fields["notices"] == []
 
 
 def test_without_admin_rights_the_categories_are_not_checked_and_the_recap_says_so() -> None:
     project = FakeProject([make_dataset("a", ["Stage:Rwa"])], tag_categories=CATEGORIES, is_instance_admin=False)
 
-    recap = run(MACRO, project, {}).recap
+    fields = run(MACRO, project, {}).fields
 
-    assert tag_rows(recap)["Stage:Rwa"]["status"] == STATUS_USED
-    assert recap["categories_checked"] is False
-    assert recap["known_categories"] is None
-    assert [str(notice) for notice in recap["notices"]] == [
+    assert tag_rows(fields)["Stage:Rwa"]["status"] == STATUS_USED
+    assert fields["categories_checked"] is False
+    assert fields["known_categories"] is None
+    assert [str(notice) for notice in fields["notices"]] == [
         "Category tags not checked. Only DSS administrators can read the categories. "
         "DSS said: Action forbidden, you are not admin."
     ]
@@ -119,10 +119,10 @@ def test_without_admin_rights_the_categories_are_not_checked_and_the_recap_says_
 def test_a_tag_of_the_project_list_on_no_dataset_is_unused() -> None:
     project = FakeProject([make_dataset("a", ["tmp"])], project_tags=["tmp", "old", "Stage:Gold"])
 
-    recap = run(MACRO, project, {}).recap
+    fields = run(MACRO, project, {}).fields
 
-    rows = tag_rows(recap)
-    assert [row["tag"] for row in recap["tags"]] == ["old", "Stage:Gold", "tmp"]
+    rows = tag_rows(fields)
+    assert [row["tag"] for row in fields["tags"]] == ["old", "Stage:Gold", "tmp"]
     assert (rows["old"]["status"], rows["old"]["datasets"]) == (STATUS_UNUSED, [])
     assert rows["old"]["detail"] == "In the project tag list, on no dataset"
     assert rows["Stage:Gold"]["status"] == STATUS_UNUSED  # Unused, even if its category is unknown.
@@ -131,19 +131,19 @@ def test_a_tag_of_the_project_list_on_no_dataset_is_unused() -> None:
 def test_unused_tags_can_be_left_out() -> None:
     project = FakeProject([make_dataset("a", ["tmp"])], project_tags=["tmp", "old"], tags_error=RuntimeError("no"))
 
-    recap = run(MACRO, project, {"show_unused_tags": False}).recap
+    fields = run(MACRO, project, {"show_unused_tags": False}).fields
 
-    assert [row["tag"] for row in recap["tags"]] == ["tmp"]
-    assert recap["notices"] == []  # The project tag list is not even read.
+    assert [row["tag"] for row in fields["tags"]] == ["tmp"]
+    assert fields["notices"] == []  # The project tag list is not even read.
 
 
 def test_an_unreadable_project_tag_list_is_a_notice() -> None:
     project = FakeProject([make_dataset("a", ["tmp"])], tags_error=RuntimeError("timeout"))
 
-    recap = run(MACRO, project, {}).recap
+    fields = run(MACRO, project, {}).fields
 
-    assert [row["tag"] for row in recap["tags"]] == ["tmp"]
-    assert [str(notice) for notice in recap["notices"]] == [
+    assert [row["tag"] for row in fields["tags"]] == ["tmp"]
+    assert [str(notice) for notice in fields["notices"]] == [
         "Unused tags not listed. The project tag list could not be read. DSS said: timeout."
     ]
 
@@ -168,8 +168,8 @@ def test_only_a_real_false_unchecks_an_option(option: str, value: Any) -> None:
 def test_not_aggregated_reports_the_same_tags() -> None:
     project = FakeProject([make_dataset("a", ["tmp"]), make_dataset("b", [])])
 
-    aggregated = run(MACRO, project, {}).recap
-    not_aggregated = run(MACRO, project, {"aggregate_by_tag": False}).recap
+    aggregated = run(MACRO, project, {}).fields
+    not_aggregated = run(MACRO, project, {"aggregate_by_tag": False}).fields
 
     assert not_aggregated["options"]["aggregate_by_tag"] is False
     assert not_aggregated["tags"] == aggregated["tags"]  # Only the table of the recap changes.

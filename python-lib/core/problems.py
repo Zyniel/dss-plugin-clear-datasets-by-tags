@@ -3,8 +3,8 @@
 A problem is a failure of the work, or of the summary dataset. This module turns each problem into
 all that shows it: its banner, its log line, its part of the message of a failed run, and its entry
 in the JSON recap. The macro only says what failed in its work: describe_failures(). The runner works
-out the problems and the outcome once, at the end of the run, then adds the problems to the page of the
-macro, so recap/html.py shows them as it shows the rest.
+out the problems and the outcome once, at the end of the run, keeps them in the run record, then adds
+them to the page of the macro, so recap/html.py shows them as it shows the rest.
 
 The outcome of a run is:
 
@@ -15,25 +15,18 @@ The outcome of a run is:
 """
 
 import logging
-from typing import Any, NamedTuple, Optional
+from typing import Any, Optional
 
 from core.macro import WorkFailure
 from core.options import FAILING_ON_ERROR, ON_ERROR_FAIL
+from core.record import Problem, RunRecord
 from recap.dataset import SummaryDatasetResult
-from recap.page import TONE_CAUTION, TONE_DANGER, Banner, RecapPage
+from recap.page import TONE_CAUTION, TONE_DANGER, Banner
 from recap.text import describe_dss_error
 
 OUTCOME_SUCCESS = "SUCCESS"  # Nothing went wrong.
 OUTCOME_WARNING = "WARNING"  # Something went wrong, and the run went on.
 OUTCOME_FAILED = "FAILED"  # Something went wrong, and the form asked to fail the run.
-
-
-class Problem(NamedTuple):
-    """A failure of the work, or of the summary dataset."""
-
-    message: str  # For the log, the JSON recap and the message of a failed run.
-    fails_run: bool  # Its choice in the form ends the run in error.
-    banner: Banner  # How the recap of a run that goes on shows it.
 
 
 def build_problems(
@@ -69,38 +62,23 @@ def decide_outcome(problems: list[Problem]) -> str:
     return OUTCOME_WARNING if problems else OUTCOME_SUCCESS
 
 
-def with_problems(page: RecapPage, recap: dict[str, Any]) -> RecapPage:
-    """Return the page of the macro with the problems of the run.
-
-    It gets the banner of each problem, which shows after the notices of its colour, and its JSON summary
-    gets the outcome and the problems, as every recap has them: the RECAP_JSON line of the log and the
-    hidden block of the HTML hold it.
-    """
-    problems = recap["problems"]
-    return page._replace(
-        problem_banners=[problem.banner for problem in problems],
-        summary={**page.summary, "outcome": recap["outcome"], "problems": [problem.message for problem in problems]},
-    )
-
-
-def log_problems(recap: dict[str, Any], logger: logging.Logger) -> None:
+def log_problems(record: RunRecord, logger: logging.Logger) -> None:
     """Log each problem, as an ERROR when it fails the run, else as a WARNING, then the outcome.
 
     :param logger: the logger of the runner, so that these lines come from core.runner, like the rest of the run
     """
-    for problem in recap["problems"]:
+    for problem in record.problems:
         log = logger.error if problem.fails_run else logger.warning
         log("Problem: %s", problem.message)
-    logger.info("Outcome: %s", recap["outcome"])
+    logger.info("Outcome: %s", record.outcome)
 
 
-def build_failure_message(recap: dict[str, Any]) -> str:
+def build_failure_message(record: RunRecord) -> str:
     """Return the message of a failed run: every problem, the work first, then where the details are.
 
     DSS shows only this message, so it also gives the problems that do not fail the run.
     """
-    messages = [problem.message for problem in recap["problems"]]
-    result = recap["recap_dataset_result"]
-    written = result and not result["error"]
-    details = f"Details in the summary dataset {result['name']}." if written else "Details in the run log."
+    messages = [problem.message for problem in record.problems]
+    written = record.written_summary_dataset
+    details = f"Details in the summary dataset {written['name']}." if written else "Details in the run log."
     return " ".join([*messages, details])

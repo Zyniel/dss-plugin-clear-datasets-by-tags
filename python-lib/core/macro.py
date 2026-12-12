@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Any, NamedTuple, Optional
 
+from core.record import RunRecord
 from recap.page import RecapPage
 
 
@@ -27,7 +28,7 @@ class MaintenanceMacro(ABC):
     A package can also hold variants of its macro, which do the same work from another form, such as CSV_MACRO: see
     docs/adr/0007-a-macro-package-holds-a-macro-and-its-variants.md.
 
-    The recap is a dict. run() returns it, with at least:
+    run() returns the fields of the macro, a dict, with at least:
 
     - "options": the options of the form, including those of read_recap_options(), and of
       read_run_options() for a macro that changes data;
@@ -37,8 +38,8 @@ class MaintenanceMacro(ABC):
     A macro that changes data also returns "simulate": True when the run changed nothing. A macro
     that only reads, such as the Report Dataset Tags macro, has no simulation.
 
-    The runner then adds the fields every recap has: run_id, macro, macro_label, project_key, run_by,
-    started_at, duration, recap_dataset_result, problems and outcome.
+    The runner adds nothing to these fields: it keeps what every run has in the run record, RunRecord of
+    core/record.py. Each method receives the fields of the macro, and build_recap_page() the run record too.
     """
 
     id: str  # Its folder in python-runnables.
@@ -50,7 +51,7 @@ class MaintenanceMacro(ABC):
     def run(
         self, project: Any, project_key: str, config: dict[str, Any], progress_callback: Callable[[int], None]
     ) -> dict[str, Any]:
-        """Do the work and return the recap.
+        """Do the work and return the fields of the macro.
 
         :param project: project handle from dataiku.api_client()
         :param config: values of the macro form
@@ -60,26 +61,28 @@ class MaintenanceMacro(ABC):
         """
 
     @abstractmethod
-    def describe_counts(self, recap: dict[str, Any]) -> str:
+    def describe_counts(self, fields: dict[str, Any]) -> str:
         """Return the totals of the run for the log, such as "2 cleared, 1 failed"."""
 
     @abstractmethod
-    def build_recap_rows(self, recap: dict[str, Any]) -> list[list[str]]:
+    def build_recap_rows(self, fields: dict[str, Any]) -> list[list[str]]:
         """Return the rows of the summary dataset, as texts in the order of summary_columns.
 
         The runner writes the values of the common columns before them.
         """
 
     @abstractmethod
-    def build_recap_page(self, recap: dict[str, Any]) -> RecapPage:
-        """Return what the HTML recap shows, with the recap as plain JSON data in its summary.
+    def build_recap_page(self, fields: dict[str, Any], record: RunRecord) -> RecapPage:
+        """Return what the HTML recap shows of the macro, with the JSON recap of the macro in its summary.
 
-        The runner writes that summary on the RECAP_JSON line of the log, and the HTML recap holds it
-        in a hidden block, for the API.
+        The summary holds the fields of the macro as plain JSON data, in the order of its automation guide, with the
+        fields of the run record that sit among them: "duration_seconds" and "recap_dataset". The runner then adds to
+        the page what every recap shows: see finish_page() of core/runner.py. It writes the summary on the RECAP_JSON
+        line of the log, and the HTML recap holds it in a hidden block, for the API.
         """
 
     @abstractmethod
-    def describe_failures(self, recap: dict[str, Any]) -> Optional[WorkFailure]:
+    def describe_failures(self, fields: dict[str, Any]) -> Optional[WorkFailure]:
         """Return what failed in the work, or None when nothing did. A macro that only reads returns None.
 
         The runner asks it once, after the summary dataset, and turns it into a problem of the run: see

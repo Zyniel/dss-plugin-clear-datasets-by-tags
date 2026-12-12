@@ -125,7 +125,7 @@ The tests have the same layout as `python-lib`:
 
 | Folder | Content |
 |---|---|
-| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper that runs a macro to its end with the runner and renders its recap (`runs.py`), the folders of the macros, their forms and their form intros (`forms.py`), helpers to read an HTML recap (`pages.py`) and a JSON file (`files.py`), the smallest possible macro (`sample_macro.py`), and the option `--recap-same-as` (`recap_same_as.py`). A helper that two test files need goes here. |
+| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper that runs a macro to its end with the runner and renders its recap, and one that makes a run record (`runs.py`), the folders of the macros, their forms and their form intros (`forms.py`), helpers to read an HTML recap (`pages.py`) and a JSON file (`files.py`), the smallest possible macro (`sample_macro.py`), and the option `--recap-same-as` (`recap_same_as.py`). A helper that two test files need goes here. |
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
@@ -141,7 +141,7 @@ A refactoring of the recap shows the same recap as before. To check it, give a g
 uv run pytest tests/recap tests/macros tests/core --recap-same-as=origin/main
 ```
 
-Each recap that a test renders is rendered again by `render_recap_html()` of the ref, from the same recap, page and grid CDN, and a test whose recaps differ fails, with their first difference. A line before the summary of pytest says how many recaps were compared. Both renders take the page and the grid CDN from the working copy: a change of the pages that the macros build is not compared, nor a change of `build_options()` or `read_grid_cdn()`, which are in `recap/html.py` but give the page and the grid CDN.
+Each recap that a test renders is rendered again by `render_recap_html()` of the ref, from the same run record, page and grid CDN, and a test whose recaps differ fails, with their first difference. A ref from before the run record, such as 2.1.2, takes the recap of the run, a dict, in place of the run record: the option gives it one, from the run record and the notices of the page. A line before the summary of pytest says how many recaps were compared. Both renders take the page and the grid CDN from the working copy: a change of the pages that the macros build is not compared, nor a change of what the runner adds to them in `finish_page()` (the notices, the banners of the problems, the "Duration" figure and the fields of the JSON recap that it writes), nor a change of `build_options()` or `read_grid_cdn()`, which are in `recap/html.py` but give the page and the grid CDN. How `render_recap_html()` shows all of them is compared.
 
 To run only a part:
 

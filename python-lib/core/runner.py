@@ -7,7 +7,9 @@ of the log, then RunFailedError or the HTML recap.
 This module does not import dataiku, so that it can be tested without DSS: runnable.py hands it the
 API client, a way to open a dataset and the plugin settings.
 
-Each run gets an outcome, SUCCESS, WARNING or FAILED, from its problems: see core/problems.py.
+The runner keeps what every run has in the run record, RunRecord of core/record.py, apart from the
+fields of the macro, to which it adds nothing. Each run gets an outcome, SUCCESS, WARNING or FAILED,
+from its problems: see core/problems.py.
 """
 
 import json
@@ -25,12 +27,12 @@ from core.problems import (
     build_problems,
     decide_outcome,
     log_problems,
-    with_problems,
 )
+from core.record import RunRecord
 from recap.dataset import SummaryDatasetResult, write_recap_dataset
 from recap.html import read_grid_cdn, render_recap_html
-from recap.page import RecapPage
-from recap.text import format_error
+from recap.page import Banner, Metric, RecapPage
+from recap.text import format_duration, format_error
 
 logger = logging.getLogger(__name__)
 
@@ -58,20 +60,22 @@ def read_run_by(client: Any) -> str:
 
 
 def save_recap(
-    macro: MaintenanceMacro, recap: dict[str, Any], open_dataset: Callable[[str], Any]
+    macro: MaintenanceMacro, fields: dict[str, Any], run_values: list[str], open_dataset: Callable[[str], Any]
 ) -> SummaryDatasetResult:
     """Write the recap to the summary dataset: the common columns, then those of the macro.
 
     A failure is reported, not raised: the work is already done.
+
+    :param fields: what run() of the macro returned
+    :param run_values: the values of the common columns, in the order of COMMON_SUMMARY_COLUMNS
     """
-    name = recap["options"]["recap_dataset"]
+    name = fields["options"]["recap_dataset"]
     result = SummaryDatasetResult(name=name, rows_written=0, error="")
     try:
-        run_values = [recap["run_id"], recap["started_at"], recap["macro"], recap["project_key"], recap["run_by"]]
-        rows = [[*run_values, *values] for values in macro.build_recap_rows(recap)]
+        rows = [[*run_values, *values] for values in macro.build_recap_rows(fields)]
         dataset = open_dataset(name)
         result["rows_written"] = write_recap_dataset(
-            dataset, COMMON_SUMMARY_COLUMNS + macro.summary_columns, rows, recap["options"]["recap_append"]
+            dataset, COMMON_SUMMARY_COLUMNS + macro.summary_columns, rows, fields["options"]["recap_append"]
         )
         logger.info("Summary written to dataset %s: %d rows", name, result["rows_written"])
     except Exception as error:
@@ -80,12 +84,39 @@ def save_recap(
     return result
 
 
+def finish_page(page: RecapPage, record: RunRecord, notices: list[Banner]) -> RecapPage:
+    """Return the page of the macro with what every recap shows, as the user guides list it.
+
+    The notices show after the banners of the macro of their colour, and the banners of the problems after the
+    notices: recap/html.py sorts them. The "Duration" figure comes after the figures of the macro. The JSON summary
+    starts with the first five fields of every JSON recap, from the run record, and ends with the outcome and the
+    problems: the RECAP_JSON line of the log and the hidden block of the HTML hold it.
+
+    :param notices: the notices of the run, from the fields of the macro
+    """
+    return page._replace(
+        metrics=[*page.metrics, Metric("Duration", format_duration(record.duration))],
+        notices=notices,
+        problem_banners=[problem.banner for problem in record.problems],
+        summary={
+            "run_id": record.run_id,
+            "macro": record.macro_id,
+            "project_key": record.project_key,
+            "run_by": record.run_by,
+            "started_at": record.started_at,
+            **page.summary,
+            "outcome": record.outcome,
+            "problems": [problem.message for problem in record.problems],
+        },
+    )
+
+
 class FinishedRun(NamedTuple):
     """A run that went to its end: run_macro() logs it, then raises RunFailedError or returns it as HTML."""
 
-    # What run() of the macro returned, with the fields every recap has, its problems and its outcome.
-    recap: dict[str, Any]
-    # What the macro shows, with the banners of the problems. Its JSON summary ends with the outcome and the problems.
+    record: RunRecord  # What every run has, whatever its macro.
+    fields: dict[str, Any]  # What run() of the macro returned: the runner adds nothing to it.
+    # What the macro shows, with what every recap shows: see finish_page().
     page: RecapPage
 
 
@@ -108,27 +139,34 @@ def run_to_end(
     :raises ValueError: if the form is not valid, before anything changes
     :raises RunBlockedError: in a real run, if a blocker stops it, before anything changes
     """
+    run_id = uuid.uuid4().hex
     started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     start_time = time.time()
     logger.info("%s | project %s | run by %s", macro.label, project_key, run_by or "unknown user")
 
-    recap = macro.run(project, project_key, config, progress_callback)
-    recap.update(
-        run_id=uuid.uuid4().hex,
-        macro=macro.id,
+    fields = macro.run(project, project_key, config, progress_callback)
+    duration = time.time() - start_time
+    options = fields["options"]
+    summary_dataset = None
+    if options["recap_dataset"]:
+        run_values = [run_id, started_at, macro.id, project_key, run_by]
+        summary_dataset = save_recap(macro, fields, run_values, open_dataset)
+    # The outcome, once: the macro says what failed in its work, and the summary dataset is written or has failed.
+    problems = build_problems(macro.describe_failures(fields), options, summary_dataset)
+    record = RunRecord(
+        run_id=run_id,
+        macro_id=macro.id,
         macro_label=macro.label,
         project_key=project_key,
         run_by=run_by,
         started_at=started_at,
-        duration=time.time() - start_time,
+        duration=duration,
+        summary_dataset=summary_dataset,
+        outcome=decide_outcome(problems),
+        problems=problems,
     )
-    recap["recap_dataset_result"] = None
-    if recap["options"]["recap_dataset"]:
-        recap["recap_dataset_result"] = save_recap(macro, recap, open_dataset)
-    # The outcome, once: the macro says what failed in its work, and the summary dataset is written or has failed.
-    problems = build_problems(macro.describe_failures(recap), recap["options"], recap["recap_dataset_result"])
-    recap.update(problems=problems, outcome=decide_outcome(problems))
-    return FinishedRun(recap, with_problems(macro.build_recap_page(recap), recap))
+    page = finish_page(macro.build_recap_page(fields, record), record, fields["notices"])
+    return FinishedRun(record, fields, page)
 
 
 def run_macro(
@@ -156,16 +194,16 @@ def run_macro(
     # Read first: a setting that is ignored gets its WARNING early in the log, not after the last line DSS reads.
     grid_cdn = read_grid_cdn(plugin_config)
     project = client.get_project(project_key)
-    recap, page = run_to_end(macro, project, project_key, config, progress_callback, open_dataset, run_by)
+    record, fields, page = run_to_end(macro, project, project_key, config, progress_callback, open_dataset, run_by)
 
-    logger.info("Done in %.2f s: %s", recap["duration"], macro.describe_counts(recap))
-    log_problems(recap, logger)
+    logger.info("Done in %.2f s: %s", record.duration, macro.describe_counts(fields))
+    log_problems(record, logger)
     # One line holds the whole recap, so that the run log alone tells what happened.
     logger.info("RECAP_JSON %s", json.dumps(page.summary, ensure_ascii=False))
     for handler in logging.getLogger().handlers:
         handler.flush()
     time.sleep(log_wait_seconds)
 
-    if recap["outcome"] == OUTCOME_FAILED:
-        raise RunFailedError(build_failure_message(recap))
-    return render_recap_html(recap, page, grid_cdn)
+    if record.outcome == OUTCOME_FAILED:
+        raise RunFailedError(build_failure_message(record))
+    return render_recap_html(record, page, grid_cdn)

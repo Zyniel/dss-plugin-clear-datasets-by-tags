@@ -14,7 +14,6 @@ from macros.report_dataset_tags.recap import (
     NO_TAG,
     SUMMARY_COLUMNS,
     build_recap_rows,
-    build_summary,
     describe_counts,
     describe_failures,
 )
@@ -43,7 +42,7 @@ def make_run(config: Optional[dict[str, Any]] = None, **project_values: Any) -> 
 
 
 def test_summary_is_plain_json_with_the_counts() -> None:
-    summary = json.loads(json.dumps(build_summary(make_run().recap)))
+    summary = json.loads(json.dumps(make_run().page.summary))
 
     assert summary["counts"] == {
         "datasets": 4,
@@ -67,16 +66,16 @@ def test_summary_is_plain_json_with_the_counts() -> None:
 
 
 def test_describe_counts_for_the_log() -> None:
-    assert describe_counts(make_run().recap) == "4 datasets, 2 with no tag; 4 tags: 2 used, 1 unknown, 1 unused"
+    assert describe_counts(make_run().fields) == "4 datasets, 2 with no tag; 4 tags: 2 used, 1 unknown, 1 unused"
 
 
 def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
-    recap = make_run().recap
+    fields = make_run().fields
 
-    records = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(recap)]
+    rows_by_column = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(fields)]
 
     assert MACRO.summary_columns == SUMMARY_COLUMNS
-    assert [(r["tag"], r["tag_category"], r["tag_status"], r["dataset"]) for r in records] == [
+    assert [(r["tag"], r["tag_category"], r["tag_status"], r["dataset"]) for r in rows_by_column] == [
         ("old", "", "UNUSED", ""),
         ("Stage:Raw", "Stage", "USED", "a"),
         ("Stage:Rwa", "Stage", "UNKNOWN", "b"),
@@ -84,12 +83,12 @@ def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
         ("", "", "UNTAGGED", "c"),
         ("", "", "UNTAGGED", "d"),
     ]
-    assert records[1]["dataset_type"] == "PostgreSQL"
-    assert records[0]["dataset_type"] == ""
+    assert rows_by_column[1]["dataset_type"] == "PostgreSQL"
+    assert rows_by_column[0]["dataset_type"] == ""
 
 
 def test_nothing_in_the_work_of_a_macro_that_only_reads_can_fail() -> None:
-    assert describe_failures(make_run().recap) is None
+    assert describe_failures(make_run().fields) is None
 
 
 def test_the_table_has_a_row_per_tag_and_one_for_the_datasets_with_no_tag() -> None:
@@ -211,10 +210,16 @@ def test_a_summary_dataset_not_written_shows_the_warning_outcome_and_its_problem
     )
 
 
-def test_the_hidden_json_block_holds_the_summary_then_the_outcome_and_the_problems() -> None:
-    finished = make_run()
+def test_the_json_recap_has_the_fields_of_the_automation_guide_in_their_order() -> None:
+    finished = make_run({"recap_dataset": "recap"})
 
-    html = render(finished)
+    summary = read_summary(render(finished))
 
-    summary = {**build_summary(finished.recap), "outcome": "SUCCESS", "problems": []}
-    assert read_summary(html) == json.loads(json.dumps(summary))
+    # The runner writes the first five fields and the last two: its tests check their values. The macro writes the
+    # others, among them two fields of the run record.
+    assert list(summary) == [
+        *("run_id", "macro", "project_key", "run_by", "started_at", "options", "categories_checked", "notices"),
+        *("counts", "duration_seconds", "recap_dataset", "tags", "untagged_datasets", "outcome", "problems"),
+    ]
+    assert summary["duration_seconds"] == round(finished.record.duration, 3)
+    assert summary["recap_dataset"] == {"name": "recap", "rows_written": 6, "error": ""}

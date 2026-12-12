@@ -1,21 +1,27 @@
 """The pytest option --recap-same-as: each recap the tests render is compared with the one of a git ref.
 
 A refactoring of the recap shows the same recap as before. With --recap-same-as=<ref>, such as origin/main, each call
-to render_recap_html() also renders the same recap, page and grid CDN with recap/html.py of the ref, and a test whose
-recaps differ fails, at their first difference. Only what render_recap_html() runs comes from the ref: both renders
-take the page, the grid CDN and the rest of python-lib from the working copy, build_options() and read_grid_cdn()
-included, which are in recap/html.py but give the page and the grid CDN.
+to render_recap_html() also renders the same run record, page and grid CDN with recap/html.py of the ref, and a test
+whose recaps differ fails, at their first difference. Only what render_recap_html() runs comes from the ref: both
+renders take the page, the grid CDN and the rest of python-lib from the working copy, build_options() and
+read_grid_cdn() included, which are in recap/html.py but give the page and the grid CDN. So what the runner adds to
+the page, in finish_page() of core/runner.py, is not compared either: only how the ref shows it.
+
+A ref from before the run record, such as 2.1.2, takes the recap of the run in place of the run record: see
+adapt_render_of_ref().
 """
 
+import inspect
 import subprocess
 import sys
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from types import ModuleType
-from typing import Any, Optional, TypedDict
+from typing import Optional, TypedDict
 
 import pytest
 
 import recap.html
+from core.record import RunRecord
 from recap.html import GridCdn
 from recap.page import RecapPage
 from support.dataiku_stub import ROOT
@@ -64,6 +70,32 @@ def load_html_at(ref: str) -> ModuleType:
     return module
 
 
+def adapt_render_of_ref(ref_module: ModuleType) -> Callable[[RunRecord, RecapPage, Optional[GridCdn]], str]:
+    """Return render_recap_html() of the ref, given the arguments that it takes.
+
+    Before the run record, its first argument was the recap of the run, a dict, which held the fields of the run
+    record and the notices of the run: the function returned gives it one, from the run record and the page.
+    """
+    render: Callable[..., str] = ref_module.render_recap_html
+    if next(iter(inspect.signature(render).parameters)) != "recap":
+        return render
+
+    def render_from_recap(record: RunRecord, page: RecapPage, grid_cdn: Optional[GridCdn]) -> str:
+        # The keys that render_recap_html() of these refs reads.
+        recap_data = {
+            "run_id": record.run_id,
+            "macro_label": record.macro_label,
+            "project_key": record.project_key,
+            "run_by": record.run_by,
+            "started_at": record.started_at,
+            "notices": page.notices,
+            "recap_dataset_result": record.summary_dataset,
+        }
+        return render(recap_data, page, grid_cdn)
+
+    return render_from_recap
+
+
 def describe_difference(at_ref: str, working_copy: str) -> str:
     """Return where two recaps first differ, with the text around it in each."""
     index = next(
@@ -86,16 +118,16 @@ def pytest_configure(config: pytest.Config) -> None:
     ref = config.getoption(OPTION)
     if not ref:
         return
-    ref_module = load_html_at(ref)
+    render_at_ref = adapt_render_of_ref(load_html_at(ref))
     compared = ComparedRecaps(ref=ref, count=0, differing=0, differences=[])
     config.stash[COMPARED] = compared
     render = recap.html.render_recap_html
 
-    def render_and_compare(recap_data: dict[str, Any], page: RecapPage, grid_cdn: Optional[GridCdn] = None) -> str:
-        html = render(recap_data, page, grid_cdn)
+    def render_and_compare(record: RunRecord, page: RecapPage, grid_cdn: Optional[GridCdn] = None) -> str:
+        html = render(record, page, grid_cdn)
         compared["count"] += 1
         try:
-            html_of_ref = ref_module.render_recap_html(recap_data, page, grid_cdn)
+            html_of_ref = render_at_ref(record, page, grid_cdn)
         except Exception as error:
             # The ref cannot render a page of the working copy: that is a difference too.
             difference = f"recap/html.py of the ref fails on it: {type(error).__name__}: {error}"

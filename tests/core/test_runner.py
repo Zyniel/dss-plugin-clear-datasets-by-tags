@@ -1,7 +1,7 @@
 """Tests of the shared runner, with a minimal macro.
 
-First the finished run that run_to_end() returns: its recap, its summary dataset, its outcome and its page. Then what
-run_macro() adds: the end of the log, the error of a failed run, and the HTML recap.
+First the finished run that run_to_end() returns: its run record, the fields of the macro, its summary dataset, its
+outcome and its page. Then what run_macro() adds: the end of the log, the error of a failed run, and the HTML recap.
 """
 
 import json
@@ -12,7 +12,7 @@ from typing import Any, Optional
 import pytest
 
 from core.macro import RunBlockedError
-from core.problems import Problem
+from core.record import Problem
 from core.runner import RunFailedError, run_macro
 from recap.page import TONE_CAUTION, TONE_DANGER, TONE_MUTED, TONE_PENDING, Banner
 from support.fakes import (
@@ -74,34 +74,49 @@ def logged_summary(caplog: pytest.LogCaptureFixture) -> dict[str, Any]:
     return summary
 
 
-# The finished run: its recap and its summary dataset
+# The finished run: its run record, the fields of the macro and its summary dataset
 
 
-def test_the_recap_says_which_macro_ran_who_ran_it_and_when() -> None:
+def test_the_run_record_says_which_macro_ran_who_ran_it_when_and_how_long() -> None:
     progress: list[int] = []
 
-    recap = run(MACRO, FakeProject([make_dataset("ds", [])]), {}, progress_callback=progress.append).recap
+    record = run(MACRO, FakeProject([make_dataset("ds", [])]), {}, progress_callback=progress.append).record
 
-    assert (recap["macro"], recap["macro_label"], recap["project_key"]) == ("sample-macro", "Sample Macro", "TEST")
-    assert recap["run_by"] == "jdoe"
-    assert len(recap["run_id"]) == 32
-    assert len(recap["started_at"]) == len("2026-11-02T19:10:00Z")
-    assert recap["started_at"].endswith("Z")
-    assert recap["duration"] >= 0
-    assert recap["recap_dataset_result"] is None
+    assert (record.macro_id, record.macro_label, record.project_key) == ("sample-macro", "Sample Macro", "TEST")
+    assert record.run_by == "jdoe"
+    assert re.fullmatch(r"[0-9a-f]{32}", record.run_id)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", record.started_at)
+    assert record.duration >= 0
+    assert record.summary_dataset is None  # The form asks for none.
+    assert (record.outcome, record.problems) == ("SUCCESS", [])
     assert progress == [100]
+
+
+def test_the_run_record_says_how_the_run_wrote_its_summary_dataset() -> None:
+    record = run(MACRO, make_project(), {"recap_dataset": "r"}, FakeRecapDataset()).record
+
+    assert record.summary_dataset == {"name": "r", "rows_written": 2, "error": ""}
+    assert (record.outcome, record.problems) == ("SUCCESS", [])
+
+
+def test_the_runner_adds_nothing_to_the_fields_of_the_macro() -> None:
+    config = {"fail": ["d2"], "on_error": "CONTINUE", "recap_dataset": "r"}
+
+    fields = run(MACRO, make_project(), config, make_unwritable_summary_dataset()).fields
+
+    # What run() of the sample macro returns, and nothing else: the run record holds the rest.
+    assert list(fields) == ["options", "banners", "notices", "blockers", "datasets"]
 
 
 def test_the_summary_dataset_gets_the_columns_of_every_run_then_those_of_the_macro() -> None:
     summary_dataset = FakeRecapDataset()
 
-    recap = run(MACRO, make_project(), {"recap_dataset": "r"}, summary_dataset).recap
+    record = run(MACRO, make_project(), {"recap_dataset": "r"}, summary_dataset).record
 
     columns = ["run_id", "run_started_at", "macro", "project_key", "run_by", "dataset", "status"]
     assert [column["name"] for column in summary_dataset.schema] == columns
-    run_values = [recap["run_id"], recap["started_at"], "sample-macro", "TEST", "jdoe"]
+    run_values = [record.run_id, record.started_at, "sample-macro", "TEST", "jdoe"]
     assert summary_dataset.rows == [[*run_values, "d1", "DONE"], [*run_values, "d2", "DONE"]]
-    assert recap["recap_dataset_result"] == {"name": "r", "rows_written": 2, "error": ""}
 
 
 def test_the_summary_dataset_keeps_the_earlier_runs() -> None:
@@ -118,9 +133,9 @@ def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_befo
     summary_dataset = FakeRecapDataset()
     config = {"recap_to_dataset": False, "recap_dataset": "r"}
 
-    recap = run(MACRO, FakeProject([make_dataset("ds", [])]), config, summary_dataset).recap
+    record = run(MACRO, FakeProject([make_dataset("ds", [])]), config, summary_dataset).record
 
-    assert recap["recap_dataset_result"] is None
+    assert record.summary_dataset is None
     assert (summary_dataset.schema, summary_dataset.rows) == ([], [])
 
 
@@ -158,14 +173,14 @@ def test_the_outcome_comes_from_the_problems_and_their_choices_in_the_form(
 
     finished = run(MACRO, make_project(), {**config, "recap_dataset": "r"}, summary_dataset)
 
-    assert finished.recap["outcome"] == outcome
+    assert finished.record.outcome == outcome
     assert finished.page.summary["outcome"] == outcome
 
 
 def test_a_run_with_no_problem_has_the_outcome_success_and_no_banner() -> None:
     finished = run(MACRO, make_project(), {"on_error": "FAIL", "on_recap_error": "FAIL"})
 
-    assert (finished.recap["outcome"], finished.recap["problems"]) == ("SUCCESS", [])
+    assert (finished.record.outcome, finished.record.problems) == ("SUCCESS", [])
     assert finished.page.problem_banners == []
     assert finished.page.summary["problems"] == []
     assert "dtp-banner" not in render(finished).split("</style>")[1]  # No banner at all.
@@ -177,7 +192,7 @@ def test_a_failed_work_gives_one_problem_with_or_without_a_summary_dataset(confi
 
     # The banner of the problem: the message of the macro in bold, then its hint.
     banner = Banner(TONE_DANGER, FAILED_D2, 'Click "Failed".')
-    assert finished.recap["problems"] == [Problem(FAILED_D2, False, banner)]
+    assert finished.record.problems == [Problem(FAILED_D2, False, banner)]
     assert finished.page.problem_banners == [banner]
     assert finished.page.summary["problems"] == [FAILED_D2]
 
@@ -187,7 +202,7 @@ def test_a_summary_dataset_not_written_is_a_problem_and_keeps_its_data() -> None
 
     finished = run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, summary_dataset)
 
-    [problem] = finished.recap["problems"]
+    [problem] = finished.record.problems
     assert problem.message.startswith("Summary not written to dataset r. DSS said: ValueError: ")
     assert not problem.fails_run
     assert (problem.banner.tone, problem.banner.title) == (TONE_CAUTION, "Summary not written.")
@@ -200,23 +215,41 @@ def test_both_problems_are_listed_the_work_first() -> None:
 
     finished = run(MACRO, make_project(), config, make_unwritable_summary_dataset())
 
-    assert [problem.message for problem in finished.recap["problems"]] == [FAILED_D2, SUMMARY_NOT_WRITTEN]
+    assert [problem.message for problem in finished.record.problems] == [FAILED_D2, SUMMARY_NOT_WRITTEN]
     assert [banner.tone for banner in finished.page.problem_banners] == [TONE_DANGER, TONE_CAUTION]
 
 
 # The finished run: its page
 
 
-def test_the_json_recap_of_the_macro_ends_with_the_outcome_and_the_problems() -> None:
+def test_the_json_recap_starts_with_the_run_record_and_ends_with_the_outcome_and_the_problems() -> None:
     finished = run(MACRO, make_project(), {"fail": ["d2"], "on_error": "CONTINUE"})
 
-    summary = finished.page.summary
-    assert list(summary) == ["run_id", "run_by", "datasets", "outcome", "problems"]
-    assert (summary["run_id"], summary["outcome"], summary["problems"]) == (
-        finished.recap["run_id"],
-        "WARNING",
-        [FAILED_D2],
-    )
+    summary, record = finished.page.summary, finished.record
+    # The sample macro lays out only its datasets: the runner writes the first five fields and the last two.
+    first_five = ["run_id", "macro", "project_key", "run_by", "started_at"]
+    assert list(summary) == [*first_five, "datasets", "outcome", "problems"]
+    assert [summary[key] for key in first_five] == [record.run_id, "sample-macro", "TEST", "jdoe", record.started_at]
+    assert (summary["outcome"], summary["problems"]) == ("WARNING", [FAILED_D2])
+
+
+def test_the_runner_adds_to_the_page_the_notices_the_problem_banners_and_the_duration_last() -> None:
+    config = {
+        "banners": [(TONE_CAUTION, "Yellow banner of the macro.")],
+        "notices": [(TONE_MUTED, "Grey notice."), (TONE_CAUTION, "Yellow notice.")],
+        "fail": ["d2"],
+        "on_error": "CONTINUE",
+        "recap_dataset": "r",
+    }
+
+    page = run(MACRO, make_project(), config, make_unwritable_summary_dataset()).page
+
+    assert page.banners == [Banner(TONE_CAUTION, "Yellow banner of the macro.")]
+    assert page.notices == [Banner(TONE_MUTED, "Grey notice."), Banner(TONE_CAUTION, "Yellow notice.")]
+    assert [banner.title for banner in page.problem_banners] == [FAILED_D2, "Summary not written."]
+    # The figure of the sample macro, then the duration of the run: a fact, with no status.
+    assert [(metric.label, metric.status) for metric in page.metrics] == [("Datasets", "ALL"), ("Duration", "")]
+    assert re.fullmatch(r"\d+\.\d\d s", page.metrics[-1].value)
 
 
 def test_the_banners_show_in_the_order_of_the_user_guide() -> None:

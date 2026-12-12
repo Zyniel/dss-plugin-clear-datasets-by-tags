@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from core.macro import MaintenanceMacro, WorkFailure
+from core.record import RunRecord
 from core.tags import TAG_TEXTS, TAGS_ONE_BY_ONE, TagForm
 from macros.clear_datasets_by_tags.clearing import run_clearing
 from macros.clear_datasets_by_tags.recap import (
@@ -37,17 +38,17 @@ class ClearDatasetsByTagsMacro(MaintenanceMacro):
     ) -> dict[str, Any]:
         return run_clearing(project, project_key, config, progress_callback, self.tag_form)
 
-    def describe_counts(self, recap: dict[str, Any]) -> str:
-        return describe_counts(recap)
+    def describe_counts(self, fields: dict[str, Any]) -> str:
+        return describe_counts(fields)
 
-    def build_recap_rows(self, recap: dict[str, Any]) -> list[list[str]]:
-        return build_recap_rows(recap)
+    def build_recap_rows(self, fields: dict[str, Any]) -> list[list[str]]:
+        return build_recap_rows(fields)
 
-    def build_recap_page(self, recap: dict[str, Any]) -> RecapPage:
-        return build_recap_page(recap)
+    def build_recap_page(self, fields: dict[str, Any], record: RunRecord) -> RecapPage:
+        return build_recap_page(fields, record)
 
-    def describe_failures(self, recap: dict[str, Any]) -> Optional[WorkFailure]:
-        return describe_failures(recap)
+    def describe_failures(self, fields: dict[str, Any]) -> Optional[WorkFailure]:
+        return describe_failures(fields)
 
 
 class ClearDatasetsByTagsCsvMacro(ClearDatasetsByTagsMacro):

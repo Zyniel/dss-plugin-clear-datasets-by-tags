@@ -18,7 +18,7 @@ Create `python-lib/macros/drop_old_partitions/` with:
 | `__init__.py` | A docstring that presents the macro, then `from macros.drop_old_partitions.macro import MACRO`. |
 | `macro.py` | The subclass of `MaintenanceMacro`, with `id`, `label`, `summary_columns` (the columns of the macro only: see the rules), and an instance `MACRO`. Each method calls a function of the two next files. |
 | A file for the work, for example `partitions.py` | Read the form, decide, then act. |
-| `recap.py` | The JSON of the recap, the rows of the summary dataset, the `RecapPage`, and `describe_failures()`: what failed in the work, as a `WorkFailure` with the counts and a hint for the banner, or `None`. |
+| `recap.py` | The JSON of the recap, the rows of the summary dataset, the `RecapPage`, and `describe_failures()`: what failed in the work, as a `WorkFailure` with the counts and a hint for the banner, or `None`. Each of them gets the fields of the macro: see the rules. |
 
 Rules:
 
@@ -28,6 +28,7 @@ Rules:
 - **Stop at the first error when asked.** When `options["on_error"]` is `ON_ERROR_STOP` ("Raise exception"), stop the work at the first failure, and mark the items not tried. The runner then ends the run in error.
 - **Decide before you act.** Find all the blockers before you change anything, then raise `RunBlockedError` if there is one.
 - **Report, do not crash.** A failure on one item goes into the recap, and the run continues with the next items. Then `describe_failures()` says what failed: the runner shows it in a red banner, because DSS shows a run that goes on as a success. Do not draw that banner in `build_recap_page()`.
+- **Lay out only your own fields.** `run()` returns the fields of the macro, a dict, and the runner adds nothing to it. `describe_counts()`, `build_recap_rows()` and `describe_failures()` receive only these fields. `build_recap_page()` also receives the run record (`RunRecord`, in `core/record.py`), for the fields of the JSON recap that sit among those of the macro, in the order of its automation guide: `duration_seconds` and `recap_dataset`. The runner adds to the page what every recap shows: the first five fields and the last two of the JSON recap, the notices, the banner of each problem, and the "Duration" figure, last. Do not add them in `build_recap_page()`.
 - **List and fill only your own columns.** The runner writes the 5 common columns of the summary dataset, `run_id`, `run_started_at`, `macro`, `project_key` and `run_by`, then the columns of the macro: `summary_columns` lists only the columns of the macro, and `build_recap_rows()` fills only them.
 - **Count, do not list.** A banner gives counts for what the summary dataset holds, and details only for what it cannot give, such as an error of DSS (use `describe_dss_error()`) or a tag of the form. A message must not grow with the project.
 - **Absolute imports:** `from core.tags import matches`.
@@ -69,9 +70,9 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 1. Run `uv run pytest tests/plugin`. These tests already check the form, its tile text and its form intro, `runnable.py`, the import rules and the zip of the new macro. Those that check its name in the bug report form, the README and the admin guide pass once step 6 adds it there.
 2. Create `tests/macros/drop_old_partitions/` and test:
-   - the work of the macro, with the fake objects of `tests/support/fakes.py`, through `run()` of `tests/support/runs.py`: it runs the macro to its end with the runner, and returns the finished run, its recap and its page, with its outcome and its problems;
+   - the work of the macro, with the fake objects of `tests/support/fakes.py`, through `run()` of `tests/support/runs.py`: it runs the macro to its end with the runner, and returns the finished run, its run record, its fields and its page, with its outcome and its problems;
    - its options and their default values;
-   - its recap;
+   - its recap, through `run()` too. To build the page from fields made by hand, give `build_recap_page()` the run record of `make_run_record()`, in `tests/support/runs.py`;
    - its form (order of the parameters, default values and labels equal to the code);
    - its `runnable.py`, with `tests/support/dataiku_stub.py`.
 3. If the macro needs a fake DSS object that does not exist yet, add it to `tests/support/fakes.py`.
