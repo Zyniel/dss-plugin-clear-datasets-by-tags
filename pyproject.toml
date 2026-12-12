@@ -57,8 +57,9 @@ convention = "pep257"
 "tests/support/fakes.py" = ["D102", "D105", "D107"]
 
 [tool.ruff.format]
-# LF, the line endings that git stores (.gitattributes). ruff format --check fails on a file with CRLF, such as one that
-# Path.write_text writes on Windows, and ruff format fixes it.
+# LF, the line endings that git stores (.gitattributes). ruff format --check fails on a Python file with CRLF, such as
+# one that Path.write_text writes on Windows, and ruff format fixes it. In Markdown, ruff formats only the Python code
+# blocks: it fails on a file with CRLF and such a block, and ruff format writes LF in the block alone.
 line-ending = "lf"
 
 [tool.mypy]

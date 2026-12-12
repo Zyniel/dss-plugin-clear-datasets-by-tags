@@ -100,7 +100,7 @@ Two options run a part of the checks, as the jobs of the CI do. `--help` lists t
 Good to know:
 
 - **One check at a time.** `check.py` lists the command of each check, such as `uv run pytest` or `uv run ruff check .`.
-- **`uv run ruff format .`** fixes the format, with the line endings: LF, the ones git stores, even on Windows, where `Path.write_text` writes CRLF. `uv run ruff check --fix .` fixes what it can.
+- **`uv run ruff format .`** fixes the format, with the line endings: LF, the ones git stores, even on Windows, where `Path.write_text` writes CRLF. In a Markdown file, ruff formats only the Python code blocks: a file with CRLF and such a block fails, and `ruff format` writes LF in the block alone, so write the whole file again with LF. `uv run ruff check --fix .` fixes what it can.
 - **The conventions.** Ruff checks those it can, with the rules of `pyproject.toml`. [CODING_STANDARDS.md](../CODING_STANDARDS.md) gives the others.
 - **mypy, one runnable at a time.** All runnables are named `runnable.py`, and mypy refuses two files with the same name in one run. This is why `check.py` runs mypy on each.
 - **mypy 1.x.** mypy 2 cannot check code for Python 3.9 any more.
