@@ -10,7 +10,7 @@ All the code is in `python-lib`, in three packages: `core`, `recap` and `macros`
 python-lib/
   core/                  Shared by all macros
     macro.py               MaintenanceMacro: what each macro must provide
-    record.py              RunRecord: what every run has, whatever its macro
+    record.py              RunRecord: what every run has, whatever its macro, with its problems (Problem)
     runner.py              run_to_end() runs a macro to its end, and run_macro() also logs it and returns its HTML
     problems.py            The problems of a run and its outcome: their banners, log lines and failure message
     options.py             Reads the form: the "Summary" section of every form, the "Run" section of macros that change data

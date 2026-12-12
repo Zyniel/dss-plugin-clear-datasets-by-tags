@@ -4,7 +4,8 @@ A refactoring of the recap shows the same recap as before. With --recap-same-as=
 to render_recap_html() also renders the same run record, page and grid CDN with recap/html.py of the ref, and a test
 whose recaps differ fails, at their first difference. Only what render_recap_html() runs comes from the ref: both
 renders take the page, the grid CDN and the rest of python-lib from the working copy, build_options() and
-read_grid_cdn() included, which are in recap/html.py but give the page and the grid CDN.
+read_grid_cdn() included, which are in recap/html.py but give the page and the grid CDN. So what the runner adds to
+the page, in finish_page() of core/runner.py, is not compared either: only how the ref shows it.
 
 A ref from before the run record, such as 2.1.2, takes the recap of the run in place of the run record: see
 adapt_render_of_ref().
