@@ -136,17 +136,17 @@ def test_summary_gives_the_notices_and_the_blockers_as_texts() -> None:
 
 
 def test_describe_counts_for_the_log() -> None:
-    recap = make_fields([make_row("ok", STATUS_CLEARED), make_row("ko", STATUS_FAILED)])
+    fields = make_fields([make_row("ok", STATUS_CLEARED), make_row("ko", STATUS_FAILED)])
 
-    assert describe_counts(recap) == (
+    assert describe_counts(fields) == (
         "1 cleared, 1 failed, 0 skipped, 0 excluded, out of 2 selected and 10 scanned datasets"
     )
 
 
 def test_describe_counts_of_a_simulation_has_only_its_statuses() -> None:
-    recap = make_fields([make_row("ds", STATUS_WOULD_BE_CLEARED), make_row("ext", STATUS_SKIPPED)], simulate=True)
+    fields = make_fields([make_row("ds", STATUS_WOULD_BE_CLEARED), make_row("ext", STATUS_SKIPPED)], simulate=True)
 
-    assert describe_counts(recap) == (
+    assert describe_counts(fields) == (
         "1 cleared (simulate), 1 skipped, 0 excluded, out of 2 selected and 10 scanned datasets"
     )
 
@@ -155,7 +155,7 @@ def test_describe_counts_of_a_simulation_has_only_its_statuses() -> None:
 
 
 def test_one_recap_row_per_selected_dataset_in_the_column_order() -> None:
-    recap = make_fields(
+    fields = make_fields(
         [
             make_row("ok", STATUS_CLEARED, is_shared=True, shared_with=["B", "C"], warnings=["w1", "w2"]),
             make_row("unknown", STATUS_SKIPPED, is_shared=None, built_by_recipe=None, duration=None, skip_code="X"),
@@ -165,7 +165,7 @@ def test_one_recap_row_per_selected_dataset_in_the_column_order() -> None:
         ]
     )
 
-    rows = build_recap_rows(recap)
+    rows = build_recap_rows(fields)
 
     records = [dict(zip(SUMMARY_COLUMNS, row)) for row in rows]
     assert MACRO.summary_columns == SUMMARY_COLUMNS
@@ -190,13 +190,13 @@ def test_no_failure_when_everything_worked() -> None:
 
 
 def test_failures_count_the_datasets_to_clear_not_the_skipped_ones() -> None:
-    recap = make_fields([make_row("ok", STATUS_CLEARED), make_row("ko", STATUS_FAILED), make_row("s", STATUS_SKIPPED)])
+    fields = make_fields([make_row("ok", STATUS_CLEARED), make_row("ko", STATUS_FAILED), make_row("s", STATUS_SKIPPED)])
 
-    assert describe_failures(recap) == WorkFailure("1 of 2 datasets failed, 1 cleared.", LIST_IT)
+    assert describe_failures(fields) == WorkFailure("1 of 2 datasets failed, 1 cleared.", LIST_IT)
 
 
 def test_failures_count_the_datasets_not_tried_after_a_stop() -> None:
-    recap = make_fields(
+    fields = make_fields(
         [
             make_row("ok", STATUS_CLEARED),
             make_row("ko", STATUS_FAILED),
@@ -205,20 +205,20 @@ def test_failures_count_the_datasets_not_tried_after_a_stop() -> None:
         ]
     )
 
-    assert describe_failures(recap) == WorkFailure("1 of 4 datasets failed, 1 cleared, 2 not tried.", LIST_IT)
+    assert describe_failures(fields) == WorkFailure("1 of 4 datasets failed, 1 cleared, 2 not tried.", LIST_IT)
 
 
 def test_failures_leave_out_a_count_of_zero_and_use_the_singular_for_one() -> None:
-    recap = make_fields([make_row("ko", STATUS_FAILED)])
-    assert describe_failures(recap) == WorkFailure("1 of 1 dataset failed.", LIST_IT)
-    recap = make_fields([make_row("ko", STATUS_FAILED), make_row("later", STATUS_SKIPPED, skip_code="STOPPED")])
-    assert describe_failures(recap) == WorkFailure("1 of 2 datasets failed, 1 not tried.", LIST_IT)
+    fields = make_fields([make_row("ko", STATUS_FAILED)])
+    assert describe_failures(fields) == WorkFailure("1 of 1 dataset failed.", LIST_IT)
+    fields = make_fields([make_row("ko", STATUS_FAILED), make_row("later", STATUS_SKIPPED, skip_code="STOPPED")])
+    assert describe_failures(fields) == WorkFailure("1 of 2 datasets failed, 1 not tried.", LIST_IT)
 
 
 def test_failures_never_name_the_datasets_however_many_they_are() -> None:
-    recap = make_fields([make_row(f"ko{index:03d}", STATUS_FAILED) for index in range(180)])
+    fields = make_fields([make_row(f"ko{index:03d}", STATUS_FAILED) for index in range(180)])
 
-    assert describe_failures(recap) == WorkFailure("180 of 180 datasets failed.", LIST_THEM)
+    assert describe_failures(fields) == WorkFailure("180 of 180 datasets failed.", LIST_THEM)
 
 
 def test_a_run_that_goes_on_after_a_failed_dataset_shows_the_warning_outcome_and_its_problem() -> None:
@@ -385,12 +385,12 @@ def test_the_table_row_joins_the_detail_and_the_risks() -> None:
 
 def test_the_table_does_not_repeat_on_each_row_that_the_sharing_was_not_checked() -> None:
     project = FakeProject([make_dataset("ds", ["a"])], is_admin=False)
-    _, recap, page = run(MACRO, project, {"included_tags": ["a"]})
+    _, fields, page = run(MACRO, project, {"included_tags": ["a"]})
 
     assert page.table.rows[0]["detail"] == "Has included tags"
     # The summary dataset and the JSON recap keep it: each of their rows stands alone.
     risk = "Sharing not checked: other projects may use it"
-    assert dict(zip(SUMMARY_COLUMNS, build_recap_rows(recap)[0]))["warnings"] == risk
+    assert dict(zip(SUMMARY_COLUMNS, build_recap_rows(fields)[0]))["warnings"] == risk
     assert page.summary["datasets"][0]["warnings"] == [risk]
 
 
@@ -440,7 +440,7 @@ def test_the_tags_table_counts_the_selected_datasets_of_each_tag_by_status() -> 
         make_row("d2", STATUS_FAILED, included_tags=["a"]),
         make_row("d3", STATUS_EXCLUDED, included_tags=["b"], excluded_tags=["keep"]),
     ]
-    recap = make_fields(
+    fields = make_fields(
         rows,
         included_tags=["a", "b", "typo"],
         included_tag_counts={"a": 2, "b": 3, "typo": 0},
@@ -448,7 +448,7 @@ def test_the_tags_table_counts_the_selected_datasets_of_each_tag_by_status() -> 
         excluded_tag_counts={"keep": 4},
     )
 
-    tags = build_recap_page(recap, make_run_record()).second_table
+    tags = build_recap_page(fields, make_run_record()).second_table
 
     assert tags is not None
     assert tags.title == "Tags"
@@ -469,9 +469,9 @@ def test_the_tags_table_counts_the_selected_datasets_of_each_tag_by_status() -> 
 
 
 def test_the_tags_table_of_a_simulation_counts_the_datasets_to_clear() -> None:
-    recap = make_fields([make_row("d1", STATUS_WOULD_BE_CLEARED)], simulate=True)
+    fields = make_fields([make_row("d1", STATUS_WOULD_BE_CLEARED)], simulate=True)
 
-    tags = build_recap_page(recap, make_run_record()).second_table
+    tags = build_recap_page(fields, make_run_record()).second_table
 
     assert tags is not None
     assert [column.header for column in tags.columns][4:] == ["Cleared (Simulate)", "Skipped"]
@@ -484,8 +484,8 @@ def test_the_tags_table_lists_the_tags_of_the_form_only() -> None:
     every_dataset = {"included_scope": "ALL_DATASETS", "included_tags": [], "included_tag_counts": {}}
 
     assert build_recap_page(make_fields([], **every_dataset), make_run_record()).second_table is None
-    recap = make_fields([], **every_dataset, excluded_tags=["keep"], excluded_tag_counts={"keep": 0})
-    tags = build_recap_page(recap, make_run_record()).second_table
+    fields = make_fields([], **every_dataset, excluded_tags=["keep"], excluded_tag_counts={"keep": 0})
+    tags = build_recap_page(fields, make_run_record()).second_table
     assert tags is not None
     assert [(row["tag"], row["list"]) for row in tags.rows] == [("keep", "Excluded")]
 
@@ -521,19 +521,16 @@ def test_the_json_recap_has_the_fields_of_the_automation_guide_in_their_order() 
 
     summary = read_summary(render(finished))
 
-    # The runner writes the first five fields and the last two, and the macro the others.
+    # The runner writes the first five fields and the last two: its tests check their values. The macro writes the
+    # others, among them two fields of the run record.
     assert list(summary) == [
         *("run_id", "macro", "project_key", "run_by", "started_at", "simulate", "options", "included_scope"),
         *("included_tags", "included_match", "excluded_tags", "excluded_match"),
         *("included_tag_counts", "excluded_tag_counts", "sharing_checked", "recipes_checked", "notices", "blockers"),
         *("counts", "duration_seconds", "recap_dataset", "datasets", "outcome", "problems"),
     ]
-    record = finished.record
-    run_values = [record.run_id, "clear-datasets-by-tags", "TEST", "jdoe", record.started_at]
-    assert [summary[key] for key in ("run_id", "macro", "project_key", "run_by", "started_at")] == run_values
-    assert summary["duration_seconds"] == round(record.duration, 3)
+    assert summary["duration_seconds"] == round(finished.record.duration, 3)
     assert summary["recap_dataset"] == {"name": "recap", "rows_written": 1, "error": ""}
-    assert (summary["outcome"], summary["problems"]) == ("SUCCESS", [])
 
 
 def test_free_text_of_the_project_is_escaped() -> None:

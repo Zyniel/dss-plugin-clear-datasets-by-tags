@@ -32,3 +32,9 @@ class RunRecord(NamedTuple):
     summary_dataset: Optional[SummaryDatasetResult]
     outcome: str  # OUTCOME_SUCCESS, OUTCOME_WARNING or OUTCOME_FAILED, of core/problems.py.
     problems: list[Problem]  # The failure of the work first, then the summary dataset.
+
+    @property
+    def written_summary_dataset(self) -> Optional[SummaryDatasetResult]:
+        """Return how the run wrote its summary dataset, or None when the form asks for none or it was not written."""
+        result = self.summary_dataset
+        return result if result and not result["error"] else None

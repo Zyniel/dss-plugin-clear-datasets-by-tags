@@ -7,7 +7,7 @@ renders take the page, the grid CDN and the rest of python-lib from the working 
 read_grid_cdn() included, which are in recap/html.py but give the page and the grid CDN.
 
 A ref from before the run record, such as 2.1.2, takes the recap of the run in place of the run record: see
-render_as_at_ref().
+adapt_render_of_ref().
 """
 
 import inspect
@@ -69,7 +69,7 @@ def load_html_at(ref: str) -> ModuleType:
     return module
 
 
-def render_as_at_ref(ref_module: ModuleType) -> Callable[[RunRecord, RecapPage, Optional[GridCdn]], str]:
+def adapt_render_of_ref(ref_module: ModuleType) -> Callable[[RunRecord, RecapPage, Optional[GridCdn]], str]:
     """Return render_recap_html() of the ref, given the arguments that it takes.
 
     Before the run record, its first argument was the recap of the run, a dict, which held the fields of the run
@@ -117,7 +117,7 @@ def pytest_configure(config: pytest.Config) -> None:
     ref = config.getoption(OPTION)
     if not ref:
         return
-    render_at_ref = render_as_at_ref(load_html_at(ref))
+    render_at_ref = adapt_render_of_ref(load_html_at(ref))
     compared = ComparedRecaps(ref=ref, count=0, differing=0, differences=[])
     config.stash[COMPARED] = compared
     render = recap.html.render_recap_html

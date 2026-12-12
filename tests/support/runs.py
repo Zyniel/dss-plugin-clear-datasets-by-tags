@@ -50,7 +50,10 @@ def render(finished: FinishedRun) -> str:
 
 
 def row_of(fields: dict[str, Any], name: str) -> dict[str, Any]:
-    """Return the row of a dataset in the fields of a macro."""
+    """Return the row of a dataset in the fields of a macro.
+
+    :raises AssertionError: if the fields have no row of that dataset, which fails the test
+    """
     rows: list[dict[str, Any]] = fields["datasets"]
     for row in rows:
         if row["name"] == name:

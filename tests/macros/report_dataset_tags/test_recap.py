@@ -70,9 +70,9 @@ def test_describe_counts_for_the_log() -> None:
 
 
 def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
-    recap = make_run().fields
+    fields = make_run().fields
 
-    records = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(recap)]
+    records = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(fields)]
 
     assert MACRO.summary_columns == SUMMARY_COLUMNS
     assert [(r["tag"], r["tag_category"], r["tag_status"], r["dataset"]) for r in records] == [
@@ -215,14 +215,11 @@ def test_the_json_recap_has_the_fields_of_the_automation_guide_in_their_order() 
 
     summary = read_summary(render(finished))
 
-    # The runner writes the first five fields and the last two, and the macro the others.
+    # The runner writes the first five fields and the last two: its tests check their values. The macro writes the
+    # others, among them two fields of the run record.
     assert list(summary) == [
         *("run_id", "macro", "project_key", "run_by", "started_at", "options", "categories_checked", "notices"),
         *("counts", "duration_seconds", "recap_dataset", "tags", "untagged_datasets", "outcome", "problems"),
     ]
-    record = finished.record
-    run_values = [record.run_id, "report-dataset-tags", "TEST", "jdoe", record.started_at]
-    assert [summary[key] for key in ("run_id", "macro", "project_key", "run_by", "started_at")] == run_values
-    assert summary["duration_seconds"] == round(record.duration, 3)
+    assert summary["duration_seconds"] == round(finished.record.duration, 3)
     assert summary["recap_dataset"] == {"name": "recap", "rows_written": 6, "error": ""}
-    assert (summary["outcome"], summary["problems"]) == ("SUCCESS", [])

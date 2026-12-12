@@ -493,11 +493,11 @@ def build_summary_dataset_banners(record: RunRecord) -> list[Banner]:
     A summary dataset not written is a problem of the run, whose banner the runner adds to the page: see
     core/problems.py.
     """
-    result = record.summary_dataset
-    if not result or result["error"]:
+    written = record.written_summary_dataset
+    if not written:
         return []
-    rows = format_count(result["rows_written"], "row")
-    return [Banner(TONE_MUTED, "Summary written.", f"{rows} in dataset {result['name']}.")]
+    rows = format_count(written["rows_written"], "row")
+    return [Banner(TONE_MUTED, "Summary written.", f"{rows} in dataset {written['name']}.")]
 
 
 def render_metric(metric: Metric, statuses: dict[str, OrderedStatus]) -> str:

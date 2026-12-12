@@ -104,7 +104,11 @@ def describe_counts(fields: dict[str, Any]) -> str:
 
 
 def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
-    """Return the recap as plain JSON data: for the API, the run log and the hidden block of the HTML."""
+    """Return the JSON recap of the macro: its fields as plain JSON data, in the order of its automation guide.
+
+    The fields of the run record that sit among them, duration_seconds and recap_dataset, are here too. The runner adds
+    the first five fields and the last two: see finish_page() of core/runner.py.
+    """
     return {
         "options": fields["options"],
         "categories_checked": fields["categories_checked"],

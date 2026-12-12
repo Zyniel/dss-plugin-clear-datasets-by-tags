@@ -79,8 +79,6 @@ def build_failure_message(record: RunRecord) -> str:
     DSS shows only this message, so it also gives the problems that do not fail the run.
     """
     messages = [problem.message for problem in record.problems]
-    result = record.summary_dataset
-    details = "Details in the run log."
-    if result and not result["error"]:
-        details = f"Details in the summary dataset {result['name']}."
+    written = record.written_summary_dataset
+    details = f"Details in the summary dataset {written['name']}." if written else "Details in the run log."
     return " ".join([*messages, details])
