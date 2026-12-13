@@ -9,14 +9,14 @@ from core.problems import OUTCOME_SUCCESS
 from core.record import RunRecord
 from core.runner import FinishedRun, run_to_end
 from recap.html import render_recap_html
-from support.fakes import PROJECT_KEY, FakeProject, FakeRecapDataset
+from support.fakes import PROJECT_KEY, FakeProject, FakeSummaryDataset
 
 
 def run(
     macro: MaintenanceMacro,
     project: FakeProject,
     config: dict[str, Any],
-    summary_dataset: Optional[FakeRecapDataset] = None,
+    summary_dataset: Optional[FakeSummaryDataset] = None,
     progress_callback: Callable[[int], None] = lambda _: None,
 ) -> FinishedRun:
     """Run a macro on the fake project as jdoe, and return the finished run: its run record, its fields and its page.
@@ -24,7 +24,7 @@ def run(
     :param summary_dataset: the summary dataset, when the form asks for one. None: an empty one
     :param progress_callback: called with the percentage of the work done
     """
-    dataset = FakeRecapDataset() if summary_dataset is None else summary_dataset
+    dataset = FakeSummaryDataset() if summary_dataset is None else summary_dataset
     return run_to_end(macro, project, PROJECT_KEY, config, progress_callback, lambda _: dataset, run_by="jdoe")
 
 

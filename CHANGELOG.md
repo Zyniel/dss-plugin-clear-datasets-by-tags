@@ -4,9 +4,13 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ## Unreleased
 
+### Clear Datasets by Tags
+
+- A form of the Clear Datasets by Tags macro, or of the Clear Datasets by Tags (CSV) macro, whose "Summary" section is not valid is refused for that section, with its message, even when its tags are not valid either, or when a tag field of the other macro holds a value: 2.1.2 refused such a form for its tags, or for that field. As before, the run clears nothing.
+
 ### Every macro
 
-- The log gives the "Summary" options of a run on a line of their own, `Summary options:`, before the work, and the `Options:` line of each macro gives only the options of its form. A form of the Clear Datasets by Tags macro, or of the Clear Datasets by Tags (CSV) macro, whose tags and "Summary" section are both not valid is refused for its "Summary" section, with the message of that section, and no longer for its tags: as before, the run clears nothing. The JSON recap, its `options` included, the HTML recap and the summary dataset do not change.
+- The log gives the "Summary" options of a run on a line of their own, `Summary options:`, before the work, and the `Options:` line of each macro gives the options of its form without its "Summary" options. The JSON recap, its `options` included, the HTML recap and the summary dataset do not change.
 
 ### For developers
 

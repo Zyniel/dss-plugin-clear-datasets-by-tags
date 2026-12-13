@@ -169,7 +169,7 @@ class FakeWriter:
     Like DSS, closing it replaces the data, or adds the rows to it when spec_item["appendMode"] is true.
     """
 
-    def __init__(self, dataset: "FakeRecapDataset") -> None:
+    def __init__(self, dataset: "FakeSummaryDataset") -> None:
         self.dataset = dataset
         self.append = bool(dataset.spec_item["appendMode"])
         self.rows: list[list[Any]] = []
@@ -187,7 +187,7 @@ class FakeWriter:
         self.rows.append(list(values))
 
 
-class FakeRecapDataset:
+class FakeSummaryDataset:
     """Stands in for dataiku.Dataset: keeps the schema and the rows written to it.
 
     Like dataiku.Dataset outside a recipe, spec_item["appendMode"] starts false. Reading the rows
@@ -219,9 +219,9 @@ class FakeRecapDataset:
         return FakeWriter(self)
 
 
-def make_unwritable_summary_dataset() -> FakeRecapDataset:
+def make_unwritable_summary_dataset() -> FakeSummaryDataset:
     """Return a summary dataset that cannot be written: its disk is full."""
-    return FakeRecapDataset(write_error=OSError("disk full"))
+    return FakeSummaryDataset(write_error=OSError("disk full"))
 
 
 def make_dataset(
