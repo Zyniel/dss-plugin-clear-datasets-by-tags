@@ -45,10 +45,10 @@ def test_the_runnable_clears_writes_the_summary_dataset_and_returns_the_recap(mo
     assert [(name, project_key, ignore_flow) for name, project_key, ignore_flow, _ in opened] == [
         ("recap", PROJECT_KEY, True)
     ]
-    recap_dataset = opened[0][3]
+    summary_dataset = opened[0][3]
     columns = COMMON_SUMMARY_COLUMNS + SUMMARY_COLUMNS
-    assert [column["name"] for column in recap_dataset.schema] == columns
-    records = [dict(zip(columns, row)) for row in recap_dataset.rows]
+    assert [column["name"] for column in summary_dataset.schema] == columns
+    records = [dict(zip(columns, row)) for row in summary_dataset.rows]
     assert [(record["dataset"], record["status"]) for record in records] == [
         ("kept", "EXCLUDED"),
         ("other", "CLEARED"),

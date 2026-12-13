@@ -793,7 +793,8 @@ def render_recap_html(record: RunRecord, page: RecapPage, grid_cdn: Optional[Gri
         f"{escape_text(record.macro_label)} · Project {escape_text(record.project_key)} · "
         f"Run by {escape_text(record.run_by or 'unknown user')} · Started {started_at}"
     )
-    # Sorted by colour. In each colour: the banners of the macro, the notices, then the problems.
+    # Sorted by colour. In each colour: the banners of the macro, the notices, the banners of the summary dataset,
+    # then the problems.
     banners = sorted(
         [*page.banners, *page.notices, *build_summary_dataset_banners(record), *page.problem_banners],
         key=lambda banner: BANNER_ORDER.index(banner.tone),

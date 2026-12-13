@@ -42,7 +42,7 @@ All columns are text:
 
 ## The run log
 
-The log gives a line per tag with its status and its number of datasets, then the datasets with no tag, and the rows written to the summary dataset, if any. Then its last lines are, in this order:
+The log gives the options of the "Summary" section, on a line that starts with `Summary options:`, then the other options of the form, on a line that starts with `Options:`, a line per tag with its status and its number of datasets, then the datasets with no tag, and the rows written to the summary dataset, if any. Then its last lines are, in this order:
 
 - the totals;
 - a `Problem:` line for each problem: a WARNING, or an ERROR when the problem ends the run in error;

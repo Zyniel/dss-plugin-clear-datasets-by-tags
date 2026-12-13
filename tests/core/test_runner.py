@@ -19,7 +19,7 @@ from support.fakes import (
     PROJECT_KEY,
     FakeClient,
     FakeProject,
-    FakeRecapDataset,
+    FakeSummaryDataset,
     make_dataset,
     make_unwritable_summary_dataset,
 )
@@ -40,14 +40,14 @@ def make_project() -> FakeProject:
 def run_with(
     project: FakeProject,
     config: dict[str, Any],
-    summary_dataset: Optional[FakeRecapDataset] = None,
+    summary_dataset: Optional[FakeSummaryDataset] = None,
     client: Optional[FakeClient] = None,
     plugin_config: Optional[dict[str, Any]] = None,
 ) -> str:
     """Run the sample macro with run_macro() and return its HTML recap. Checks which summary dataset it opens."""
     opened: list[str] = []
 
-    def open_dataset(name: str) -> FakeRecapDataset:
+    def open_dataset(name: str) -> FakeSummaryDataset:
         opened.append(name)
         assert summary_dataset is not None, "no summary dataset expected"
         return summary_dataset
@@ -93,7 +93,7 @@ def test_the_run_record_says_which_macro_ran_who_ran_it_when_and_how_long() -> N
 
 
 def test_the_run_record_says_how_the_run_wrote_its_summary_dataset() -> None:
-    record = run(MACRO, make_project(), {"recap_dataset": "r"}, FakeRecapDataset()).record
+    record = run(MACRO, make_project(), {"recap_dataset": "r"}, FakeSummaryDataset()).record
 
     assert record.summary_dataset == {"name": "r", "rows_written": 2, "error": ""}
     assert (record.outcome, record.problems) == ("SUCCESS", [])
@@ -102,7 +102,7 @@ def test_the_run_record_says_how_the_run_wrote_its_summary_dataset() -> None:
 def test_the_run_record_keeps_the_summary_options() -> None:
     config = {"recap_dataset": "r", "recap_append": False, "on_recap_error": "FAIL"}
 
-    record = run(MACRO, make_project(), config, FakeRecapDataset()).record
+    record = run(MACRO, make_project(), config, FakeSummaryDataset()).record
 
     assert record.summary_options == {
         "recap_to_dataset": True,
@@ -124,7 +124,7 @@ def test_a_summary_section_that_is_not_valid_is_refused_and_the_work_never_runs(
     config: dict[str, Any], message: str
 ) -> None:
     progress: list[int] = []
-    summary_dataset = FakeRecapDataset()
+    summary_dataset = FakeSummaryDataset()
 
     # The sample macro does not read the "Summary" section: the runner does, before the work.
     with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
@@ -139,7 +139,7 @@ def test_the_summary_options_are_logged_on_a_line_of_their_own_before_the_work(
 ) -> None:
     caplog.set_level(logging.INFO)
 
-    run(MACRO, make_project(), {"recap_dataset": "r", "recap_append": False}, FakeRecapDataset())
+    run(MACRO, make_project(), {"recap_dataset": "r", "recap_append": False}, FakeSummaryDataset())
 
     # Right after the line that says who runs which macro on which project.
     start = caplog.messages.index("Sample Macro | project TEST | run by jdoe")
@@ -160,7 +160,7 @@ def test_the_runner_adds_nothing_to_the_fields_of_the_macro() -> None:
 
 
 def test_the_summary_dataset_gets_the_columns_of_every_run_then_those_of_the_macro() -> None:
-    summary_dataset = FakeRecapDataset()
+    summary_dataset = FakeSummaryDataset()
 
     record = run(MACRO, make_project(), {"recap_dataset": "r"}, summary_dataset).record
 
@@ -171,7 +171,7 @@ def test_the_summary_dataset_gets_the_columns_of_every_run_then_those_of_the_mac
 
 
 def test_the_summary_dataset_keeps_the_earlier_runs() -> None:
-    summary_dataset = FakeRecapDataset()
+    summary_dataset = FakeSummaryDataset()
 
     run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, summary_dataset)
     run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, summary_dataset)
@@ -181,7 +181,7 @@ def test_the_summary_dataset_keeps_the_earlier_runs() -> None:
 
 
 def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_before() -> None:
-    summary_dataset = FakeRecapDataset()
+    summary_dataset = FakeSummaryDataset()
     config = {"recap_to_dataset": False, "recap_dataset": "r"}
 
     record = run(MACRO, FakeProject([make_dataset("ds", [])]), config, summary_dataset).record
@@ -220,7 +220,7 @@ def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_befo
 def test_the_outcome_comes_from_the_problems_and_their_choices_in_the_form(
     config: dict[str, Any], summary_written: bool, outcome: str
 ) -> None:
-    summary_dataset = FakeRecapDataset() if summary_written else make_unwritable_summary_dataset()
+    summary_dataset = FakeSummaryDataset() if summary_written else make_unwritable_summary_dataset()
 
     finished = run(MACRO, make_project(), {**config, "recap_dataset": "r"}, summary_dataset)
 
@@ -249,7 +249,7 @@ def test_a_failed_work_gives_one_problem_with_or_without_a_summary_dataset(confi
 
 
 def test_a_summary_dataset_not_written_is_a_problem_and_keeps_its_data() -> None:
-    summary_dataset = FakeRecapDataset(["customer_id"], [["c1"]])
+    summary_dataset = FakeSummaryDataset(["customer_id"], [["c1"]])
 
     finished = run(MACRO, FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, summary_dataset)
 
@@ -331,7 +331,7 @@ def test_the_banners_show_in_the_order_of_the_user_guide() -> None:
 def test_the_run_returns_the_html_recap_and_logs_the_same_json_recap(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
 
-    html = run_with(FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, FakeRecapDataset())
+    html = run_with(FakeProject([make_dataset("ds", [])]), {"recap_dataset": "r"}, FakeSummaryDataset())
 
     assert "Sample Macro · Project TEST · Run by jdoe" in html
     assert "<strong>Summary written.</strong> 1 row in dataset r." in html
@@ -397,7 +397,7 @@ def test_a_failed_run_points_to_the_summary_dataset_when_it_was_written() -> Non
     config = {"fail": ["d2"], "on_error": "FAIL", "recap_dataset": "r"}
 
     with pytest.raises(RunFailedError, match=r"^Failed: d2\. Details in the summary dataset r\.$"):
-        run_with(make_project(), config, FakeRecapDataset())
+        run_with(make_project(), config, FakeSummaryDataset())
 
 
 def test_on_recap_error_fail_fails_the_run() -> None:
@@ -437,7 +437,7 @@ def test_fail_the_run_returns_the_recap_when_everything_worked() -> None:
 def test_a_blocked_run_writes_no_recap(caplog: pytest.LogCaptureFixture) -> None:
     # The docs say so: only the message of the run says why it stopped.
     caplog.set_level(logging.INFO)
-    summary_dataset = FakeRecapDataset()
+    summary_dataset = FakeSummaryDataset()
 
     with pytest.raises(RunBlockedError):
         run_with(FakeProject([make_dataset("ds", [])]), {"stop": True, "recap_dataset": "r"}, summary_dataset)

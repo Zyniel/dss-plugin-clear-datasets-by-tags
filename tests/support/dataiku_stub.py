@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 import pytest
 
-from support.fakes import FakeClient, FakeRecapDataset
+from support.fakes import FakeClient, FakeSummaryDataset
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNABLES = ROOT / "python-runnables"
@@ -26,8 +26,8 @@ def install_fake_dataiku(
     :param opened: receives (name, project_key, ignore_flow, dataset) for each dataiku.Dataset opened
     """
 
-    def open_dataset(name: str, project_key: str = "", ignore_flow: bool = False) -> FakeRecapDataset:
-        dataset = FakeRecapDataset()
+    def open_dataset(name: str, project_key: str = "", ignore_flow: bool = False) -> FakeSummaryDataset:
+        dataset = FakeSummaryDataset()
         if opened is not None:
             opened.append((name, project_key, ignore_flow, dataset))
         return dataset

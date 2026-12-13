@@ -58,7 +58,7 @@ All columns are text:
 
 ## The run log
 
-The log gives the tags read, the options, the decision for each dataset with its reason, the result of each clear, and the rows written to the summary dataset, if any. Then its last lines are, in this order:
+The log gives the options of the "Summary" section, on a line that starts with `Summary options:`, then the tags read, the other options of the form, on a line that starts with `Options:`, the decision for each dataset with its reason, the result of each clear, and the rows written to the summary dataset, if any. Then its last lines are, in this order:
 
 - the totals;
 - a `Problem:` line for each problem: a WARNING, or an ERROR when the problem ends the run in error;
