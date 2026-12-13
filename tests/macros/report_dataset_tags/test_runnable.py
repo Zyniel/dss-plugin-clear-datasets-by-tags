@@ -25,10 +25,10 @@ def test_the_runnable_reports_writes_the_summary_dataset_and_changes_nothing(mon
     assert "Report Dataset Tags · Project TEST" in html
     assert progress == [100]
     assert project.cleared == []
-    recap_dataset = opened[0][3]
+    summary_dataset = opened[0][3]
     columns = COMMON_SUMMARY_COLUMNS + SUMMARY_COLUMNS
-    assert [column["name"] for column in recap_dataset.schema] == columns
-    records = [dict(zip(columns, row)) for row in recap_dataset.rows]
+    assert [column["name"] for column in summary_dataset.schema] == columns
+    records = [dict(zip(columns, row)) for row in summary_dataset.rows]
     assert [(record["tag"], record["dataset"]) for record in records] == [("Stage:Raw", "a"), ("tmp", "a"), ("", "b")]
     assert "<strong>Summary written.</strong> 3 rows in dataset recap." in html
 
