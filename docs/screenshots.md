@@ -4,7 +4,22 @@ The README shows each macro with two screenshots taken in DSS: its form, and the
 
 ## When to refresh
 
-In the pull request that changes what they show, the recap or the form of a macro of the README, or that changes the code of the refresh: `tests/screenshots`, and the test files it imports, in `tests/support` and `tests/integration`. The refresh runs after the last of these changes, fixes of a review included, so that the code merged is the code that ran. A release does not refresh them: the [pull request template](../.github/pull_request_template.md) asks for them instead.
+Only in a pull request whose code can change what the DSS UI shows in these images: the form or the recap of a macro of the README. Look at what the code changes:
+
+| The pull request changes | Refresh? |
+|---|---|
+| **A form:** the `runnable.json` or the `long-description.md` of a macro | Yes |
+| **What a recap shows:** a text, a figure, a column, a status, a colour or the layout, in `python-lib/recap/`, in the `recap.py` of a macro, or in the labels of `core/options.py`, or another version of AG Grid in `plugin.json` | Yes |
+| **The results the README states:** which datasets a macro selects, clears or skips, or how it reports a tag | Yes |
+| **What the images are taken of, or how:** the demo projects, the forms of their runs, the frame or the width, in `tests/screenshots` | Yes |
+| **Names or structure only:** a rename or a refactoring, in any of these files, after which the forms and the recaps show the same | No |
+| **Anything else:** other tests, the docs, `release.py`, the workflows | No |
+
+For a refactoring of `recap/html.py`, [`--recap-same-as`](development.md#the-tests) checks that the recaps are the same: "0 different".
+
+Each refresh changes the start time and the duration in both recap images. When nothing else changes in them, do not commit them.
+
+When a refresh is needed, it runs after the last change that can change the images, fixes of a review included, so that they show the code merged. A release does not refresh them: the [pull request template](../.github/pull_request_template.md) asks for them instead.
 
 ## What you need
 
