@@ -10,7 +10,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 - `save_recap()` of `core/runner.py` takes the "Summary" options, and returns `None` when the form asks for no summary dataset. `round_duration()`, in `recap/text.py`, rounds each duration of the JSON recap of both macros: that of the run, and that of each clear. A run shows the same as before.
 - `release.py` calls what finds the version in a file a pattern, not a line, since the one of the guide link matches a part of its line: `VersionPattern`, `VERSION_PATTERNS`, `GUIDE_LINK_START`, `find_version_patterns()` and `replace_match()`. Its error for a file with no match, or several, says "expected one match of".
 - In the tests, `make_run_record()` reads its "Summary" options from a form left at its defaults, with no copy of them. The coding standards say that the rule of the `render_*` functions, which live in `recap/html.py`, is about `python-lib`: a helper of the tests can return HTML.
-- The README screenshots are refreshed only when the code can change what the DSS UI shows, a form or a recap: [screenshots](docs/screenshots.md#when-to-refresh) lists the cases, and the pull request template asks for it. A change of the code of the refresh, or a refactoring, that shows the same no longer needs a refresh.
+- The README screenshots are refreshed only when the code can change what the DSS UI shows, a form or a recap: [screenshots](docs/screenshots.md#when-to-refresh) lists the cases, and the pull request template asks for it. A change of the code of the refresh after which the images show the same no longer needs a refresh.
 
 ## 2.1.3 - 2026-12-13
 

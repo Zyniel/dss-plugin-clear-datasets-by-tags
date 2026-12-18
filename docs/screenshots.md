@@ -4,20 +4,20 @@ The README shows each macro with two screenshots taken in DSS: its form, and the
 
 ## When to refresh
 
-Only in a pull request whose code can change what the DSS UI shows in these images: the form or the recap of a macro of the README. Look at what the code changes:
+Only in a pull request whose code can change what the DSS UI shows in these images: the form or the recap of a macro of the README. Look at what the images show, not at which file changes:
 
 | The pull request changes | Refresh? |
 |---|---|
-| **A form:** the `runnable.json` or the `long-description.md` of a macro | Yes |
-| **What a recap shows:** a text, a figure, a column, a status, a colour or the layout, in `python-lib/recap/`, in the `recap.py` of a macro, or in the labels of `core/options.py`, or another version of AG Grid in `plugin.json` | Yes |
+| **A form:** its fields, their labels or descriptions, or the text at its top | Yes |
+| **A recap:** a text, a figure, a column, a status, a colour or the layout that the images show, wherever the code writes it | Yes |
 | **The results the README states:** which datasets a macro selects, clears or skips, or how it reports a tag | Yes |
-| **What the images are taken of, or how:** the demo projects, the forms of their runs, the frame or the width, in `tests/screenshots` | Yes |
-| **Names or structure only:** a rename or a refactoring, in any of these files, after which the forms and the recaps show the same | No |
-| **Anything else:** other tests, the docs, `release.py`, the workflows | No |
+| **How the images are taken:** the demo projects, the forms of their runs, the frame or the width | Yes |
+| **Names or structure only:** a rename or a refactoring, in the plugin or in the code of the refresh, after which the forms and the recaps show the same | No |
+| **Anything else:** what the images do not show, such as the folded settings of a recap or the log, the other tests, the docs, `release.py` | No |
 
-For a refactoring of `recap/html.py`, [`--recap-same-as`](development.md#the-tests) checks that the recaps are the same: "0 different".
+After a refactoring of `recap/html.py`, [`--recap-same-as`](development.md#the-tests) helps to check that the recaps show the same.
 
-Each refresh changes the start time and the duration in both recap images. When nothing else changes in them, do not commit them.
+Each refresh changes the start time and the duration in both recap images. Commit an image only when something else changes in it.
 
 When a refresh is needed, it runs after the last change that can change the images, fixes of a review included, so that they show the code merged. A release does not refresh them: the [pull request template](../.github/pull_request_template.md) asks for them instead.
 
@@ -92,7 +92,7 @@ When a change of the plugin changes a recap on purpose:
 
 1. Run a refresh: it stops, and lists each result that differs, expected and actual.
 2. In the same commit, change `EXPECTED_CLEAR` or `EXPECTED_REPORT`, and the README captions and alt texts that state these results.
-3. Run a refresh again, and commit the five images with them.
+3. Run a refresh again, and commit with them the images that change, as [When to refresh](#when-to-refresh) says.
 
 To show a new case in the recaps, add a dataset to `SALES_DATASETS`, and a row to the table above. A shared dataset or a tag on a recipe needs more: see `SHARED_DATASET` and `UNUSED_TAG` in the same module. Then change the expected results and the README captions in the same way. To add a macro, see [adding a macro](adding-a-macro.md).
 
