@@ -54,20 +54,17 @@ VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta)?
 RELATIVE_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s]+)\)")
 
 
-class VersionLine(NamedTuple):
-    """The line that holds the version in a file: the pattern that finds it, and the template that writes it.
-
-    A pattern can find only a part of the line: the template then writes that part, and the rest stays.
-    """
+class VersionPattern(NamedTuple):
+    """The pattern that finds the version in a file, with the text around it, and the template that writes both."""
 
     pattern: str
     template: str
 
 
-# The line that holds the version in each file.
-VERSION_LINES = {
-    "plugin.json": VersionLine(r'^    "version": "[^"]*",$', '    "version": "{}",'),
-    "pyproject.toml": VersionLine(r'^version = "[^"]*"$', 'version = "{}"'),
+# The pattern of the version in each file: it matches the whole line that holds it.
+VERSION_PATTERNS = {
+    "plugin.json": VersionPattern(r'^    "version": "[^"]*",$', '    "version": "{}",'),
+    "pyproject.toml": VersionPattern(r'^version = "[^"]*"$', 'version = "{}"'),
 }
 # The form intro of a macro: the text at the top of its form, which DSS reads from this file, next to its runnable.json.
 # Each one has one guide link, at the start of a line of its own: a guide of the repository at the tag of the version,
@@ -75,10 +72,10 @@ VERSION_LINES = {
 FORM_INTRO_FILE = "long-description.md"
 FORM_INTRO_GLOB = f"python-runnables/*/{FORM_INTRO_FILE}"
 GUIDE_URL_PREFIX = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/"
-# The pattern finds the URL of the guide link from its start, after `<p><a href="` at the start of the line, up to the
-# slash after the version. The tests extend it to the end of the URL, so that they read each link that it rewrites,
-# and read the version in its group `version`.
-GUIDE_LINK_LINE = VersionLine(
+# The start of the URL of the guide link, after `<p><a href="` at the start of the line, up to the slash after the
+# version. The tests extend it to the end of the URL, so that they read each link that it rewrites, and read the version
+# in its group `version`.
+GUIDE_LINK_START = VersionPattern(
     rf'(?<=^<p><a href="){re.escape(GUIDE_URL_PREFIX)}(?P<version>[^/"]*)/', f"{GUIDE_URL_PREFIX}{{}}/"
 )
 
@@ -197,38 +194,36 @@ def read_notes(changelog: str, heading: str) -> Optional[str]:
     return section if section and section.strip() else None
 
 
-def replace_line(text: str, pattern: str, replacement: str, file_name: str) -> str:
+def replace_match(text: str, pattern: str, replacement: str, file_name: str) -> str:
     """Replace the one match of `pattern`, a regular expression, in a text with `replacement`.
 
-    A pattern that matches a whole line replaces that line. One that matches a part of a line keeps the rest of it.
-
     :param file_name: the file of the text, for the message of the error
-    :raises ReleaseError: if no line or several lines match
+    :raises ReleaseError: if the pattern has no match, or several
     """
     new_text, count = re.subn(pattern, lambda _: replacement, text, flags=re.M)
     if count != 1:
-        raise ReleaseError(f"{file_name}: expected one line that matches {pattern}, found {count}.")
+        raise ReleaseError(f"{file_name}: expected one match of {pattern}, found {count}.")
     return new_text
 
 
-def find_version_lines(root: Path) -> dict[str, VersionLine]:
-    """Return the line that holds the version in each file of the repository, by path from its root.
+def find_version_patterns(root: Path) -> dict[str, VersionPattern]:
+    """Return the pattern of the version in each file of the repository that holds it, by path from its root.
 
-    These are the files of VERSION_LINES, then the form intros, found by their file name.
+    These are the files of VERSION_PATTERNS, then the form intros, found by their file name.
 
     :param root: the folder of the repository
     """
     form_intros = sorted(path.relative_to(root).as_posix() for path in root.glob(FORM_INTRO_GLOB))
-    return {**VERSION_LINES, **dict.fromkeys(form_intros, GUIDE_LINK_LINE)}
+    return {**VERSION_PATTERNS, **dict.fromkeys(form_intros, GUIDE_LINK_START)}
 
 
-def replace_version(text: str, file_name: str, version_line: VersionLine, version: str) -> str:
-    """Return the text of a file, with `version` in the line that holds the version.
+def replace_version(text: str, file_name: str, version_pattern: VersionPattern, version: str) -> str:
+    """Return the text of a file, with `version` in place of the version that it holds.
 
     :param file_name: the file of the text, for the message of the error
-    :raises ReleaseError: if no line or several lines hold the version
+    :raises ReleaseError: if the pattern finds no version, or several
     """
-    return replace_line(text, version_line.pattern, version_line.template.format(version), file_name)
+    return replace_match(text, version_pattern.pattern, version_pattern.template.format(version), file_name)
 
 
 def prepare(root: Path, version: str, today: datetime.date) -> None:
@@ -238,8 +233,8 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
     :param today: the date of the section of the version
     :raises ReleaseError: if the version, or the one of plugin.json, is not a version; if the version does not come
         after the current one; if origin has its tag or its release branch, or git cannot read them; if the version
-        already has a section; if the "## Unreleased" section is missing or empty; or if a file has no line or several
-        lines to replace: the "## Unreleased" heading, the version, or the guide link of a form intro
+        already has a section; if the "## Unreleased" section is missing or empty; or if a file has none or several of
+        what it replaces: the "## Unreleased" heading, the version, or the guide link of a form intro
     """
     order = parse_version(version)
     current = read_plugin_version(root)
@@ -268,10 +263,12 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
             f'{CHANGELOG_FILE} has no "{UNRELEASED}" section, or it is empty: describe the changes there.'
         )
 
-    new_texts = {CHANGELOG_FILE: replace_line(changelog, rf"^{UNRELEASED}$", f"## {version} - {today}", CHANGELOG_FILE)}
-    for file_name, version_line in find_version_lines(root).items():
+    new_texts = {
+        CHANGELOG_FILE: replace_match(changelog, rf"^{UNRELEASED}$", f"## {version} - {today}", CHANGELOG_FILE)
+    }
+    for file_name, version_pattern in find_version_patterns(root).items():
         text = (root / file_name).read_text(encoding="utf-8")
-        new_texts[file_name] = replace_version(text, file_name, version_line, version)
+        new_texts[file_name] = replace_version(text, file_name, version_pattern, version)
     for file_name, text in new_texts.items():
         (root / file_name).write_text(text, encoding="utf-8")
 

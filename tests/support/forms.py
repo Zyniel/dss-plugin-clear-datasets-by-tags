@@ -7,7 +7,7 @@ it that only a real DSS renders, which the screenshot refresh checks.
 import re
 from typing import Any, NamedTuple
 
-from release import FORM_INTRO_FILE, GUIDE_LINK_LINE
+from release import FORM_INTRO_FILE, GUIDE_LINK_START
 from support.dataiku_stub import RUNNABLES
 from support.files import read_json
 
@@ -22,7 +22,7 @@ FORM_INTRO_FOLDERS = [folder for folder in MACRO_FOLDERS if (RUNNABLES / folder 
 # The guide link of a form intro, on a line of its own, which release.py rewrites: a guide of the repository, at the
 # tag of a version. It extends the pattern of release.py to the end of the URL, so that the tests read each link that
 # release.py rewrites.
-GUIDE_LINK = re.compile(rf'(?P<url>{GUIDE_LINK_LINE.pattern}(?P<guide>[^"]+))">', re.M)
+GUIDE_LINK = re.compile(rf'(?P<url>{GUIDE_LINK_START.pattern}(?P<guide>[^"]+))">', re.M)
 # A code span of a form intro, such as `<category>:<value>`: DSS shows what it holds as code, never as HTML.
 CODE_SPAN = re.compile(r"`([^`]*)`")
 # The fold of a form intro, closed when the form opens, and its title, on one line.

@@ -7,6 +7,7 @@ from recap.text import (
     format_error,
     format_started_at,
     format_yes_no,
+    round_duration,
 )
 
 
@@ -19,6 +20,11 @@ def test_format_count() -> None:
 def test_format_duration() -> None:
     assert format_duration(0.421) == "0.42 s"
     assert format_duration(90) == "1.5 min"
+
+
+def test_round_duration_keeps_the_milliseconds_and_the_absence_of_a_duration() -> None:
+    assert round_duration(1.23456) == 1.235
+    assert round_duration(None) is None
 
 
 def test_format_started_at() -> None:

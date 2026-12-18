@@ -35,7 +35,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count
+from recap.text import format_count, round_duration
 
 # The columns of this macro, after the common columns that the runner writes: one row per tag and dataset. An unused
 # tag has a row with no dataset, and a dataset with no tag has a row with no tag. Every column is stored as text: see
@@ -115,7 +115,7 @@ def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
         "categories_checked": fields["categories_checked"],
         "notices": [str(notice) for notice in fields["notices"]],
         "counts": count_totals(fields),
-        "duration_seconds": round(record.duration, 3),
+        "duration_seconds": round_duration(record.duration),
         "recap_dataset": record.summary_dataset,
         "tags": [
             {

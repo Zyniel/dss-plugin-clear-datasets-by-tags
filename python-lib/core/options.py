@@ -30,7 +30,7 @@ RUN_ERROR_CHOICES = {
 
 # The choices of "If the summary is not written". Writing the summary is the last step, so there is
 # nothing left to stop.
-RECAP_ERROR_CHOICES = {ON_ERROR_CONTINUE: "Continue", ON_ERROR_FAIL: "Fail the run"}
+SUMMARY_ERROR_CHOICES = {ON_ERROR_CONTINUE: "Continue", ON_ERROR_FAIL: "Fail the run"}
 
 # The values that end the run in error.
 FAILING_ON_ERROR = (ON_ERROR_FAIL, ON_ERROR_STOP)
@@ -43,12 +43,12 @@ RUN_OPTION_LABELS = {"on_error": "If an error occurs"}
 
 # Default value and label of the options of the "Summary" section, in every macro form. A test checks
 # each runnable.json.
-RECAP_OPTION_DEFAULTS: dict[str, Any] = {
+SUMMARY_OPTION_DEFAULTS: dict[str, Any] = {
     "recap_to_dataset": False,
     "recap_append": True,
     "on_recap_error": ON_ERROR_CONTINUE,
 }
-RECAP_OPTION_LABELS = {
+SUMMARY_OPTION_LABELS = {
     "recap_to_dataset": "Write to a dataset",
     "recap_dataset": "Summary dataset",
     "recap_append": "Append mode",
@@ -89,7 +89,7 @@ def describe_unchecked(label: str) -> str:
     return f'"{label}" is unchecked'
 
 
-def read_recap_dataset_name(config: dict[str, Any], project_key: str) -> Optional[str]:
+def read_summary_dataset_name(config: dict[str, Any], project_key: str) -> Optional[str]:
     """Return the name of the summary dataset, or None when the form does not ask for one.
 
     The DSS dataset picker has no empty entry, so unchecking "Write to a dataset" is how a
@@ -107,7 +107,7 @@ def read_recap_dataset_name(config: dict[str, Any], project_key: str) -> Optiona
         if owner != project_key:
             raise ValueError(f"The summary dataset must belong to this project, not to project {owner}.")
     if not name and to_dataset is True:
-        raise ValueError(f'Pick a summary dataset, or uncheck "{RECAP_OPTION_LABELS["recap_to_dataset"]}".')
+        raise ValueError(f'Pick a summary dataset, or uncheck "{SUMMARY_OPTION_LABELS["recap_to_dataset"]}".')
     return name or None
 
 
@@ -116,17 +116,17 @@ def read_run_options(config: dict[str, Any]) -> dict[str, Any]:
     return {"on_error": read_choice(config, "on_error", RUN_ERROR_CHOICES, RUN_OPTION_DEFAULTS["on_error"])}
 
 
-def read_recap_options(config: dict[str, Any], project_key: str) -> SummaryOptions:
+def read_summary_options(config: dict[str, Any], project_key: str) -> SummaryOptions:
     """Return the options of the "Summary" section of the form. The runner reads it, before the work: no macro does.
 
     :raises ValueError: if the summary dataset belongs to another project, or if none is picked while checked
     """
-    recap_dataset = read_recap_dataset_name(config, project_key)
+    summary_dataset_name = read_summary_dataset_name(config, project_key)
     return SummaryOptions(
-        recap_to_dataset=recap_dataset is not None,
-        recap_dataset=recap_dataset,
-        recap_append=read_checkbox(config, "recap_append", RECAP_OPTION_DEFAULTS["recap_append"]),
+        recap_to_dataset=summary_dataset_name is not None,
+        recap_dataset=summary_dataset_name,
+        recap_append=read_checkbox(config, "recap_append", SUMMARY_OPTION_DEFAULTS["recap_append"]),
         on_recap_error=read_choice(
-            config, "on_recap_error", RECAP_ERROR_CHOICES, RECAP_OPTION_DEFAULTS["on_recap_error"]
+            config, "on_recap_error", SUMMARY_ERROR_CHOICES, SUMMARY_OPTION_DEFAULTS["on_recap_error"]
         ),
     )
