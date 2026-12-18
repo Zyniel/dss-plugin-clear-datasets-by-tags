@@ -18,12 +18,12 @@ import pytest
 from build_plugin_zip import PLUGIN_FOLDERS
 from core.macro import MaintenanceMacro
 from core.options import (
-    RECAP_ERROR_CHOICES,
-    RECAP_OPTION_DEFAULTS,
-    RECAP_OPTION_LABELS,
     RUN_ERROR_CHOICES,
     RUN_OPTION_DEFAULTS,
     RUN_OPTION_LABELS,
+    SUMMARY_ERROR_CHOICES,
+    SUMMARY_OPTION_DEFAULTS,
+    SUMMARY_OPTION_LABELS,
 )
 from recap.html import AG_GRID_DEFAULT_INTEGRITY, AG_GRID_DEFAULT_URL
 from release import FORM_INTRO_FILE
@@ -60,7 +60,7 @@ RECAP_DATASET_PARAMS = ["recap_dataset", "recap_append", "on_recap_error"]
 # The visibility conditions of the forms: "model.<checkbox>", or "model.<select list> != '<one of its choices>'".
 VISIBILITY_CONDITION = re.compile(r"model\.(\w+)(?: != '(\w+)')?")
 # The select lists of what to do on errors, with their choices.
-ERROR_CHOICE_PARAMS = {"on_error": RUN_ERROR_CHOICES, "on_recap_error": RECAP_ERROR_CHOICES}
+ERROR_CHOICE_PARAMS = {"on_error": RUN_ERROR_CHOICES, "on_recap_error": SUMMARY_ERROR_CHOICES}
 # The form of a bug report on GitHub, whose "Macro" list names each macro.
 BUG_REPORT_FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
 # The README, with a section for each macro in "The macros".
@@ -238,13 +238,13 @@ def check_defaults_and_labels(
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
-def test_the_form_ends_with_the_recap_options(folder: str) -> None:
+def test_the_form_ends_with_the_summary_options(folder: str) -> None:
     form = read_form(folder)
     params = named_params(form)
 
     assert list(params)[-len(RECAP_PARAMS) :] == RECAP_PARAMS
     assert separators_of(form)[-1] == "Summary"
-    check_defaults_and_labels(params, RECAP_OPTION_DEFAULTS, RECAP_OPTION_LABELS)
+    check_defaults_and_labels(params, SUMMARY_OPTION_DEFAULTS, SUMMARY_OPTION_LABELS)
     assert params["recap_dataset"]["type"] == "DATASET"
     for name in RECAP_DATASET_PARAMS:
         assert params[name]["visibilityCondition"] == "model.recap_to_dataset", name

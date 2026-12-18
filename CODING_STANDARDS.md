@@ -4,7 +4,7 @@ The Python conventions of this repository that ruff cannot check. Ruff checks th
 
 ## Names
 
-- **`build_*`** returns data: a `RecapPage`, a `Table`, banners, rows. **`render_*`** returns HTML, and lives in `recap/html.py`.
+- **`build_*`** returns data: a `RecapPage`, a `Table`, banners, rows. **`render_*`** returns HTML. In `python-lib`, it lives in `recap/html.py`. The helpers of the tests that only call `render_recap_html()`, such as `render()` of `tests/support/runs.py`, have this prefix too.
 - **`format_*`** turns one value into a short text: `format_count(2, "dataset")` gives "2 datasets". **`describe_*`** writes a sentence or a clause for the reader, such as `describe_dss_error()` or `describe_unchecked()`. `describe_failures()` returns a `WorkFailure`, a record of such texts.
 - **`count_*`** returns numbers: an `int`, or a `dict` of them.
 - **`make_*`** builds sample data, in the tests only.

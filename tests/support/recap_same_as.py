@@ -8,7 +8,8 @@ read_grid_cdn() included, which are in recap/html.py but give the page and the g
 the page, in finish_page() of core/runner.py, is not compared either: only how the ref shows it.
 
 A ref from before the run record, such as 2.1.2, takes the recap of the run in place of the run record: see
-adapt_render_of_ref().
+adapt_render_of_ref(). A ref up to 2.1.3 imports constants of core/options.py by the names they had then: see
+RENAMED_CONSTANTS.
 """
 
 import inspect
@@ -20,6 +21,7 @@ from typing import Optional, TypedDict
 
 import pytest
 
+import core.options
 import recap.html
 from core.record import RunRecord
 from recap.html import GridCdn
@@ -28,6 +30,13 @@ from support.dataiku_stub import ROOT
 
 OPTION = "--recap-same-as"
 HTML_FILE = "python-lib/recap/html.py"
+# The constants of core/options.py renamed since 2.1.3: their old name, which recap/html.py of an older ref imports, and
+# their name.
+RENAMED_CONSTANTS = {
+    "RECAP_ERROR_CHOICES": "SUMMARY_ERROR_CHOICES",
+    "RECAP_OPTION_DEFAULTS": "SUMMARY_OPTION_DEFAULTS",
+    "RECAP_OPTION_LABELS": "SUMMARY_OPTION_LABELS",
+}
 # The characters of each recap shown on each side of their first difference.
 CONTEXT = 60
 
@@ -66,7 +75,10 @@ def load_html_at(ref: str) -> ModuleType:
         raise pytest.UsageError(f"{OPTION}: git cannot read {HTML_FILE} at {ref}: {shown.stderr.strip()}")
     module = ModuleType("recap_html_at_ref")
     module.__file__ = f"{ref}:{HTML_FILE}"
-    exec(compile(shown.stdout, module.__file__, "exec"), module.__dict__)
+    with pytest.MonkeyPatch.context() as patch:
+        for old_name, name in RENAMED_CONSTANTS.items():
+            patch.setattr(core.options, old_name, getattr(core.options, name), raising=False)
+        exec(compile(shown.stdout, module.__file__, "exec"), module.__dict__)
     return module
 
 

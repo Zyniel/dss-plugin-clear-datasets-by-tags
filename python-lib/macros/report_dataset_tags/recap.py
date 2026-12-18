@@ -3,7 +3,7 @@
 from typing import Any, Optional
 
 from core.macro import WorkFailure
-from core.record import RunRecord
+from core.record import RunRecord, round_duration
 from macros.report_dataset_tags.report import (
     OPTION_DEFAULTS,
     OPTION_LABELS,
@@ -115,7 +115,7 @@ def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
         "categories_checked": fields["categories_checked"],
         "notices": [str(notice) for notice in fields["notices"]],
         "counts": count_totals(fields),
-        "duration_seconds": round(record.duration, 3),
+        "duration_seconds": round_duration(record.duration),
         "recap_dataset": record.summary_dataset,
         "tags": [
             {

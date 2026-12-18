@@ -7,12 +7,12 @@ from html import escape
 from typing import Any, NamedTuple, Optional, TypedDict
 
 from core.options import (
-    RECAP_ERROR_CHOICES,
-    RECAP_OPTION_DEFAULTS,
-    RECAP_OPTION_LABELS,
     RUN_ERROR_CHOICES,
     RUN_OPTION_DEFAULTS,
     RUN_OPTION_LABELS,
+    SUMMARY_ERROR_CHOICES,
+    SUMMARY_OPTION_DEFAULTS,
+    SUMMARY_OPTION_LABELS,
 )
 from core.record import RunRecord
 from recap.page import (
@@ -446,11 +446,11 @@ def build_common_options(options: dict[str, Any]) -> list[Option]:
     if options["recap_dataset"]:
         kept_or_replaced = "earlier runs kept" if options["recap_append"] else "replaced by this run"
         recap_dataset = f"{options['recap_dataset']}, {kept_or_replaced}"
-    shown.append(Option(RECAP_OPTION_LABELS["recap_dataset"], recap_dataset, bool(options["recap_dataset"])))
+    shown.append(Option(SUMMARY_OPTION_LABELS["recap_dataset"], recap_dataset, bool(options["recap_dataset"])))
     if options["recap_dataset"]:
         on_recap_error = options["on_recap_error"]
-        changed = on_recap_error != RECAP_OPTION_DEFAULTS["on_recap_error"]
-        shown.append(Option(RECAP_OPTION_LABELS["on_recap_error"], RECAP_ERROR_CHOICES[on_recap_error], changed))
+        changed = on_recap_error != SUMMARY_OPTION_DEFAULTS["on_recap_error"]
+        shown.append(Option(SUMMARY_OPTION_LABELS["on_recap_error"], SUMMARY_ERROR_CHOICES[on_recap_error], changed))
     return shown
 
 

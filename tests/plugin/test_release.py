@@ -69,7 +69,7 @@ NOTHING_TO_CHECK = (
 )
 # The form intros, whose guide link names the version, and every file that holds the version: those of the copy.
 FORM_INTROS = [f"python-runnables/{folder}/{release.FORM_INTRO_FILE}" for folder in FORM_INTRO_FOLDERS]
-VERSION_FILES = [*release.VERSION_LINES, *FORM_INTROS]
+VERSION_FILES = [*release.VERSION_PATTERNS, *FORM_INTROS]
 # The folders of the copy that git and Python write, and no test copies: Python writes the bytecode of
 # build_plugin_zip.py, which release.py imports.
 NOT_COPIED = {".git", "__pycache__"}
@@ -131,9 +131,9 @@ def push_to_origin(repo: Path, ref: str) -> None:
 
 def set_version(repo: Path, version: str) -> None:
     """Set the version in every file of the copy of the repository that holds it, as `release.py prepare` does."""
-    for name, version_line in release.find_version_lines(repo).items():
+    for name, version_pattern in release.find_version_patterns(repo).items():
         text = read_copied_file(repo, name)
-        (repo / name).write_text(release.replace_version(text, name, version_line, version), encoding="utf-8")
+        (repo / name).write_text(release.replace_version(text, name, version_pattern, version), encoding="utf-8")
 
 
 def run_release(repo: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -276,7 +276,7 @@ def test_prepare_refuses_a_form_intro_without_its_guide_link_and_changes_nothing
     result = run_prepare(repo, "1.1.0")
 
     assert result.returncode == 1
-    assert re.match(rf"error: {re.escape(name)}: expected one line that matches .*, found 0\.", result.stderr)
+    assert re.match(rf"error: {re.escape(name)}: expected one match of .*, found 0\.", result.stderr)
     assert read_copied_files(repo) == before
 
 
@@ -286,7 +286,7 @@ def test_the_tests_read_the_version_of_each_guide_link_that_prepare_rewrites(ver
     prefix = release.GUIDE_URL_PREFIX
     line = f'<p><a href="{prefix}{version}/docs/macros/new-macro/user-guide.md">Read the user guide</a></p>\n'
 
-    rewritten = release.replace_version(line, release.FORM_INTRO_FILE, release.GUIDE_LINK_LINE, "3.0.0")
+    rewritten = release.replace_version(line, release.FORM_INTRO_FILE, release.GUIDE_LINK_START, "3.0.0")
 
     assert rewritten == f'<p><a href="{prefix}3.0.0/docs/macros/new-macro/user-guide.md">Read the user guide</a></p>\n'
     assert [link["version"] for link in GUIDE_LINK.finditer(line)] == [version]

@@ -5,7 +5,7 @@ from typing import Any, NamedTuple, Optional
 
 from core.macro import WorkFailure
 from core.project import format_projects
-from core.record import RunRecord
+from core.record import RunRecord, round_duration
 from core.tags import INCLUDE_ALL_DATASETS, INCLUDE_LABEL, MATCH_CHOICES
 from macros.clear_datasets_by_tags.clearing import (
     OPTION_DEFAULTS,
@@ -122,11 +122,6 @@ class TagList(NamedTuple):
     highlight_unmatched: bool  # A tag on no dataset stands out in the settings.
 
 
-def round_duration(duration: Any) -> Any:
-    """Return a duration in seconds rounded to the millisecond, or None when nothing was cleared."""
-    return None if duration is None else round(duration, 3)
-
-
 def describe_counts(fields: dict[str, Any]) -> str:
     """Return the totals of the run for the log, for the statuses this kind of run can have."""
     counts = count_by_status(fields["datasets"])
@@ -169,7 +164,7 @@ def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
             "skipped": counts[STATUS_SKIPPED],
             "excluded": counts[STATUS_EXCLUDED],
         },
-        "duration_seconds": round(record.duration, 3),
+        "duration_seconds": round_duration(record.duration),
         "recap_dataset": record.summary_dataset,
         "datasets": [
             {
