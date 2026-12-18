@@ -89,19 +89,30 @@ class UiLogin(NamedTuple):
     login: str
     password: str
 
+    def __repr__(self) -> str:
+        """Give the login only: pytest shows this text with --debug."""
+        return f"UiLogin(login={self.login!r}, password=<hidden>)"
+
 
 def log_in(page: Any, login: str, password: str) -> None:
     """Log in to the DSS UI through the login form, as a user does.
 
     API keys cannot open a session in the DSS UI: only a login and a password can.
 
-    :raises DssUiError: when DSS refuses the login or the password.
+    :raises DssUiError: when the password field cannot be filled, or when DSS refuses the login or the password.
     """
+    from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
     page.goto(LOGIN_PAGE)
     page.get_by_role("textbox", name=USERNAME).fill(login)
-    page.get_by_role("textbox", name=PASSWORD).fill(password)
+    try:
+        page.get_by_role("textbox", name=PASSWORD).fill(password)
+    except PlaywrightError as error:
+        # The message of Playwright gives the text it types, the password: show only the type of its error.
+        raise DssUiError(
+            f'The field "{PASSWORD}" of the login page of the DSS UI could not be filled: {type(error).__name__}.'
+        ) from None
     page.get_by_role("button", name=LOG_IN).click()
     try:
         page.wait_for_url(lambda url: LOGIN_PAGE not in url, timeout=LOGIN_TIMEOUT_MS)

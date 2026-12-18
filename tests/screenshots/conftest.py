@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 import pytest
 
-from integration.fixtures import connect
+from integration.fixtures import ConfigFile, connect
 from screenshots import dss_ui
 from screenshots.demo_projects import (
     DEMO_KEYS,
@@ -42,7 +42,7 @@ def skip_without_screenshots_option(pytestconfig: pytest.Config) -> None:
 
 
 @pytest.fixture(scope="session")
-def ui_login(config: dict[str, Any]) -> UiLogin:
+def ui_login(config: ConfigFile) -> UiLogin:
     """Return the UI login of the config file, or stop the tests when it is missing."""
     login, password = config.get("ui_login"), config.get("ui_password")
     if not login or not password:
@@ -55,7 +55,7 @@ def ui_login(config: dict[str, Any]) -> UiLogin:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def ready_for_demo_projects(skip_without_screenshots_option: None, config: dict[str, Any]) -> None:
+def ready_for_demo_projects(skip_without_screenshots_option: None, config: ConfigFile) -> None:
     """Stop the whole refresh, before any change, when the DSS is not ready for the demo projects.
 
     Its tag categories must give the recap of the README, and no project it did not make may have a demo key. It
@@ -72,7 +72,7 @@ def ready_for_demo_projects(skip_without_screenshots_option: None, config: dict[
 
 
 @pytest.fixture
-def demo_projects(admin: Any, config: dict[str, Any], connection: str) -> Iterator[DemoProjects]:
+def demo_projects(admin: Any, config: ConfigFile, connection: str) -> Iterator[DemoProjects]:
     """Return the demo projects, made for the test. They are deleted at the end, also when the test fails."""
     try:
         yield create_demo_projects(admin, config["project_owner"], connection)
@@ -94,7 +94,7 @@ def browser() -> Iterator[Any]:
 
 
 @pytest.fixture
-def open_dss_page(config: dict[str, Any], ui_login: UiLogin, browser: Any) -> Iterator[Callable[[], Any]]:
+def open_dss_page(config: ConfigFile, ui_login: UiLogin, browser: Any) -> Iterator[Callable[[], Any]]:
     """Return a function that opens a page of Chromium, logged in to the DSS UI, when the test is ready for it.
 
     The page is in English, in the light theme, at scale 2. The pages are closed at the end of the test. The function

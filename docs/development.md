@@ -44,7 +44,7 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 │   ├── core/
 │   ├── recap/
 │   ├── macros/
-│   ├── plugin/                   The plugin files of every macro, the zip, release.py, check.py
+│   ├── plugin/                   The plugin files of every macro, the zip, release.py, check.py, the secrets of the config file
 │   ├── integration/              The macros on a real DSS, skipped without a config file
 │   ├── screenshots/              The README screenshots on a real DSS, skipped without --screenshots
 │   └── support/                  Fake DSS objects and test helpers
@@ -129,11 +129,11 @@ The tests have the same layout as `python-lib`:
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
-| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release, the alt texts of the README, the code and the tests, with the ids of their cases, name each macro as the glossary says. |
+| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release, the alt texts of the README, the code and the tests, with the ids of their cases, name each macro as the glossary says. `test_config_secrets.py` checks that a failed test shows no API key and no password of the config file of the integration tests. |
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 
-`tests/conftest.py` shares the fixtures of the integration tests with every test folder, adds the `--screenshots` option, and names the plugin `tests/support/recap_same_as.py`, which adds `--recap-same-as`. pytest takes pytest plugins and options only from the `conftest.py` files it loads at startup and the plugins they name, and the one at the root of the tests is always among them.
+`tests/conftest.py` shares the fixtures of the integration tests with every test folder, adds the `--screenshots` option, and names the plugin `tests/support/recap_same_as.py`, which adds `--recap-same-as`, and `pytester`, the plugin of pytest that runs pytest in a test, for `test_config_secrets.py`. pytest takes pytest plugins and options only from the `conftest.py` files it loads at startup and the plugins they name, and the one at the root of the tests is always among them.
 
 A refactoring of the recap shows the same recap as before. To check it, give a git ref to `--recap-same-as`:
 
