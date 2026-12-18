@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from core.macro import MaintenanceMacro
-from core.options import SummaryOptions
+from core.options import read_summary_options
 from core.problems import OUTCOME_SUCCESS
 from core.record import RunRecord
 from core.runner import FinishedRun, run_to_end
@@ -41,9 +41,7 @@ def make_run_record(**values: Any) -> RunRecord:
         run_by="jdoe",
         started_at="2026-11-02T19:10:00Z",
         duration=90.0,
-        summary_options=SummaryOptions(
-            recap_to_dataset=False, recap_dataset=None, recap_append=True, on_recap_error="CONTINUE"
-        ),
+        summary_options=read_summary_options({}, PROJECT_KEY),
         summary_dataset=None,
         outcome=OUTCOME_SUCCESS,
         problems=[],

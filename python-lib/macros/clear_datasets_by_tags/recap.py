@@ -47,7 +47,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count
+from recap.text import format_count, round_duration
 
 # The columns of this macro, after the common columns that the runner writes. Every column is stored as text: see
 # write_recap_dataset().
@@ -122,11 +122,6 @@ class TagList(NamedTuple):
     highlight_unmatched: bool  # A tag on no dataset stands out in the settings.
 
 
-def round_duration(duration: Any) -> Any:
-    """Return a duration in seconds rounded to the millisecond, or None when nothing was cleared."""
-    return None if duration is None else round(duration, 3)
-
-
 def describe_counts(fields: dict[str, Any]) -> str:
     """Return the totals of the run for the log, for the statuses this kind of run can have."""
     counts = count_by_status(fields["datasets"])
@@ -169,7 +164,7 @@ def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
             "skipped": counts[STATUS_SKIPPED],
             "excluded": counts[STATUS_EXCLUDED],
         },
-        "duration_seconds": round(record.duration, 3),
+        "duration_seconds": round_duration(record.duration),
         "recap_dataset": record.summary_dataset,
         "datasets": [
             {
