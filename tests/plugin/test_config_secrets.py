@@ -62,7 +62,7 @@ def test_a_failed_integration_test_shows_its_error_and_no_secret(
     assert [secret for secret in (*API_KEYS.values(), PASSWORD, ADMIN_HEADER) if secret in output] == []
 
 
-def test_the_ui_login_hides_its_password_in_an_assert() -> None:
+def test_the_repr_of_the_ui_login_hides_its_password() -> None:
     assert PASSWORD not in repr(UiLogin("admin", PASSWORD))
 
 

@@ -90,7 +90,7 @@ class UiLogin(NamedTuple):
     password: str
 
     def __repr__(self) -> str:
-        """Give the login only: pytest shows this text in an assert and with --debug."""
+        """Give the login only: pytest shows this text with --debug."""
         return f"UiLogin(login={self.login!r}, password=<hidden>)"
 
 
