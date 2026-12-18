@@ -89,6 +89,10 @@ class UiLogin(NamedTuple):
     login: str
     password: str
 
+    def __repr__(self) -> str:
+        """Give the login only: pytest shows this text in an assert and with --debug."""
+        return f"UiLogin(login={self.login!r}, password=<hidden>)"
+
 
 def log_in(page: Any, login: str, password: str) -> None:
     """Log in to the DSS UI through the login form, as a user does.
@@ -104,9 +108,11 @@ def log_in(page: Any, login: str, password: str) -> None:
     page.get_by_role("textbox", name=USERNAME).fill(login)
     try:
         page.get_by_role("textbox", name=PASSWORD).fill(password)
-    except PlaywrightError:
-        # The message of Playwright gives the text it types: the password. So the error does not show it.
-        raise DssUiError(f'The login page of the DSS UI has no field "{PASSWORD}" that can be filled.') from None
+    except PlaywrightError as error:
+        # The message of Playwright gives the text it types, the password: show only the type of its error.
+        raise DssUiError(
+            f'The field "{PASSWORD}" of the login page of the DSS UI could not be filled: {type(error).__name__}.'
+        ) from None
     page.get_by_role("button", name=LOG_IN).click()
     try:
         page.wait_for_url(lambda url: LOGIN_PAGE not in url, timeout=LOGIN_TIMEOUT_MS)

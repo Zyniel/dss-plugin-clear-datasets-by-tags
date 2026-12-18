@@ -61,7 +61,7 @@ $env:DSS_INTEGRATION_CONFIG = "$HOME\dss-integration.json"; uv run --group integ
 
 Without `DSS_INTEGRATION_CONFIG`, the tests are skipped: `uv run pytest` and the CI never need a DSS.
 
-With it, a test that fails does not show the API keys or the password of the config file. pytest gives its short traceback, with no value of an argument or a variable, even with `--tb=long`, `--showlocals` or `--full-trace`. The option `--pdb` still shows them: do not copy what it prints.
+With it, a test that fails does not show the API keys or the password of the config file. pytest gives its short traceback, with no argument of a function, even with `--tb=long`, `--showlocals` or `--full-trace`. Two debugging tools can still show them, so do not copy what they print: the option `--pdb`, and `DEBUG=pw:api`, the log of Playwright.
 
 ## When to run them
 

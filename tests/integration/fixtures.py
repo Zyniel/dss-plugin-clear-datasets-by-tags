@@ -5,7 +5,8 @@ as the screenshot tests of tests/screenshots. Each session fixture then runs onc
 plugin is installed, or its version checked, once.
 
 The tests run only when the environment variable DSS_INTEGRATION_CONFIG gives the path of a config file.
-Without it, they are skipped: `uv run pytest` and the CI never need a DSS. See docs/integration-tests.md.
+Without it, they are skipped: `uv run pytest` and the CI never need a DSS. With it, pytest_configure() keeps the
+API keys and the password of the file out of the failures. See docs/integration-tests.md.
 """
 
 import json
@@ -13,6 +14,7 @@ import os
 import subprocess
 import sys
 import uuid
+from collections import UserDict
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,17 @@ from support.files import read_json
 
 CONFIG_VARIABLE = "DSS_INTEGRATION_CONFIG"
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class ConfigFile(UserDict[str, Any]):
+    """The values of the config file. Its repr(), which pytest shows in an assert and with --debug, gives none of them.
+
+    It is no dict: the log of --debug gives each value of a dict, whatever its repr().
+    """
+
+    def __repr__(self) -> str:
+        """Say what it is, with no value."""
+        return f"<the config file of {CONFIG_VARIABLE}>"
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -41,17 +54,16 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 @pytest.fixture(scope="session")
-def config() -> dict[str, Any]:
+def config() -> ConfigFile:
     """Return the config file: the URL of the DSS, the API keys, the owner of the scratch projects."""
     path = os.environ.get(CONFIG_VARIABLE)
     if not path:
         pytest.skip(f"Integration tests: set {CONFIG_VARIABLE} to the path of a config file.")
     pytest.importorskip("dataikuapi", reason="Integration tests: run them with `uv run --group integration`.")
-    config: dict[str, Any] = json.loads(Path(path).read_text(encoding="utf-8"))
-    return config
+    return ConfigFile(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
-def connect(config: dict[str, Any], role: str) -> Any:
+def connect(config: ConfigFile, role: str) -> Any:
     """Return a DSS client with the API key of this role, or skip the test when the config has none."""
     import dataikuapi
 
@@ -61,7 +73,7 @@ def connect(config: dict[str, Any], role: str) -> Any:
     return dataikuapi.DSSClient(config["url"], key)
 
 
-def install_plugin(client: Any, config: dict[str, Any]) -> None:
+def install_plugin(client: Any, config: ConfigFile) -> None:
     """Install the plugin of this folder when the config asks for it, then check the version on the DSS."""
     version = read_json(ROOT / "plugin.json")["version"]
     if config.get("install_plugin"):
@@ -89,7 +101,7 @@ def check_not_admin(client: Any, role: str) -> None:
 
 
 @pytest.fixture(scope="session")
-def admin(config: dict[str, Any]) -> Any:
+def admin(config: ConfigFile) -> Any:
     """Return the client of the DSS administrator. It creates and deletes the scratch projects."""
     client = connect(config, "admin")
     install_plugin(client, config)
@@ -97,7 +109,7 @@ def admin(config: dict[str, Any]) -> Any:
 
 
 @pytest.fixture(scope="session")
-def editor(config: dict[str, Any], admin: Any) -> Any:
+def editor(config: ConfigFile, admin: Any) -> Any:
     """Return the client of a user who is not a DSS administrator. Each test gives them write access."""
     client = connect(config, "editor")
     check_not_admin(client, "editor")
@@ -105,7 +117,7 @@ def editor(config: dict[str, Any], admin: Any) -> Any:
 
 
 @pytest.fixture(scope="session")
-def reader(config: dict[str, Any], admin: Any) -> Any:
+def reader(config: ConfigFile, admin: Any) -> Any:
     """Return the client of a user who is not a DSS administrator. Each test gives them read access."""
     client = connect(config, "reader")
     check_not_admin(client, "reader")
@@ -113,7 +125,7 @@ def reader(config: dict[str, Any], admin: Any) -> Any:
 
 
 @pytest.fixture(scope="session")
-def connection(config: dict[str, Any]) -> str:
+def connection(config: ConfigFile) -> str:
     """Return the connection of the managed datasets of the tests."""
     name: str = config.get("managed_connection", "filesystem_managed")
     return name
@@ -129,7 +141,7 @@ def delete_project(client: Any, project_key: str) -> None:
 
 
 @pytest.fixture
-def scratch_project(admin: Any, config: dict[str, Any]) -> Iterator[Any]:
+def scratch_project(admin: Any, config: ConfigFile) -> Iterator[Any]:
     """Return a new, empty project for one test. It is deleted at the end, also when the test fails."""
     project_key = f"{PROJECT_PREFIX}{uuid.uuid4().hex[:8].upper()}"
     project = admin.create_project(project_key, f"{project_key} (integration test, scratch)", config["project_owner"])

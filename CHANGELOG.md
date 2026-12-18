@@ -2,6 +2,12 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
+## Unreleased
+
+### For developers
+
+- A failed integration or screenshot test no longer shows the API keys or the password of its config file: with a config file, pytest gives its short traceback, with no argument of a function. See [integration tests](docs/integration-tests.md#run-them).
+
 ## 2.1.3 - 2026-12-13
 
 ### Clear Datasets by Tags

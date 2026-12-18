@@ -1,4 +1,4 @@
-"""The setup of pytest for all the tests: the fixtures of a real DSS, and the options --screenshots and --recap-same-as.
+"""The setup of pytest for all the tests: the fixtures of a real DSS, pytester, --screenshots and --recap-same-as.
 
 pytest takes pytest plugins and command-line options only from the conftest.py files it loads at startup, and from
 the plugins they name. This one, at the root of the tests, is always among them, so all are here or named here.
