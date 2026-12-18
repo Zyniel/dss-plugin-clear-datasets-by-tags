@@ -26,6 +26,20 @@ CONFIG_VARIABLE = "DSS_INTEGRATION_CONFIG"
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """With a config file, show a failure without the values it has: pytest would print the API keys and the password.
+
+    The long traceback of pytest gives the arguments of each function: the config file, and the header of a request,
+    which holds the API key. The short one gives none. The options --showlocals and --full-trace give them too.
+    """
+    if not os.environ.get(CONFIG_VARIABLE):
+        return
+    if config.option.tbstyle in ("auto", "long"):
+        config.option.tbstyle = "short"
+    config.option.showlocals = False
+    config.option.fulltrace = False
+
+
 @pytest.fixture(scope="session")
 def config() -> dict[str, Any]:
     """Return the config file: the URL of the DSS, the API keys, the owner of the scratch projects."""

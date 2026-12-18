@@ -95,13 +95,18 @@ def log_in(page: Any, login: str, password: str) -> None:
 
     API keys cannot open a session in the DSS UI: only a login and a password can.
 
-    :raises DssUiError: when DSS refuses the login or the password.
+    :raises DssUiError: when the password field cannot be filled, or when DSS refuses the login or the password.
     """
+    from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
     page.goto(LOGIN_PAGE)
     page.get_by_role("textbox", name=USERNAME).fill(login)
-    page.get_by_role("textbox", name=PASSWORD).fill(password)
+    try:
+        page.get_by_role("textbox", name=PASSWORD).fill(password)
+    except PlaywrightError:
+        # The message of Playwright gives the text it types: the password. So the error does not show it.
+        raise DssUiError(f'The login page of the DSS UI has no field "{PASSWORD}" that can be filled.') from None
     page.get_by_role("button", name=LOG_IN).click()
     try:
         page.wait_for_url(lambda url: LOGIN_PAGE not in url, timeout=LOGIN_TIMEOUT_MS)

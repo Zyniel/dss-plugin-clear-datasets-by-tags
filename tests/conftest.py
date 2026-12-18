@@ -6,8 +6,9 @@ the plugins they name. This one, at the root of the tests, is always among them,
 
 import pytest
 
-# The fixtures of the integration tests, for every test folder, and the option --recap-same-as.
-pytest_plugins = ["integration.fixtures", "support.recap_same_as"]
+# The fixtures of the integration tests, for every test folder, the option --recap-same-as, and pytester, which runs
+# pytest in a test.
+pytest_plugins = ["integration.fixtures", "support.recap_same_as", "pytester"]
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

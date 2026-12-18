@@ -133,7 +133,7 @@ The tests have the same layout as `python-lib`:
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 
-`tests/conftest.py` shares the fixtures of the integration tests with every test folder, adds the `--screenshots` option, and names the plugin `tests/support/recap_same_as.py`, which adds `--recap-same-as`. pytest takes pytest plugins and options only from the `conftest.py` files it loads at startup and the plugins they name, and the one at the root of the tests is always among them.
+`tests/conftest.py` shares the fixtures of the integration tests with every test folder, adds the `--screenshots` option, and names the plugin `tests/support/recap_same_as.py`, which adds `--recap-same-as`, and `pytester`, the plugin of pytest that runs pytest in a test. `tests/plugin/test_config_secrets.py` uses it to check that a failed integration test does not show the API keys or the password of the config file. pytest takes pytest plugins and options only from the `conftest.py` files it loads at startup and the plugins they name, and the one at the root of the tests is always among them.
 
 A refactoring of the recap shows the same recap as before. To check it, give a git ref to `--recap-same-as`:
 
