@@ -13,7 +13,7 @@ Only in a pull request whose code can change what the DSS UI shows in these imag
 | **The results the README states:** which datasets a macro selects, clears or skips, or how it reports a tag | Yes |
 | **How the images are taken:** the demo projects, the forms of their runs, the frame or the width | Yes |
 | **Names or structure only:** a rename or a refactoring, in the plugin or in the code of the refresh, after which the forms and the recaps show the same | No |
-| **Anything else:** what the images do not show, such as the folded settings of a recap or the log, the other tests, the docs, `release.py` | No |
+| **Anything else:** what the images do not show, such as the settings of a run once unfolded, the Tags view or the log, the other tests, the docs, `release.py` | No |
 
 After a refactoring of `recap/html.py`, [`--recap-same-as`](development.md#the-tests) helps to check that the recaps show the same.
 
