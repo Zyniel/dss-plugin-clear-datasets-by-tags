@@ -11,11 +11,6 @@ from recap.dataset import SummaryDatasetResult
 from recap.page import Banner
 
 
-def round_duration(duration: Optional[float]) -> Optional[float]:
-    """Return a duration in seconds as the recap gives it, rounded to the millisecond, or None when there is none."""
-    return None if duration is None else round(duration, 3)
-
-
 class Problem(NamedTuple):
     """A failure of the work, or of the summary dataset: core/problems.py builds it."""
 

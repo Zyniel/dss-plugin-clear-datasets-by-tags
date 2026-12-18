@@ -121,10 +121,10 @@ def read_summary_options(config: dict[str, Any], project_key: str) -> SummaryOpt
 
     :raises ValueError: if the summary dataset belongs to another project, or if none is picked while checked
     """
-    recap_dataset = read_summary_dataset_name(config, project_key)
+    summary_dataset_name = read_summary_dataset_name(config, project_key)
     return SummaryOptions(
-        recap_to_dataset=recap_dataset is not None,
-        recap_dataset=recap_dataset,
+        recap_to_dataset=summary_dataset_name is not None,
+        recap_dataset=summary_dataset_name,
         recap_append=read_checkbox(config, "recap_append", SUMMARY_OPTION_DEFAULTS["recap_append"]),
         on_recap_error=read_choice(
             config, "on_recap_error", SUMMARY_ERROR_CHOICES, SUMMARY_OPTION_DEFAULTS["on_recap_error"]

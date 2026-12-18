@@ -6,13 +6,13 @@ from support.forms import FORM_INTRO_FOLDERS, named_params, read_form, read_form
 
 # The parameters of the form, top to bottom.
 OPTION_PARAMS = ["show_unused_tags", "aggregate_by_tag"]
-RECAP_PARAMS = ["recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"]
+SUMMARY_PARAMS = ["recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"]
 
 
 def test_the_parameters_in_their_order() -> None:
     form = read_form(MACRO.id)
 
-    assert list(named_params(form)) == OPTION_PARAMS + RECAP_PARAMS
+    assert list(named_params(form)) == OPTION_PARAMS + SUMMARY_PARAMS
     # A report changes nothing: no "Simulate", and no "Run" section with "If an error occurs".
     assert "simulate" not in named_params(form)
     assert "on_error" not in named_params(form)

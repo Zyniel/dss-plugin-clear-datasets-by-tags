@@ -5,7 +5,7 @@ from typing import Any, NamedTuple, Optional
 
 from core.macro import WorkFailure
 from core.project import format_projects
-from core.record import RunRecord, round_duration
+from core.record import RunRecord
 from core.tags import INCLUDE_ALL_DATASETS, INCLUDE_LABEL, MATCH_CHOICES
 from macros.clear_datasets_by_tags.clearing import (
     OPTION_DEFAULTS,
@@ -47,7 +47,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count
+from recap.text import format_count, round_duration
 
 # The columns of this macro, after the common columns that the runner writes. Every column is stored as text: see
 # write_recap_dataset().

@@ -1,10 +1,11 @@
 """Text for the messages of a run: counts, durations, dates and errors.
 
 None of it is HTML: recap/html.py escapes it where it shows it. A format_* function turns one value
-into a short text, and a describe_* function writes a sentence for the reader.
+into a short text, and a describe_* function writes a sentence for the reader. round_duration() gives a
+number, for the JSON recap and the tables.
 """
 
-from typing import Any
+from typing import Any, Optional
 
 # The length of an error of DSS in a message. The log has the whole error.
 DSS_ERROR_SHOWN = 200
@@ -20,6 +21,11 @@ def format_duration(seconds: float) -> str:
     if seconds < 60:
         return f"{seconds:.2f} s"
     return f"{seconds / 60:.1f} min"
+
+
+def round_duration(duration: Optional[float]) -> Optional[float]:
+    """Return a duration in seconds rounded to the millisecond, or None when there is none."""
+    return None if duration is None else round(duration, 3)
 
 
 def format_started_at(started_at: str) -> str:

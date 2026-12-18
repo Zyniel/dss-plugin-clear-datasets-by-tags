@@ -67,7 +67,7 @@ Each macro defines a subclass of `MaintenanceMacro` (in `core/macro.py`) and one
 
 The fields of the macro, the dict that `run()` returns, have at least `options`, the options of its form without the "Summary" options, and `notices` (a list of `Banner`). A macro that changes data reads its "Run" section itself, so `on_error` is in its `options`: the runner reads it there to work out the outcome. The other fields are the macro's own, such as `simulate` and `blockers` of the Clear Datasets by Tags macro. The runner adds nothing to them.
 
-The JSON recap keeps the order of the automation guide of each macro. The runner writes its first five fields, `run_id`, `macro`, `project_key`, `run_by` and `started_at`, and its last two, `outcome` and `problems`. In between, the macro lays out its fields, with the fields of the run record that sit among them: `options`, its own options then the "Summary" options, as `RunRecord.all_options()` gives them, `duration_seconds`, the duration of the run, rounded by `round_duration()` of `core/record.py`, and `recap_dataset`, from the result of the summary dataset.
+The JSON recap keeps the order of the automation guide of each macro. The runner writes its first five fields, `run_id`, `macro`, `project_key`, `run_by` and `started_at`, and its last two, `outcome` and `problems`. In between, the macro lays out its fields, with the fields of the run record that sit among them: `options`, its own options then the "Summary" options, as `RunRecord.all_options()` gives them, `duration_seconds`, the duration of the run, rounded by `round_duration()` of `recap/text.py`, and `recap_dataset`, from the result of the summary dataset.
 
 ## The run record
 

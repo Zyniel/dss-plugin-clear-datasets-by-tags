@@ -3,7 +3,7 @@
 from typing import Any, Optional
 
 from core.macro import WorkFailure
-from core.record import RunRecord, round_duration
+from core.record import RunRecord
 from macros.report_dataset_tags.report import (
     OPTION_DEFAULTS,
     OPTION_LABELS,
@@ -35,7 +35,7 @@ from recap.page import (
     Status,
     Table,
 )
-from recap.text import format_count
+from recap.text import format_count, round_duration
 
 # The columns of this macro, after the common columns that the runner writes: one row per tag and dataset. An unused
 # tag has a row with no dataset, and a dataset with no tag has a row with no tag. Every column is stored as text: see
