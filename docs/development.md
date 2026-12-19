@@ -183,7 +183,7 @@ It worked when the tests pass, and the line above their count says `0 different`
 
 Each recap in the tests is drawn twice: by your code, and by the code of `origin/main`. If they differ, the test fails and shows the first difference. It checks how a recap is drawn, not what the macro puts in it. The exact limits are at the top of `tests/support/recap_same_as.py`.
 
-To compare with a version, give its tag, such as `--recap-same-as=2.1.3`.
+To compare with a version, give its tag, such as `--recap-same-as=2.1.3`. It works with 2.1.1 and later.
 
 ## The CI
 
