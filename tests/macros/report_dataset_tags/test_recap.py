@@ -1,4 +1,4 @@
-"""Tests of the recap: the JSON recap, the summary dataset rows and the HTML page.
+"""Tests of the recap and of the summary dataset: the JSON recap, the HTML page and the rows.
 
 The tests run the macro to its end, with the runner: their recap has its outcome and its problems.
 """

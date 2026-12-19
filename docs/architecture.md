@@ -82,7 +82,7 @@ python-lib/
       __init__.py            Exposes MACRO, and CSV_MACRO for its variant
       macro.py               The classes of the macro and of its variant: they call the next two files
       clearing.py            The work: read the form, decide, clear
-      recap.py               What a run gives: JSON recap, page, rows of the summary dataset
+      recap.py               What the recap and the summary dataset hold: JSON recap, page, rows
     report_dataset_tags/   The same files, with report.py for the work: read and count the tags
 ```
 

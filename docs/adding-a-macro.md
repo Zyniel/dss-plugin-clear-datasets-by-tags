@@ -22,7 +22,7 @@ Create the package `python-lib/macros/drop_old_partitions/`:
 | `__init__.py` | A docstring that presents the macro, `from macros.drop_old_partitions.macro import MACRO`, and `__all__ = ["MACRO"]`. |
 | `macro.py` | The subclass of `MaintenanceMacro`, and its instance `MACRO`. Each method calls a function of the next two files. |
 | `partitions.py`, or another name that says the work | The work, for `run()`. |
-| `recap.py` | What a run gives, for the other methods. |
+| `recap.py` | What the recap and the summary dataset hold, for the other methods. |
 
 Follow the [coding standards](../CODING_STANDARDS.md) and [the import rules](architecture.md#the-import-rules), which also say where to put code that two macros need. Use the code that all macros share, in `core` and `recap`: [the map of the packages](architecture.md#the-map-of-the-packages) says what each file does.
 

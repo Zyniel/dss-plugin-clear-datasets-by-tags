@@ -1,4 +1,4 @@
-"""What a run of "Report Dataset Tags" gives: the JSON recap, the HTML page, the rows of the summary dataset."""
+"""What the recap and the summary dataset of "Report Dataset Tags" hold: the JSON recap, the HTML page, the rows."""
 
 from typing import Any, Optional
 

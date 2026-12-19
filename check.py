@@ -69,8 +69,8 @@ def build_tests_check(version: str) -> Check:
 def find_pytest_counts(output: str) -> Optional[str]:
     """Return the counts of tests that the last line of pytest gives, such as "725 passed, 24 skipped", or None."""
     lines = output.strip().splitlines()
-    last_line = PYTEST_LAST_LINE.match(lines[-1]) if lines else None
-    return last_line.group("counts") if last_line else None
+    match = PYTEST_LAST_LINE.match(lines[-1]) if lines else None
+    return match.group("counts") if match else None
 
 
 def run_check(check: Check) -> bool:
