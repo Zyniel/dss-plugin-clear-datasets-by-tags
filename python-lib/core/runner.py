@@ -30,7 +30,7 @@ from core.problems import (
     log_problems,
 )
 from core.record import RunRecord
-from recap.dataset import SummaryDatasetResult, write_recap_dataset
+from recap.dataset import SummaryDatasetResult, write_summary_dataset
 from recap.html import read_grid_cdn, render_recap_html
 from recap.page import Banner, Metric, RecapPage
 from recap.text import format_duration, format_error
@@ -60,16 +60,17 @@ def read_run_by(client: Any) -> str:
         return ""
 
 
-def save_recap(
+def save_to_summary_dataset(
     macro: MaintenanceMacro,
     fields: dict[str, Any],
     run_values: list[str],
     summary_options: SummaryOptions,
     open_dataset: Callable[[str], Any],
 ) -> Optional[SummaryDatasetResult]:
-    """Write the recap to the summary dataset, if the form asks for one: the common columns, then those of the macro.
+    """Save the rows of the recap in the summary dataset, if the form asks for one.
 
-    A failure is reported, not raised: the work is already done.
+    Each row has the values of the common columns, then those of the macro. A failure is reported, not raised: the work
+    is already done.
 
     :param fields: what run() of the macro returned
     :param run_values: the values of the common columns, in the order of COMMON_SUMMARY_COLUMNS
@@ -80,9 +81,9 @@ def save_recap(
         return None
     result = SummaryDatasetResult(name=name, rows_written=0, error="")
     try:
-        rows = [[*run_values, *values] for values in macro.build_recap_rows(fields)]
+        rows = [[*run_values, *values] for values in macro.build_summary_rows(fields)]
         dataset = open_dataset(name)
-        result["rows_written"] = write_recap_dataset(
+        result["rows_written"] = write_summary_dataset(
             dataset, COMMON_SUMMARY_COLUMNS + macro.summary_columns, rows, summary_options["recap_append"]
         )
         logger.info("Summary written to dataset %s: %d rows", name, result["rows_written"])
@@ -96,7 +97,7 @@ def finish_page(page: RecapPage, record: RunRecord, notices: list[Banner]) -> Re
     """Return the page of the macro with what every recap shows, as docs/recap-design.md lists it.
 
     The notices show after the banners of the macro of their colour, and the banners of the problems after the
-    notices: recap/html.py sorts them. The "Duration" figure comes after the figures of the macro. The JSON summary
+    notices: recap/html.py sorts them. The "Duration" figure comes after the figures of the macro. The JSON recap
     starts with the first five fields of every JSON recap, from the run record, and ends with the outcome and the
     problems: the RECAP_JSON line of the log and the hidden block of the HTML hold it.
 
@@ -106,13 +107,13 @@ def finish_page(page: RecapPage, record: RunRecord, notices: list[Banner]) -> Re
         metrics=[*page.metrics, Metric("Duration", format_duration(record.duration))],
         notices=notices,
         problem_banners=[problem.banner for problem in record.problems],
-        summary={
+        json_recap={
             "run_id": record.run_id,
             "macro": record.macro_id,
             "project_key": record.project_key,
             "run_by": record.run_by,
             "started_at": record.started_at,
-            **page.summary,
+            **page.json_recap,
             "outcome": record.outcome,
             "problems": [problem.message for problem in record.problems],
         },
@@ -164,7 +165,7 @@ def run_to_end(
     # The run record does not exist yet: it needs the outcome, which needs the result of the summary dataset. The JSON
     # recap gives these values too, in an order and under names of its own: see finish_page().
     run_values = [run_id, started_at, macro.id, project_key, run_by]
-    summary_dataset = save_recap(macro, fields, run_values, summary_options, open_dataset)
+    summary_dataset = save_to_summary_dataset(macro, fields, run_values, summary_options, open_dataset)
     # The outcome, once: the macro says what failed in its work, and the summary dataset is written or has failed.
     problems = build_problems(macro.describe_failures(fields), fields["options"], summary_dataset, summary_options)
     record = RunRecord(
@@ -214,7 +215,7 @@ def run_macro(
     logger.info("Done in %.2f s: %s", record.duration, macro.describe_counts(fields))
     log_problems(record, logger)
     # One line holds the whole recap, so that the run log alone tells what happened.
-    logger.info("RECAP_JSON %s", json.dumps(page.summary, ensure_ascii=False))
+    logger.info("RECAP_JSON %s", json.dumps(page.json_recap, ensure_ascii=False))
     for handler in logging.getLogger().handlers:
         handler.flush()
     time.sleep(log_wait_seconds)

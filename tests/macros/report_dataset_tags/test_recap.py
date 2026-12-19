@@ -1,4 +1,4 @@
-"""Tests of the recap: the JSON recap, the summary dataset rows and the HTML page.
+"""Tests of the recap and of the summary dataset: the JSON recap, the HTML page and the rows.
 
 The tests run the macro to its end, with the runner: their recap has its outcome and its problems.
 """
@@ -13,13 +13,13 @@ from macros.report_dataset_tags.recap import (
     COLUMNS_BY_TAG_AND_DATASET,
     NO_TAG,
     SUMMARY_COLUMNS,
-    build_recap_rows,
+    build_summary_rows,
     describe_counts,
     describe_failures,
 )
 from recap.page import COLUMN_TAGS, Option
 from support.fakes import FakeProject, make_dataset, make_unwritable_summary_dataset
-from support.pages import metric_value, read_summary
+from support.pages import metric_value, read_json_recap
 from support.runs import render, run
 
 CATEGORIES = {"Stage": ["Raw", "Clean"]}
@@ -41,10 +41,10 @@ def make_run(config: Optional[dict[str, Any]] = None, **project_values: Any) -> 
     return run(MACRO, project, config or {})
 
 
-def test_summary_is_plain_json_with_the_counts() -> None:
-    summary = json.loads(json.dumps(make_run().page.summary))
+def test_the_json_recap_is_plain_json_with_the_counts() -> None:
+    json_recap = json.loads(json.dumps(make_run().page.json_recap))
 
-    assert summary["counts"] == {
+    assert json_recap["counts"] == {
         "datasets": 4,
         "tagged": 2,
         "untagged": 2,
@@ -53,9 +53,9 @@ def test_summary_is_plain_json_with_the_counts() -> None:
         "unknown": 1,
         "unused": 1,
     }
-    assert summary["macro"] == "report-dataset-tags"
-    assert summary["untagged_datasets"] == ["c", "d"]
-    assert summary["tags"][0] == {
+    assert json_recap["macro"] == "report-dataset-tags"
+    assert json_recap["untagged_datasets"] == ["c", "d"]
+    assert json_recap["tags"][0] == {
         "tag": "old",
         "category": "",
         "status": "UNUSED",
@@ -69,10 +69,10 @@ def test_describe_counts_for_the_log() -> None:
     assert describe_counts(make_run().fields) == "4 datasets, 2 with no tag; 4 tags: 2 used, 1 unknown, 1 unused"
 
 
-def test_recap_rows_hold_one_row_per_tag_and_dataset() -> None:
+def test_the_summary_rows_hold_one_row_per_tag_and_dataset() -> None:
     fields = make_run().fields
 
-    rows_by_column = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_recap_rows(fields)]
+    rows_by_column = [dict(zip(SUMMARY_COLUMNS, row)) for row in build_summary_rows(fields)]
 
     assert MACRO.summary_columns == SUMMARY_COLUMNS
     assert [(r["tag"], r["tag_category"], r["tag_status"], r["dataset"]) for r in rows_by_column] == [
@@ -203,8 +203,8 @@ def test_a_summary_dataset_not_written_shows_the_warning_outcome_and_its_problem
         '<div class="dtp-banner"><strong>Summary not written.</strong> '
         "Dataset recap. DSS said: OSError: disk full.</div>"
     ) in html
-    summary = read_summary(html)
-    assert (summary["outcome"], summary["problems"]) == (
+    json_recap = read_json_recap(html)
+    assert (json_recap["outcome"], json_recap["problems"]) == (
         "WARNING",
         ["Summary not written to dataset recap. DSS said: OSError: disk full."],
     )
@@ -213,18 +213,18 @@ def test_a_summary_dataset_not_written_shows_the_warning_outcome_and_its_problem
 def test_the_json_recap_has_the_fields_of_the_automation_guide_in_their_order() -> None:
     finished = make_run({"recap_dataset": "recap"})
 
-    summary = read_summary(render(finished))
+    json_recap = read_json_recap(render(finished))
 
     # The runner writes the first five fields and the last two: its tests check their values. The macro writes the
     # others, among them two fields of the run record.
-    assert list(summary) == [
+    assert list(json_recap) == [
         *("run_id", "macro", "project_key", "run_by", "started_at", "options", "categories_checked", "notices"),
         *("counts", "duration_seconds", "recap_dataset", "tags", "untagged_datasets", "outcome", "problems"),
     ]
     # The options of the form of the macro, then the "Summary" options, which the run record holds.
-    assert list(summary["options"]) == [
+    assert list(json_recap["options"]) == [
         *("show_unused_tags", "aggregate_by_tag"),
         *("recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"),
     ]
-    assert summary["duration_seconds"] == round(finished.record.duration, 3)
-    assert summary["recap_dataset"] == {"name": "recap", "rows_written": 6, "error": ""}
+    assert json_recap["duration_seconds"] == round(finished.record.duration, 3)
+    assert json_recap["recap_dataset"] == {"name": "recap", "rows_written": 6, "error": ""}

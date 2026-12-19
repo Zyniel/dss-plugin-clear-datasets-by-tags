@@ -27,7 +27,7 @@ TESTED_PYTHONS = [DSS_PYTHON, NEWER_PYTHON]
 NO_BYTECODE_VARIABLE = "PYTHONDONTWRITEBYTECODE"
 # The last line of pytest, such as "=== 725 passed, 24 skipped in 12.34s ===", or "in 75.20s (0:01:15) ===" past a
 # minute: its counts come before the duration.
-PYTEST_SUMMARY = re.compile(r"=* *(?P<counts>.+?) in [0-9.]+s\b")
+PYTEST_LAST_LINE = re.compile(r"=* *(?P<counts>.+?) in [0-9.]+s\b")
 
 
 class Check(NamedTuple):
@@ -69,8 +69,8 @@ def build_tests_check(version: str) -> Check:
 def find_pytest_counts(output: str) -> Optional[str]:
     """Return the counts of tests that the last line of pytest gives, such as "725 passed, 24 skipped", or None."""
     lines = output.strip().splitlines()
-    summary = PYTEST_SUMMARY.match(lines[-1]) if lines else None
-    return summary.group("counts") if summary else None
+    match = PYTEST_LAST_LINE.match(lines[-1]) if lines else None
+    return match.group("counts") if match else None
 
 
 def run_check(check: Check) -> bool:

@@ -24,10 +24,10 @@ def read_json_block(html: str, attribute: str) -> Any:
     return json.loads(block.group(1))
 
 
-def read_summary(html: str) -> dict[str, Any]:
+def read_json_recap(html: str) -> dict[str, Any]:
     """Return the JSON recap of the hidden block of the recap, as the API reads it."""
-    summary: dict[str, Any] = read_json_block(html, 'id="dtp-recap-data"')
-    return summary
+    json_recap: dict[str, Any] = read_json_block(html, 'id="dtp-recap-data"')
+    return json_recap
 
 
 def read_table_rows(html: str) -> list[dict[str, Any]]:

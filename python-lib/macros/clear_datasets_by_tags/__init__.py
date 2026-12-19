@@ -4,7 +4,7 @@ The variant, the Clear Datasets by Tags (CSV) macro, takes the tags as tag texts
 breaks.
 
 - clearing.py: the work. Reads the form, decides what to do with each dataset, then clears them.
-- recap.py: what the recap holds: JSON recap, summary dataset rows, HTML page, failure message.
+- recap.py: what the recap and the summary dataset hold: JSON recap, HTML page, rows, failure message.
 - macro.py: the two MaintenanceMacros that tie them together for the shared runner. They differ only by their form:
   the tags typed one by one, or as tag texts.
 """

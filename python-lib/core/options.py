@@ -28,8 +28,8 @@ RUN_ERROR_CHOICES = {
     ON_ERROR_STOP: "Raise exception",
 }
 
-# The choices of "If the summary is not written". Writing the summary is the last step, so there is
-# nothing left to stop.
+# The choices of "If the summary is not written". Writing the summary dataset is the last step, so
+# there is nothing left to stop.
 SUMMARY_ERROR_CHOICES = {ON_ERROR_CONTINUE: "Continue", ON_ERROR_FAIL: "Fail the run"}
 
 # The values that end the run in error.
@@ -94,7 +94,7 @@ def read_summary_dataset_name(config: dict[str, Any], project_key: str) -> Optio
 
     The DSS dataset picker has no empty entry, so unchecking "Write to a dataset" is how a
     user stops using a dataset picked earlier. Only a real false turns it off: an API call that gives
-    just recap_dataset still gets its recap.
+    just recap_dataset still gets its summary dataset.
 
     :raises ValueError: if the dataset belongs to another project, or if none is picked while checked
     """

@@ -209,11 +209,13 @@ def make_stage_project() -> FakeProject:
     )
 
 
-def without_run_fields(summary: dict[str, Any]) -> dict[str, Any]:
+def without_run_fields(json_recap: dict[str, Any]) -> dict[str, Any]:
     """Return the JSON recap without the fields that change from one run or one macro to the next."""
     run_fields = ("run_id", "started_at", "duration_seconds", "macro")
-    datasets = [{key: value for key, value in row.items() if key != "duration_seconds"} for row in summary["datasets"]]
-    return {**{key: value for key, value in summary.items() if key not in run_fields}, "datasets": datasets}
+    datasets = [
+        {key: value for key, value in row.items() if key != "duration_seconds"} for row in json_recap["datasets"]
+    ]
+    return {**{key: value for key, value in json_recap.items() if key not in run_fields}, "datasets": datasets}
 
 
 def without_durations(rows: list[list[str]]) -> list[list[str]]:
@@ -245,8 +247,9 @@ def test_a_tag_text_selects_and_excludes_as_the_same_tags_typed_one_by_one() -> 
         {"Stage:Raw": 2, "tmp": 1},
     )
     assert (fields["excluded_tags"], fields["excluded_tag_counts"]) == (["Stage:Gold"], {"Stage:Gold": 1})
-    assert without_run_fields(finished.page.summary) == without_run_fields(finished_typed_one_by_one.page.summary)
-    rows, rows_typed_one_by_one = CSV_MACRO.build_recap_rows(fields), MACRO.build_recap_rows(fields_typed_one_by_one)
+    assert without_run_fields(finished.page.json_recap) == without_run_fields(finished_typed_one_by_one.page.json_recap)
+    rows = CSV_MACRO.build_summary_rows(fields)
+    rows_typed_one_by_one = MACRO.build_summary_rows(fields_typed_one_by_one)
     assert without_durations(rows) == without_durations(rows_typed_one_by_one)
 
 

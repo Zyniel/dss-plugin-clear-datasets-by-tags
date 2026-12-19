@@ -38,7 +38,7 @@ from recap.page import (
     Section,
     Table,
 )
-from support.pages import read_banner_titles, read_summary, read_table_rows
+from support.pages import read_banner_titles, read_json_recap, read_table_rows
 from support.runs import make_run_record
 from support.sample_macro import STATUS_DONE, STATUS_FAILED, STATUSES
 
@@ -441,7 +441,7 @@ def test_free_text_is_escaped_and_angularjs_is_kept_out() -> None:
         banners=[Banner(TONE_MUTED, attack, attack)],
         metrics=[Metric(attack, attack)],
         sections=[Section(attack, attack, (Chip(attack),), attack), Section(attack, chips=(Chip(attack),) * 8)],
-        summary={"name": attack},
+        json_recap={"name": attack},
         options=[Option(attack, attack, changed=True)],
         second_table=make_second_table([{"tag": attack, "status": attack}])._replace(title=attack, note=attack),
         notices=[Banner(TONE_CAUTION, attack, attack)],
@@ -473,12 +473,12 @@ def test_json_for_a_script_element_cannot_close_it_and_reads_back_the_same() -> 
     assert json.loads(json_text) == data
 
 
-def test_the_hidden_json_blocks_hold_the_summary_and_the_rows() -> None:
+def test_the_hidden_json_blocks_hold_the_json_recap_and_the_rows() -> None:
     page = make_page()
 
     html = html_of(page)
 
-    assert read_summary(html) == page.summary
+    assert read_json_recap(html) == page.json_recap
     assert read_table_rows(html) == page.table.rows
 
 

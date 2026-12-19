@@ -1,4 +1,4 @@
-"""Fakes standing in for DSS: a project, the API client and a dataset to write the recap to.
+"""Fakes standing in for DSS: a project, the API client and a summary dataset.
 
 They copy the shape of the DSS answers the code expects. When a check on a real instance shows a
 different shape (see docs/verification.md), fix the fake together with the code.

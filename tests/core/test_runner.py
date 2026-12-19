@@ -23,13 +23,13 @@ from support.fakes import (
     make_dataset,
     make_unwritable_summary_dataset,
 )
-from support.pages import read_banner_titles, read_summary
+from support.pages import read_banner_titles, read_json_recap
 from support.runs import render, run
 from support.sample_macro import MACRO
 
 # What the sample macro and the runner say when d2 fails, or when the summary dataset r cannot be written.
 FAILED_D2 = "Failed: d2."
-SUMMARY_NOT_WRITTEN = "Summary not written to dataset r. DSS said: OSError: disk full."
+SUMMARY_DATASET_NOT_WRITTEN = "Summary not written to dataset r. DSS said: OSError: disk full."
 
 
 def make_project() -> FakeProject:
@@ -66,12 +66,12 @@ def run_with(
     return html
 
 
-def logged_summary(caplog: pytest.LogCaptureFixture) -> dict[str, Any]:
+def logged_json_recap(caplog: pytest.LogCaptureFixture) -> dict[str, Any]:
     """Return the JSON recap of the RECAP_JSON line of the log. Fails the test unless there is exactly one."""
     lines = [record.getMessage() for record in caplog.records if record.getMessage().startswith("RECAP_JSON ")]
     assert len(lines) == 1
-    summary: dict[str, Any] = json.loads(lines[0][len("RECAP_JSON ") :])
-    return summary
+    json_recap: dict[str, Any] = json.loads(lines[0][len("RECAP_JSON ") :])
+    return json_recap
 
 
 # The finished run: its run record, the fields of the macro and its summary dataset
@@ -194,23 +194,23 @@ def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_befo
 
 
 @pytest.mark.parametrize(
-    ("config", "summary_written", "outcome"),
+    ("config", "summary_dataset_written", "outcome"),
     [
         pytest.param({"on_error": "FAIL", "on_recap_error": "FAIL"}, True, "SUCCESS", id="no problem"),
         pytest.param({"fail": ["d2"]}, True, "FAILED", id="failed work, by default"),
         pytest.param({"fail": ["d2"], "on_error": "CONTINUE"}, True, "WARNING", id="failed work, Continue"),
         pytest.param({"fail": ["d2"], "on_error": "FAIL"}, True, "FAILED", id="failed work, Continue in error"),
         pytest.param({"fail": ["d2"], "on_error": "STOP"}, True, "FAILED", id="failed work, Raise exception"),
-        pytest.param({}, False, "WARNING", id="summary not written, by default"),
-        pytest.param({"on_recap_error": "FAIL"}, False, "FAILED", id="summary not written, Fail the run"),
-        pytest.param({"on_error": "FAIL"}, False, "WARNING", id="summary not written, the work fails on error"),
+        pytest.param({}, False, "WARNING", id="summary dataset not written, by default"),
+        pytest.param({"on_recap_error": "FAIL"}, False, "FAILED", id="summary dataset not written, Fail the run"),
+        pytest.param({"on_error": "FAIL"}, False, "WARNING", id="summary dataset not written, the work fails on error"),
         pytest.param({"fail": ["d2"], "on_error": "CONTINUE"}, False, "WARNING", id="both, Continue"),
         pytest.param({"fail": ["d2"], "on_error": "FAIL"}, False, "FAILED", id="both, the work fails the run"),
         pytest.param(
             {"fail": ["d2"], "on_error": "CONTINUE", "on_recap_error": "FAIL"},
             False,
             "FAILED",
-            id="both, the summary fails the run",
+            id="both, the summary dataset fails the run",
         ),
         pytest.param(
             {"fail": ["d2"], "on_error": "FAIL", "on_recap_error": "FAIL"}, False, "FAILED", id="both fail the run"
@@ -218,14 +218,14 @@ def test_unchecking_write_the_recap_to_a_dataset_ignores_the_dataset_picked_befo
     ],
 )
 def test_the_outcome_comes_from_the_problems_and_their_choices_in_the_form(
-    config: dict[str, Any], summary_written: bool, outcome: str
+    config: dict[str, Any], summary_dataset_written: bool, outcome: str
 ) -> None:
-    summary_dataset = FakeSummaryDataset() if summary_written else make_unwritable_summary_dataset()
+    summary_dataset = FakeSummaryDataset() if summary_dataset_written else make_unwritable_summary_dataset()
 
     finished = run(MACRO, make_project(), {**config, "recap_dataset": "r"}, summary_dataset)
 
     assert finished.record.outcome == outcome
-    assert finished.page.summary["outcome"] == outcome
+    assert finished.page.json_recap["outcome"] == outcome
 
 
 def test_a_run_with_no_problem_has_the_outcome_success_and_no_banner() -> None:
@@ -233,7 +233,7 @@ def test_a_run_with_no_problem_has_the_outcome_success_and_no_banner() -> None:
 
     assert (finished.record.outcome, finished.record.problems) == ("SUCCESS", [])
     assert finished.page.problem_banners == []
-    assert finished.page.summary["problems"] == []
+    assert finished.page.json_recap["problems"] == []
     assert "dtp-banner" not in render(finished).split("</style>")[1]  # No banner at all.
 
 
@@ -245,7 +245,7 @@ def test_a_failed_work_gives_one_problem_with_or_without_a_summary_dataset(confi
     banner = Banner(TONE_DANGER, FAILED_D2, 'Click "Failed".')
     assert finished.record.problems == [Problem(FAILED_D2, False, banner)]
     assert finished.page.problem_banners == [banner]
-    assert finished.page.summary["problems"] == [FAILED_D2]
+    assert finished.page.json_recap["problems"] == [FAILED_D2]
 
 
 def test_a_summary_dataset_not_written_is_a_problem_and_keeps_its_data() -> None:
@@ -266,7 +266,7 @@ def test_both_problems_are_listed_the_work_first() -> None:
 
     finished = run(MACRO, make_project(), config, make_unwritable_summary_dataset())
 
-    assert [problem.message for problem in finished.record.problems] == [FAILED_D2, SUMMARY_NOT_WRITTEN]
+    assert [problem.message for problem in finished.record.problems] == [FAILED_D2, SUMMARY_DATASET_NOT_WRITTEN]
     assert [banner.tone for banner in finished.page.problem_banners] == [TONE_DANGER, TONE_CAUTION]
 
 
@@ -276,12 +276,12 @@ def test_both_problems_are_listed_the_work_first() -> None:
 def test_the_json_recap_starts_with_the_run_record_and_ends_with_the_outcome_and_the_problems() -> None:
     finished = run(MACRO, make_project(), {"fail": ["d2"], "on_error": "CONTINUE"})
 
-    summary, record = finished.page.summary, finished.record
+    json_recap, record = finished.page.json_recap, finished.record
     # The sample macro lays out only its datasets: the runner writes the first five fields and the last two.
     first_five = ["run_id", "macro", "project_key", "run_by", "started_at"]
-    assert list(summary) == [*first_five, "datasets", "outcome", "problems"]
-    assert [summary[key] for key in first_five] == [record.run_id, "sample-macro", "TEST", "jdoe", record.started_at]
-    assert (summary["outcome"], summary["problems"]) == ("WARNING", [FAILED_D2])
+    assert list(json_recap) == [*first_five, "datasets", "outcome", "problems"]
+    assert [json_recap[key] for key in first_five] == [record.run_id, "sample-macro", "TEST", "jdoe", record.started_at]
+    assert (json_recap["outcome"], json_recap["problems"]) == ("WARNING", [FAILED_D2])
 
 
 def test_the_runner_adds_to_the_page_the_notices_the_problem_banners_and_the_duration_last() -> None:
@@ -335,9 +335,9 @@ def test_the_run_returns_the_html_recap_and_logs_the_same_json_recap(caplog: pyt
 
     assert "Sample Macro · Project TEST · Run by jdoe" in html
     assert "<strong>Summary written.</strong> 1 row in dataset r." in html
-    summary = logged_summary(caplog)
-    assert (summary["datasets"], summary["outcome"]) == ([{"name": "ds", "status": "DONE"}], "SUCCESS")
-    assert read_summary(html) == summary
+    json_recap = logged_json_recap(caplog)
+    assert (json_recap["datasets"], json_recap["outcome"]) == ([{"name": "ds", "status": "DONE"}], "SUCCESS")
+    assert read_json_recap(html) == json_recap
 
 
 def test_the_log_ends_with_the_totals_the_problems_the_outcome_then_the_json_recap(
@@ -352,7 +352,7 @@ def test_the_log_ends_with_the_totals_the_problems_the_outcome_then_the_json_rec
     assert re.fullmatch(r"Done in \d+\.\d\d s: 2 datasets", end[0][1])
     assert end[1:4] == [
         ("WARNING", f"Problem: {FAILED_D2}"),
-        ("WARNING", f"Problem: {SUMMARY_NOT_WRITTEN}"),
+        ("WARNING", f"Problem: {SUMMARY_DATASET_NOT_WRITTEN}"),
         ("INFO", "Outcome: WARNING"),
     ]
     assert end[4][1].startswith("RECAP_JSON ")
@@ -366,8 +366,8 @@ def test_a_problem_that_fails_the_run_is_logged_as_an_error_and_the_log_keeps_th
     with pytest.raises(RunFailedError):
         run_with(make_project(), {"fail": ["d2"], "on_error": "FAIL"})
 
-    summary = logged_summary(caplog)
-    assert (len(summary["datasets"]), summary["outcome"]) == (2, "FAILED")
+    json_recap = logged_json_recap(caplog)
+    assert (len(json_recap["datasets"]), json_recap["outcome"]) == (2, "FAILED")
     assert ("ERROR", f"Problem: {FAILED_D2}") in [(record.levelname, record.getMessage()) for record in caplog.records]
 
 

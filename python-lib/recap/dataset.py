@@ -1,4 +1,4 @@
-"""Write the recap of a run to a dataset of the project: one row per item and per run."""
+"""Write the rows of the recap of a run to its summary dataset: one row per item and per run."""
 
 from typing import Any, Optional, TypedDict
 
@@ -18,8 +18,8 @@ def format_flag(value: Optional[bool]) -> str:
     return "true" if value else "false"
 
 
-def write_recap_dataset(dataset: Any, columns: list[str], rows: list[list[str]], keep_earlier_runs: bool) -> int:
-    """Write the recap rows to the summary dataset and return how many were written.
+def write_summary_dataset(dataset: Any, columns: list[str], rows: list[list[str]], keep_earlier_runs: bool) -> int:
+    """Write the rows to the summary dataset and return how many were written.
 
     Every column is stored as text. DSS still detects booleans and numbers when the dataset is
     explored.

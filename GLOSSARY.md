@@ -100,8 +100,8 @@ _Avoid_: source dataset, input dataset
 A dataset with no tag.
 
 **Summary dataset**:
-The dataset of the project that a run writes its recap to, when its form asks for it. It is never cleared.
-_Avoid_: recap dataset, report dataset
+The dataset of the project that a run saves the rows of its recap in, when its form asks for it. The "Summary" section of the form holds its options. It is never cleared.
+_Avoid_: summary alone, recap dataset, report dataset
 
 ## Clearing
 
@@ -191,7 +191,7 @@ _Avoid_: unused tag
 ## Recap
 
 **Recap**:
-What a run gives: an HTML page, with the same content as JSON.
+What a run gives: an HTML page, the HTML recap, with the same content as data, the JSON recap.
 _Avoid_: report, summary, result
 
 **Banner**:

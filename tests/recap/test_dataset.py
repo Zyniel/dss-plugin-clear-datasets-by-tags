@@ -2,7 +2,7 @@
 
 import pytest
 
-from recap.dataset import format_flag, write_recap_dataset
+from recap.dataset import format_flag, write_summary_dataset
 from support.fakes import FakeSummaryDataset
 
 COLUMNS = ["run_id", "dataset", "status"]
@@ -17,7 +17,7 @@ def test_format_flag() -> None:
 def test_a_new_empty_dataset_gets_the_schema_and_the_rows() -> None:
     dataset = FakeSummaryDataset()
 
-    written = write_recap_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs=True)
+    written = write_summary_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs=True)
 
     assert written == 1
     assert dataset.schema == [{"name": column, "type": "string"} for column in COLUMNS]
@@ -27,17 +27,17 @@ def test_a_new_empty_dataset_gets_the_schema_and_the_rows() -> None:
 def test_append_mode_adds_the_rows_with_the_append_mode_of_dss() -> None:
     dataset = FakeSummaryDataset(COLUMNS, [EARLIER_ROW])
 
-    write_recap_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs=True)
+    write_summary_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs=True)
 
     # The earlier rows are never read (the fake fails if they are): DSS appends the new ones.
     assert dataset.spec_item["appendMode"] is True
     assert dataset.rows == [EARLIER_ROW, NEW_ROW]
 
 
-def test_each_run_replaces_the_recap_when_append_mode_is_unchecked() -> None:
+def test_each_run_replaces_the_rows_when_append_mode_is_unchecked() -> None:
     dataset = FakeSummaryDataset(COLUMNS, [EARLIER_ROW])
 
-    write_recap_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs=False)
+    write_summary_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs=False)
 
     assert dataset.spec_item["appendMode"] is False
     assert dataset.rows == [NEW_ROW]
@@ -48,7 +48,7 @@ def test_a_dataset_holding_other_columns_is_never_written(keep_earlier_runs: boo
     dataset = FakeSummaryDataset(["customer_id", "amount"], [["c1", "10"]])
 
     with pytest.raises(ValueError, match=r"other columns \(customer_id, amount\)"):
-        write_recap_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs)
+        write_summary_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs)
 
     assert dataset.rows == [["c1", "10"]]
 
@@ -57,7 +57,7 @@ def test_a_run_without_rows_empties_the_dataset_when_append_mode_is_unchecked() 
     # The dataset holds the last run only: a run that selected nothing leaves it empty.
     dataset = FakeSummaryDataset(COLUMNS, [EARLIER_ROW])
 
-    assert write_recap_dataset(dataset, COLUMNS, [], keep_earlier_runs=False) == 0
+    assert write_summary_dataset(dataset, COLUMNS, [], keep_earlier_runs=False) == 0
     assert dataset.spec_item["appendMode"] is False
     assert dataset.rows == []
 
@@ -65,5 +65,5 @@ def test_a_run_without_rows_empties_the_dataset_when_append_mode_is_unchecked() 
 def test_a_run_without_rows_leaves_the_history_as_it_is() -> None:
     dataset = FakeSummaryDataset(COLUMNS, [EARLIER_ROW])
 
-    assert write_recap_dataset(dataset, COLUMNS, [], keep_earlier_runs=True) == 0
+    assert write_summary_dataset(dataset, COLUMNS, [], keep_earlier_runs=True) == 0
     assert dataset.rows == [EARLIER_ROW]

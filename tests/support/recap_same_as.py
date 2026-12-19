@@ -11,13 +11,14 @@ each render shows them is compared.
 
 A ref from before the run record, such as 2.1.2, takes the recap of the run in place of the run record: see
 adapt_render_of_ref(). A ref up to 2.1.3 imports constants of core/options.py by the names they had then: see
-RENAMED_CONSTANTS.
+RENAMED_CONSTANTS. It also reads a field of the page by its old name: see RENAMED_FIELDS.
 """
 
 import inspect
 import subprocess
 import sys
 from collections.abc import Callable, Generator
+from operator import attrgetter
 from types import ModuleType
 from typing import Optional, TypedDict
 
@@ -39,6 +40,13 @@ RENAMED_CONSTANTS = {
     "RECAP_OPTION_DEFAULTS": "SUMMARY_OPTION_DEFAULTS",
     "RECAP_OPTION_LABELS": "SUMMARY_OPTION_LABELS",
 }
+# The fields of RecapPage renamed since 2.1.3: their old name, which recap/html.py of an older ref reads, and their
+# name.
+RENAMED_FIELDS = {"summary": "json_recap"}
+# A page that also has the old names.
+PageForRef = type(
+    "PageForRef", (RecapPage,), {old_name: property(attrgetter(name)) for old_name, name in RENAMED_FIELDS.items()}
+)
 # The characters of each recap shown on each side of their first difference.
 CONTEXT = 60
 
@@ -141,7 +149,7 @@ def pytest_configure(config: pytest.Config) -> None:
         html = render(record, page, grid_cdn)
         compared["count"] += 1
         try:
-            html_of_ref = render_at_ref(record, page, grid_cdn)
+            html_of_ref = render_at_ref(record, PageForRef(*page), grid_cdn)
         except Exception as error:
             # The ref cannot render a page of the working copy: that is a difference too.
             difference = f"recap/html.py of the ref fails on it: {type(error).__name__}: {error}"

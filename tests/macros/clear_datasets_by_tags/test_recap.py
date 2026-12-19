@@ -1,4 +1,4 @@
-"""Tests of the recap: the JSON recap, the summary dataset rows, the failure message and the HTML page.
+"""Tests of the recap and of the summary dataset: the JSON recap, the HTML page, the rows and the failure message.
 
 The tests that run the macro run it to its end, with the runner: their recap has its outcome and its problems.
 """
@@ -21,13 +21,13 @@ from macros.clear_datasets_by_tags.recap import (
     STATUSES,
     SUMMARY_COLUMNS,
     build_recap_page,
-    build_recap_rows,
+    build_summary_rows,
     describe_counts,
     describe_failures,
 )
 from recap.page import Option
 from support.fakes import FakeProject, make_dataset
-from support.pages import metric_value, read_summary
+from support.pages import metric_value, read_json_recap
 from support.runs import make_run_record, render, run
 
 REAL_RUN = {"simulate": False}
@@ -94,13 +94,13 @@ def recap_html(project: FakeProject, config: dict[str, Any]) -> str:
 # JSON recap and log
 
 
-def test_summary_of_a_real_run_is_plain_json() -> None:
+def test_the_json_recap_of_a_real_run_is_plain_json() -> None:
     project = FakeProject([make_dataset("ok", ["a"]), make_dataset("ext", ["a"], managed=False)], shared={"ok": ["B"]})
     page = run(MACRO, project, {"included_tags": ["a"], "purge_shared": True, **REAL_RUN}).page
 
-    summary = json.loads(json.dumps(page.summary))
+    json_recap = json.loads(json.dumps(page.json_recap))
 
-    assert summary["counts"] == {
+    assert json_recap["counts"] == {
         "scanned": 2,
         "selected": 2,
         "cleared": 1,
@@ -109,24 +109,24 @@ def test_summary_of_a_real_run_is_plain_json() -> None:
         "skipped": 1,
         "excluded": 0,
     }
-    assert summary["macro"] == "clear-datasets-by-tags"
-    assert summary["run_by"] == "jdoe"
-    assert summary["options"]["simulate"] is False
-    assert (summary["included_scope"], summary["included_tags"]) == ("TAGS", ["a"])
-    ok = summary["datasets"][1]
+    assert json_recap["macro"] == "clear-datasets-by-tags"
+    assert json_recap["run_by"] == "jdoe"
+    assert json_recap["options"]["simulate"] is False
+    assert (json_recap["included_scope"], json_recap["included_tags"]) == ("TAGS", ["a"])
+    ok = json_recap["datasets"][1]
     assert (ok["name"], ok["status"], ok["shared_with"]) == ("ok", STATUS_CLEARED, ["B"])
-    assert summary["datasets"][0]["skip_code"] == "EXTERNAL"
+    assert json_recap["datasets"][0]["skip_code"] == "EXTERNAL"
 
 
-def test_summary_gives_the_notices_and_the_blockers_as_texts() -> None:
+def test_the_json_recap_gives_the_notices_and_the_blockers_as_texts() -> None:
     project = FakeProject([make_dataset("ds", ["a"])], is_admin=False, flow_error=RuntimeError("timeout"))
     config = {"included_tags": ["a"], "purge_shared": False, "purge_without_recipe": True}
     page = run(MACRO, project, config).page
 
-    summary = json.loads(json.dumps(page.summary))
+    json_recap = json.loads(json.dumps(page.json_recap))
 
-    assert summary["notices"] == ["Recipes not checked. Datasets with no recipe are cleared too. DSS said: timeout."]
-    assert summary["blockers"] == [
+    assert json_recap["notices"] == ["Recipes not checked. Datasets with no recipe are cleared too. DSS said: timeout."]
+    assert json_recap["blockers"] == [
         'Sharing not checked. Check "Clear shared datasets", or ask a project administrator to run the macro. '
         "DSS said: Action forbidden, you are not admin of this project."
     ]
@@ -151,7 +151,7 @@ def test_describe_counts_of_a_simulation_has_only_its_statuses() -> None:
 # Summary dataset
 
 
-def test_one_recap_row_per_selected_dataset_in_the_column_order() -> None:
+def test_the_summary_rows_hold_one_row_per_selected_dataset_in_the_column_order() -> None:
     fields = make_fields(
         [
             make_row("ok", STATUS_CLEARED, is_shared=True, shared_with=["B", "C"], warnings=["w1", "w2"]),
@@ -162,7 +162,7 @@ def test_one_recap_row_per_selected_dataset_in_the_column_order() -> None:
         ]
     )
 
-    rows = build_recap_rows(fields)
+    rows = build_summary_rows(fields)
 
     records = [dict(zip(SUMMARY_COLUMNS, row)) for row in rows]
     assert MACRO.summary_columns == SUMMARY_COLUMNS
@@ -231,8 +231,8 @@ def test_a_run_that_goes_on_after_a_failed_dataset_shows_the_warning_outcome_and
         '<div class="dtp-banner dtp-banner-danger"><strong>2 of 4 datasets failed, 2 cleared.</strong> '
         f"{LIST_THEM}</div>"
     ) in html
-    summary = read_summary(html)
-    assert (summary["outcome"], summary["problems"]) == ("WARNING", ["2 of 4 datasets failed, 2 cleared."])
+    json_recap = read_json_recap(html)
+    assert (json_recap["outcome"], json_recap["problems"]) == ("WARNING", ["2 of 4 datasets failed, 2 cleared."])
 
 
 # HTML page
@@ -387,8 +387,8 @@ def test_the_table_does_not_repeat_on_each_row_that_the_sharing_was_not_checked(
     assert page.table.rows[0]["detail"] == "Has included tags"
     # The summary dataset and the JSON recap keep it: each of their rows stands alone.
     risk = "Sharing not checked: other projects may use it"
-    assert dict(zip(SUMMARY_COLUMNS, build_recap_rows(fields)[0]))["warnings"] == risk
-    assert page.summary["datasets"][0]["warnings"] == [risk]
+    assert dict(zip(SUMMARY_COLUMNS, build_summary_rows(fields)[0]))["warnings"] == risk
+    assert page.json_recap["datasets"][0]["warnings"] == [risk]
 
 
 def test_every_status_and_column_of_the_table_is_known() -> None:
@@ -516,23 +516,23 @@ def test_the_json_recap_has_the_fields_of_the_automation_guide_in_their_order() 
     config = {"included_tags": ["a"], "recap_dataset": "recap"}
     finished = run(MACRO, FakeProject([make_dataset("ds", ["a"])]), config)
 
-    summary = read_summary(render(finished))
+    json_recap = read_json_recap(render(finished))
 
     # The runner writes the first five fields and the last two: its tests check their values. The macro writes the
     # others, among them two fields of the run record.
-    assert list(summary) == [
+    assert list(json_recap) == [
         *("run_id", "macro", "project_key", "run_by", "started_at", "simulate", "options", "included_scope"),
         *("included_tags", "included_match", "excluded_tags", "excluded_match"),
         *("included_tag_counts", "excluded_tag_counts", "sharing_checked", "recipes_checked", "notices", "blockers"),
         *("counts", "duration_seconds", "recap_dataset", "datasets", "outcome", "problems"),
     ]
     # The options of the form of the macro, then the "Summary" options, which the run record holds.
-    assert list(summary["options"]) == [
+    assert list(json_recap["options"]) == [
         *("simulate", "purge_shared", "purge_partitioned", "purge_without_recipe", "on_error"),
         *("recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"),
     ]
-    assert summary["duration_seconds"] == round(finished.record.duration, 3)
-    assert summary["recap_dataset"] == {"name": "recap", "rows_written": 1, "error": ""}
+    assert json_recap["duration_seconds"] == round(finished.record.duration, 3)
+    assert json_recap["recap_dataset"] == {"name": "recap", "rows_written": 1, "error": ""}
 
 
 def test_free_text_of_the_project_is_escaped() -> None:
