@@ -1,7 +1,7 @@
 {
     "meta": {
         "label": "Clear Datasets by Tags",
-        "description": "Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones.",
+        "description": "Clears the data of datasets with the tags you choose, or of all datasets except those you protect.",
         "icon": "icon-trash",
         "category": "Project maintenance"
     },
