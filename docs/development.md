@@ -1,6 +1,78 @@
 # Development
 
-For whoever works on the code: all the pages about it, then how to set up the project, run its checks and build the plugin zip.
+For whoever works on the code: set up the project, run its checks, and build the plugin zip. Then, what to know when you change the code: [all the pages about it](#the-pages), the layout of the repository, the tests and the CI.
+
+Run the commands of this page at the root of the repository. They are the same in bash and in PowerShell.
+
+## Set up
+
+1. Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv installs the rest, Python 3.9 included.
+2. Clone the repository. If you cannot push to it, fork it on GitHub first, and clone your fork.
+
+   ```bash
+   git clone https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags.git
+   cd dss-plugin-clear-datasets-by-tags
+   ```
+
+3. Install the tools:
+
+   ```bash
+   uv sync
+   ```
+
+   It worked when the list of what it installed has `mypy`, `pytest` and `ruff`. Everyone gets the same versions, and so does the CI: they are in `.python-version` and `uv.lock`.
+
+4. **The repository is public: never commit with a personal or company address.** Commit with your GitHub noreply address, which is on GitHub, in **Settings > Emails**:
+
+   ```bash
+   git config user.email "<id>+<login>@users.noreply.github.com"
+   ```
+
+   On the same page of GitHub, check "Keep my email addresses private" and "Block command line pushes that expose my email".
+
+## Run the checks
+
+```bash
+uv run python check.py
+```
+
+It takes a minute or two. It worked when each line starts with `ok`:
+
+```
+ok   ruff
+ok   ruff format
+ok   mypy
+ok   mypy python-runnables/clear-datasets-by-tags/runnable.py
+ok   mypy python-runnables/clear-datasets-by-tags-csv/runnable.py
+ok   mypy python-runnables/report-dataset-tags/runnable.py
+ok   plugin zip
+ok   pytest on Python 3.9: <number> passed, <number> skipped
+ok   pytest on Python 3.13: <number> passed, <number> skipped
+```
+
+The tests it skips need a real DSS. One more needs [Node.js](https://nodejs.org/), which the CI has. Without it, an error in the script of the interactive table shows only on the CI.
+
+A check that fails shows `FAIL`, then what is wrong. To fix it, or to run less:
+
+| To | Run |
+|---|---|
+| Fix the format of the code | `uv run ruff format .` |
+| Fix what ruff can fix | `uv run ruff check --fix .` |
+| Run one folder of tests | `uv run pytest tests/macros/clear_datasets_by_tags` |
+| Run the tests on one version of Python | `uv run python check.py --tests-on 3.13` |
+| Run everything but the tests | `uv run python check.py --no-tests` |
+
+**Add a new check to `check.py` only.** The CI and the releases run this script too.
+
+## Build the zip
+
+```bash
+uv run python build_plugin_zip.py
+```
+
+It prints the path of the zip, `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. The zip holds only what DSS needs: `plugin.json`, `README.md`, `LICENSE`, `python-lib/` and `python-runnables/`.
+
+To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](admin-guide.md#update) the plugin that is there. It replaces the plugin for every user of that DSS.
 
 ## The pages
 
@@ -20,28 +92,6 @@ For whoever works on the code: all the pages about it, then how to set up the pr
 | [Contributing](../.github/CONTRIBUTING.md) | Report a bug, or open a pull request. |
 | [Security policy](../.github/SECURITY.md) | Report a vulnerability. |
 | [AGENTS.md](../AGENTS.md) and [`docs/agents/`](agents/) | Tell a coding agent what to read, what to run, and what it must not do. |
-
-## Set up
-
-1. Install [uv](https://docs.astral.sh/uv/).
-2. At the root of the repository, run:
-
-```bash
-uv sync
-```
-
-uv reads two files:
-
-- `.python-version`: Python 3.9, the version of DSS 13. uv downloads it if needed.
-- `uv.lock`: the exact versions of the tools, the same for everyone and for the CI.
-
-3. Commit with your GitHub noreply address, never a personal or company address: the repository is public. Your address is on GitHub, in **Settings > Emails**. Run this once, at the root of the repository:
-
-```bash
-git config user.email "<id>+<login>@users.noreply.github.com"
-```
-
-Git uses it for your commits in this repository, and for the commits Claude Code makes for you. In **Settings > Emails**, also check "Keep my email addresses private" and "Block command line pushes that expose my email".
 
 ## Repository layout
 
@@ -73,7 +123,7 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 │   ├── adr/                      The decisions that are hard to reverse, and why
 │   ├── agents/                   For agents: the issue tracker, and the domain docs
 │   ├── images/                   The screenshots of the README, a folder per macro
-│   └── macros/                   The user guide and automation page of each macro
+│   └── macros/                   The user guide and the automation guide of each macro
 ├── README.md                     For users and administrators: what the plugin does, install, update
 ├── GLOSSARY.md                   The words of the plugin, and the ones to avoid
 ├── CODING_STANDARDS.md           The Python conventions that ruff cannot check
@@ -105,127 +155,92 @@ Git uses it for your commits in this repository, and for the commits Claude Code
     └── SECURITY.md               How to report a vulnerability
 ```
 
-## Run the checks
-
-```bash
-uv run python check.py
-```
-
-It runs the checks of the CI, one after the other, the tests on each Python version included. It prints `ok` or `FAIL` for each, the output of those that fail only, and ends in error if one fails. A run of the tests that passes also gives their counts, such as `ok   pytest on Python 3.13: 725 passed, 24 skipped`. The command is the same in bash and PowerShell. `check.py` gives the checks and the Python versions of the tests: the CI runs it, and so do Prepare release and Release. A new check goes in `check.py` only.
-
-Two options run a part of the checks, as the jobs of the CI do. `--help` lists them, with the Python versions:
-
-- `--no-tests` runs every check but the tests.
-- `--tests-on <version>` runs only the tests, on that Python. Given a version it does not test, it fails, and lists the versions it tests.
-
-Good to know:
-
-- **One check at a time.** `check.py` lists the command of each check, such as `uv run pytest` or `uv run ruff check .`.
-- **`uv run ruff format .`** fixes the format, with the line endings: LF, the ones git stores, even on Windows, where `Path.write_text` writes CRLF. In a Markdown file, ruff formats only the Python code blocks: a file with CRLF and such a block fails, and `ruff format` writes LF in the block alone, so write the whole file again with LF. `uv run ruff check --fix .` fixes what it can.
-- **The conventions.** Ruff checks those it can, with the rules of `pyproject.toml`. [CODING_STANDARDS.md](../CODING_STANDARDS.md) gives the others.
-- **mypy, one runnable at a time.** All runnables are named `runnable.py`, and mypy refuses two files with the same name in one run. This is why `check.py` runs mypy on each.
-- **mypy 1.x.** mypy 2 cannot check code for Python 3.9 any more.
-- **Another Python version.** `check.py` runs the tests on a newer Python with `uv run --isolated`, in an environment of their own: the environment of the project stays on the Python of `.python-version`.
-- **Node.js.** If it is installed, a test also checks the syntax of the script of the interactive table.
-
-## Build the zip
-
-```bash
-uv run python build_plugin_zip.py
-```
-
-The zip is in `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. It holds `plugin.json`, `README.md`, `LICENSE`, `python-lib/` and `python-runnables/`: the rest of the repository is for development. Its folders come from `PLUGIN_FOLDERS` in `build_plugin_zip.py`, which the CI also uses to check the notes of a pull request. The command is the same in bash and PowerShell, and uv installs Python 3.9 and the tools the first time.
-
-`uv build` does not build the plugin: it only makes Python wheels, so it stops with a message.
-
-To try the zip, install it in DSS: **Plugins > Add plugin > Upload**.
-
 ## The tests
 
-The tests have the same layout as `python-lib`:
+A new test goes in the folder of what it tests:
 
-| Folder | Content |
+| Folder | What it tests |
 |---|---|
-| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper that runs a macro to its end with the runner and renders its recap, and one that makes a run record (`runs.py`), the folders of the macros, their forms and their form intros (`forms.py`), helpers to read an HTML recap (`pages.py`), a JSON file (`files.py`) and a Markdown file (`markdown.py`), the smallest possible macro (`sample_macro.py`), and the option `--recap-same-as` (`recap_same_as.py`). A helper that two test files need goes here. |
-| `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
-| `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
-| `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
-| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release, the alt texts of the README, the code and the tests, with the ids of their cases, name each macro as the glossary says. `test_docs.py` checks that each link between the Markdown files leads to a file, a heading or an anchor, and that the pages for users and administrators in its list use no internal word. `test_config_secrets.py` checks that a failed test shows no API key and no password of the config file of the integration tests. |
-| `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
-| `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
+| `tests/core/`, `tests/recap/` | The shared code. `core/` runs the runner with a minimal macro, `sample_macro.py`. |
+| `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form and its `runnable.py`. |
+| `tests/plugin/` | The plugin files of every macro, the docs and the scripts. A new macro gets these tests with nothing to write. |
+| `tests/integration/` | The macros on a real DSS. Skipped without a config file: see [integration tests](integration-tests.md). |
+| `tests/screenshots/` | The screenshots of the README. Skipped without `--screenshots`: see [screenshots](screenshots.md). |
+| `tests/support/` | Nothing: it holds the fake DSS objects, in `fakes.py`, and the helpers that several test files use. |
 
-`tests/conftest.py` shares the fixtures of the integration tests with every test folder, adds the `--screenshots` option, and names the plugin `tests/support/recap_same_as.py`, which adds `--recap-same-as`, and `pytester`, the plugin of pytest that runs pytest in a test, for `test_config_secrets.py`. pytest takes pytest plugins and options only from the `conftest.py` files it loads at startup and the plugins they name, and the one at the root of the tests is always among them.
+The fake objects copy the answers of DSS. If a real DSS answers in another way, fix the fake object and the code together.
 
-A refactoring of the recap shows the same recap as before. To check it, give a git ref to `--recap-same-as`:
+### Check that a recap looks the same
+
+After a refactoring of `recap/html.py`, compare the recaps with those of `main`:
 
 ```bash
 uv run pytest tests/recap tests/macros tests/core --recap-same-as=origin/main
 ```
 
-Each recap that a test renders is rendered again by `render_recap_html()` of the ref, from the same run record, page and grid CDN, and a test whose recaps differ fails, with their first difference. A ref from before the run record, such as 2.1.2, takes the recap of the run, a dict, in place of the run record: the option gives it one, from the run record and the notices of the page. A ref up to 2.1.3 imports the constants of the "Summary" options by the names they had then, `RECAP_*`: the option gives it those too. A line before the summary of pytest says how many recaps were compared. Both renders take the page and the grid CDN from the working copy: a change of the pages that the macros build is not compared, nor a change of what the runner adds to them in `finish_page()` (the notices, the banners of the problems, the "Duration" figure and the fields of the JSON recap that it writes), nor a change of `build_options()` or `read_grid_cdn()`, which are in `recap/html.py` but give the page and the grid CDN. How `render_recap_html()` shows all of them is compared.
+It worked when the tests pass, and the line above their count says `0 different`.
 
-To run only a part:
+Each recap in the tests is drawn twice: by your code, and by the code of `origin/main`. If they differ, the test fails and shows the first difference. It checks how a recap is drawn, not what the macro puts in it. The exact limits are at the top of `tests/support/recap_same_as.py`.
 
-```bash
-uv run pytest tests/macros/clear_datasets_by_tags
-```
-
-Two test files can have the same name in two different folders (`--import-mode=importlib` in `pyproject.toml`).
-
-The fake objects copy the shape of the DSS answers. If a real DSS answers in another way (see [verification](verification.md) and the [integration tests](integration-tests.md)), fix the fake object and the code together.
+To compare with a version, give its tag, such as `--recap-same-as=2.1.3`.
 
 ## The CI
 
-`.github/workflows/ci.yml` runs on each pull request, and on each push to `main`. A push to another branch starts no run, since the run of its pull request does the same: to get the CI on a branch with no pull request, open a draft pull request. On a release pull request, which a workflow opens, it waits until the maintainer approves its run: see [releasing](releasing.md#release-a-version).
+The CI runs `check.py` on each pull request, and on `main` after each merge. To run it on a branch that has no pull request, open a draft pull request.
 
-| Job | Steps |
+| Job | What it does |
 |---|---|
-| Lint, types and plugin zip | The setup step. Then `release.py next-release-notes` writes the notes of the next release on the summary page of the run, and `release.py check-branch` fails on a release branch that has notes of the next release. On a pull request, `release.py check-pull-request` fails when it changes the plugin and not the notes of the next release, unless it comes from a release branch or has the label `no-changelog`: see [releasing](releasing.md#while-you-develop). Then `check.py --no-tests`. The zip it builds is kept as the `plugin-zip` artifact. |
-| Tests on Python `<version>` | One job for each Python that `check.py` tests: the setup step, then `check.py --tests-on <version>`. |
+| Lint, types and plugin zip | Runs `check.py --no-tests`, and keeps the zip: download `plugin-zip` from the **Summary** page of the run. It also fails when a pull request changes the plugin and not the notes of the next release: see [releasing](releasing.md#while-you-develop). |
+| Tests on Python `<version>` | Runs `check.py --tests-on <version>`, one job for each version. |
 
-The matrix of the CI repeats the Python versions of `check.py`, since each tests job is a required check of `main`. A version that `check.py` does not test fails its job, and the log lists the versions it tests.
-
-The setup step is the composite action `.github/actions/setup`. It checks out the repository, installs uv and runs `uv sync --locked`, on the Python of `.python-version`. A workflow calls it with `uses: $/.github/actions/setup`, which GitHub takes from the commit of the run: no checkout comes before it. Its inputs, optional:
-
-- `ref`: the branch, tag or commit to check out. By default, the commit of the run.
-- `fetch-depth`: how many commits of the history to fetch. By default 1, the commit alone. The job "Lint, types and plugin zip" gives 2, for the parents of the commit: on a pull request, the check of its notes compares the merge with its base.
-
-Dependabot keeps the actions of the workflows and of the setup step current: once a month, it opens one pull request with every update. Its settings are in `.github/dependabot.yml`.
-
-Two more workflows release a version: `prepare-release.yml` and `release.yml`. See [releasing](releasing.md).
+**To change the versions of Python,** change `check.py`, the matrix of `.github/workflows/ci.yml`, and the required checks of `main` in `.github/rulesets/protect-main.json`, then apply this ruleset on GitHub. A required check that has no job any more blocks every merge.
 
 ## After a merge
 
-GitHub deletes the branch of a merged pull request. Your local branch stays, and so can the worktree of the Claude Code session that made it, even once the session is archived. To remove them, at the root of the repository:
+GitHub deletes the branch of a merged pull request. Your local branch stays, and so can the worktree that Claude Code made for it. To remove them, at the root of the repository:
 
-```bash
-git switch main
-git pull --ff-only --prune
-git worktree list
-git worktree remove <path>
-git branch --merged main
-git branch -d <branch>
-```
+1. Update `main` first, so that Git knows what is merged:
 
-- `git pull` comes first: `git branch --merged main` compares with `main` as you have it.
-- `git worktree remove` takes a worktree under `.claude/worktrees/` whose session is archived. It refuses one with changes or untracked files, and deletes the files git ignores, such as a copy of `dss-integration.json`: keep yours at the root of the repository or outside it, as the [integration tests](integration-tests.md) say.
-- `git branch --merged main` lists `main` and the branches whose commits are all in it: delete only those. While the upstream of a branch exists, `git branch -d` checks the branch against it, not against `main`, so it also deletes a branch that is pushed but not merged. It refuses a branch checked out in a worktree: remove the worktree first.
+   ```bash
+   git switch main
+   git pull --ff-only --prune
+   ```
+
+2. List the worktrees. Remove the one of the branch, once its Claude Code session is archived:
+
+   ```bash
+   git worktree list
+   git worktree remove "<path>"
+   ```
+
+   **It also deletes the files that git ignores,** such as a copy of `dss-integration.json`.
+
+3. List the branches that are merged, then delete yours:
+
+   ```bash
+   git branch --merged main
+   git branch -d "<branch>"
+   ```
+
+   **Delete only a branch of this list.** `git branch -d` can also delete a branch that is pushed but not merged.
 
 ## Change an option
 
-Example with an option of the Clear Datasets by Tags macro:
+For example, to add an option to the Clear Datasets by Tags macro:
 
-1. **Code:** in `macros/clear_datasets_by_tags/clearing.py`, add it to `OPTION_DEFAULTS` and `OPTION_LABELS`. The default value must be the safe side.
-2. **Form:** add it to `python-runnables/clear-datasets-by-tags/runnable.json`, and to the form of its variant, `python-runnables/clear-datasets-by-tags-csv/runnable.json`, at the same place. A test checks that the default value and the label are the same as in the code, in both forms.
-3. **Tests:** add it to `OPTION_PARAMS` in `tests/macros/clear_datasets_by_tags/test_form.py`, and test its effect.
-4. **Docs:** the user guide of the macro, its automation page, [the design of a recap](recap-design.md), whose settings list the options, and the CHANGELOG. They describe the variant too.
+1. **The code:** in `python-lib/macros/clear_datasets_by_tags/clearing.py`, add it to `OPTION_DEFAULTS` and `OPTION_LABELS`. Choose a safe default: a run that gives no value, or a wrong one, takes it without an error.
+2. **The forms:** add it at the same place in the `runnable.json` of the macro and of its variant, in `python-runnables/clear-datasets-by-tags/` and `python-runnables/clear-datasets-by-tags-csv/`. The default and the label are the same as in the code.
+3. **The tests:** add it to `OPTION_PARAMS` in `tests/macros/clear_datasets_by_tags/test_form.py`, and test what it does.
+4. **The docs:** add it to the user guide and the automation guide of the macro, to the settings in [the design of a recap](recap-design.md), and to the [CHANGELOG](../CHANGELOG.md).
 
-The options of the "Summary" section are the same for all macros, and the "Run" section is the same for all macros that change data: they are in `core/options.py`.
+The options of the "Run" and "Summary" sections are in `core/options.py`: every macro that has the section shares them.
 
 ## Do not rename
 
-- **The plugin id** (`clear-datasets-by-tags` in `plugin.json`): it is part of the id of each macro and of the name of the zip. If it changes, scenarios and API calls break, and DSS sees another plugin.
-- **The id of a macro** (the name of its folder): scenarios and the API use it, for example `pyrunnable_clear-datasets-by-tags_clear-datasets-by-tags`.
+Scenarios and API calls use these names, and break when they change:
+
+- **The id of the plugin:** `clear-datasets-by-tags`, in `plugin.json`. With another id, DSS also sees another plugin.
+- **The id of a macro:** the name of its folder in `python-runnables`.
 
 ## Release a version
 
