@@ -1,4 +1,4 @@
-"""Run the checks of the CI, one after the other, and print the output of those that fail.
+"""Run the checks of the CI, and print the output of those that fail.
 
 Run it with `uv run python check.py`. The CI and the release workflows call it too, so that the checks and the
 Python versions of the tests are the same everywhere. `--no-tests` skips the tests. `--tests-on 3.13` runs only the
@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -22,9 +23,14 @@ DSS_PYTHON = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
 NEWER_PYTHON = "3.13"
 # The tests run on each of them, in this order.
 TESTED_PYTHONS = [DSS_PYTHON, NEWER_PYTHON]
-# Python writes the __pycache__ folders on the CI. The shell of a coding agent sets this variable, which stops it: the
-# checks run without it, so that a test that reads a __pycache__ folder by mistake fails here as on the CI.
-NO_BYTECODE_VARIABLE = "PYTHONDONTWRITEBYTECODE"
+# The environment variables that a shell can have and the CI has not. The checks run without them, as on the CI.
+VARIABLES_NOT_ON_THE_CI = {
+    # The shell of a coding agent sets it. Without the __pycache__ folders that Python writes on the CI, a test that
+    # reads one by mistake would pass here.
+    "PYTHONDONTWRITEBYTECODE",
+    # It makes pytest run the integration tests: both runs of pytest would install the plugin on one DSS at once.
+    "DSS_INTEGRATION_CONFIG",
+}
 # The last line of pytest, such as "=== 725 passed, 24 skipped in 12.34s ===", or "in 75.20s (0:01:15) ===" past a
 # minute: its counts come before the duration.
 PYTEST_LAST_LINE = re.compile(r"=* *(?P<counts>.+?) in [0-9.]+s\b")
@@ -73,14 +79,18 @@ def find_pytest_counts(output: str) -> Optional[str]:
     return match.group("counts") if match else None
 
 
-def run_check(check: Check) -> bool:
-    """Run the check, print its name and whether it passed, and its output if it failed. Return True if it passed.
+def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run the command of a check, and return how it ended, with its output."""
+    env = {name: value for name, value in os.environ.items() if name not in VARIABLES_NOT_ON_THE_CI}
+    return subprocess.run(command, cwd=ROOT, env=env, capture_output=True, encoding="utf-8", errors="replace")
+
+
+def print_result(check: Check, result: subprocess.CompletedProcess[str]) -> bool:
+    """Print the name of the check and whether it passed, and its output if it failed. Return True if it passed.
 
     The line of a run of pytest that passed also gives the counts of its tests, so that its result is at hand without
     running pytest again.
     """
-    env = {name: value for name, value in os.environ.items() if name != NO_BYTECODE_VARIABLE}
-    result = subprocess.run(check.command, cwd=ROOT, env=env, capture_output=True, encoding="utf-8", errors="replace")
     passed = result.returncode == 0
     line = f"{'ok  ' if passed else 'FAIL'} {check.name}"
     counts = find_pytest_counts(result.stdout) if passed and check.runs_pytest else None
@@ -90,8 +100,22 @@ def run_check(check: Check) -> bool:
     return passed
 
 
+def run_checks(checks: list[Check]) -> bool:
+    """Run the checks, even after one fails, and print their results in their order. Return True if all passed.
+
+    The runs of pytest, the last and the longest, run at the same time as the rest. The rest run one after the other:
+    the runs of mypy share a cache.
+    """
+    runs_of_pytest = [check for check in checks if check.runs_pytest]
+    with ThreadPoolExecutor() as pool:
+        results_of_pytest = pool.map(run_command, [check.command for check in runs_of_pytest])
+        passed = [print_result(check, run_command(check.command)) for check in checks if not check.runs_pytest]
+        passed += [print_result(check, result) for check, result in zip(runs_of_pytest, results_of_pytest)]
+    return all(passed)
+
+
 def main(argv: Optional[list[str]] = None) -> int:
-    """Run the checks that the arguments ask for, even after one fails, and return 1 if one failed.
+    """Run the checks that the arguments ask for, and return 1 if one failed.
 
     :param argv: the arguments of the command line, without the name of the script. By default, those of `sys.argv`.
     """
@@ -106,8 +130,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     args = parser.parse_args(argv)
     checks = [build_tests_check(args.tests_on)] if args.tests_on else list_checks(with_tests=not args.no_tests)
-    results = [run_check(check) for check in checks]
-    return 0 if all(results) else 1
+    return 0 if run_checks(checks) else 1
 
 
 if __name__ == "__main__":

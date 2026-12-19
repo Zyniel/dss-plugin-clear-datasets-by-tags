@@ -6,6 +6,7 @@ The tests jobs of the CI run that mode, one Python each. See docs/development.md
 import os
 import subprocess
 import sys
+import threading
 from typing import Any
 
 import pytest
@@ -81,6 +82,24 @@ def test_a_run_of_pytest_that_fails_prints_its_output_as_it_is(
     assert capsys.readouterr().out == f"FAIL pytest on Python 3.13\n{output}\n"
 
 
+def test_the_tests_run_at_the_same_time_as_the_rest_and_the_results_show_in_order(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Each run of pytest, and ruff, the first of the rest, wait for one another: one after the other, they never meet.
+    all_running = threading.Barrier(3, timeout=10)
+
+    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        if "pytest" in command or command[-2:] == ["check", "."]:
+            all_running.wait()
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+
+    assert check.main([]) == 0
+    names = [each.name for each in check.list_checks(with_tests=True)]
+    assert capsys.readouterr().out.splitlines() == [f"ok   {name}" for name in names]
+
+
 def test_tests_on_a_python_that_the_checks_do_not_test_fails_with_the_versions_they_test() -> None:
     command = [sys.executable, str(ROOT / "check.py"), "--tests-on", "3.11"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8", check=False)
@@ -92,15 +111,25 @@ def test_tests_on_a_python_that_the_checks_do_not_test_fails_with_the_versions_t
     assert result.stdout == ""
 
 
-def test_the_checks_run_with_the_bytecode_that_python_writes_on_the_ci(monkeypatch: pytest.MonkeyPatch) -> None:
-    # A shell without bytecode would pass a test that reads a __pycache__ folder by mistake: it fails on the CI.
-    monkeypatch.setenv(check.NO_BYTECODE_VARIABLE, "1")
+@pytest.mark.parametrize(
+    "variable",
+    [
+        # A shell without bytecode would pass a test that reads a __pycache__ folder by mistake: it fails on the CI.
+        "PYTHONDONTWRITEBYTECODE",
+        # With a config file, both runs of pytest would install the plugin on the same DSS at the same time.
+        "DSS_INTEGRATION_CONFIG",
+    ],
+)
+def test_the_checks_run_without_the_variables_that_the_ci_does_not_set(
+    monkeypatch: pytest.MonkeyPatch, variable: str
+) -> None:
+    monkeypatch.setenv(variable, "1")
     runs = record_runs(monkeypatch)
 
-    check.main(["--no-tests"])
+    check.main([])
 
     assert runs
     for _, options in runs:
-        assert check.NO_BYTECODE_VARIABLE not in options["env"]
+        assert variable not in options["env"]
         # The rest of the environment stays, such as PATH, which finds uv.
         assert options["env"]["PATH"] == os.environ["PATH"]

@@ -52,7 +52,7 @@ In PowerShell:
 $env:DSS_INTEGRATION_CONFIG = "$HOME\dss-integration.json"; uv run --group integration pytest tests/integration
 ```
 
-**PowerShell keeps the path until you close the terminal,** and `check.py` then runs these tests on the DSS too. Unset it when you are done:
+**PowerShell keeps the path until you close the terminal,** and `uv run pytest` then runs these tests on the DSS too. `check.py` never does: it hides this path from the tests. Unset the path when you are done:
 
 ```powershell
 Remove-Item Env:DSS_INTEGRATION_CONFIG

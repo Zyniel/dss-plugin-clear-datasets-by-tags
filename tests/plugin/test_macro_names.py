@@ -8,9 +8,7 @@ versions never change.
 """
 
 import ast
-import io
 import re
-import tokenize
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
@@ -18,7 +16,7 @@ import pytest
 
 import release
 from support.dataiku_stub import ROOT
-from support.files import PYTHON_FILES, TEST_FILES, format_path, read_json
+from support.files import PYTHON_FILES, TEST_FILES, format_path, python_texts, read_json, remove_quotes
 from support.forms import MACRO_FOLDERS, read_label
 from support.markdown import markdown_lines
 
@@ -28,8 +26,6 @@ MACRO_NAMES = {read_label(folder) for folder in MACRO_FOLDERS}
 NAMES_PATTERN = re.compile(
     "|".join(re.escape(name) for name in sorted(MACRO_NAMES | {PLUGIN_NAME}, key=len, reverse=True))
 )
-# Where a name stands as written elsewhere: code, or a quote.
-QUOTED = re.compile(r'`[^`]*`|"[^"]*"')
 # The alt text of an image, in HTML or in Markdown: what a screen reader says in place of the image.
 ALT_TEXT = re.compile(r'alt="([^"]*)"|!\[([^\]]*)\]')
 
@@ -52,7 +48,7 @@ ID_KEYWORDS = {"pytest.param": "id", "pytest.mark.parametrize": "ids"}
 
 def find_names_alone(text: str) -> list[str]:
     """Return, with its context, each name not written "the <name> macro", or "the <name> plugin" for the plugin."""
-    text = " ".join(QUOTED.sub("", text).split())
+    text = remove_quotes(text)
     found = []
     for match in NAMES_PATTERN.finditer(text):
         nouns = (" macro", " plugin") if match.group() == PLUGIN_NAME else (" macro",)
@@ -66,19 +62,6 @@ def prose_lines(text: str) -> Iterator[tuple[int, str]]:
     for number, line in markdown_lines(text):
         if not line.lstrip().startswith("#"):
             yield number, line
-
-
-def python_texts(path: Path) -> Iterator[tuple[int, str]]:
-    """Yield the line and text of each docstring and comment of a Python file."""
-    source = path.read_text(encoding="utf-8")
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            docstring = ast.get_docstring(node, clean=False)
-            if docstring:
-                yield node.body[0].lineno, docstring
-    for token in tokenize.generate_tokens(io.StringIO(source).readline):
-        if token.type == tokenize.COMMENT:
-            yield token.start[0], token.string
 
 
 def param_ids(source: str) -> Iterator[tuple[int, str]]:
@@ -161,7 +144,7 @@ def test_the_notes_of_the_next_release_name_each_macro_as_the_glossary_says() ->
 
 @pytest.mark.parametrize("path", PYTHON_FILES, ids=format_path)
 def test_the_comments_and_docstrings_name_each_macro_as_the_glossary_says(path: Path) -> None:
-    assert describe_names_alone(python_texts(path)) == []
+    assert describe_names_alone(python_texts(path.read_text(encoding="utf-8"))) == []
 
 
 @pytest.mark.parametrize("path", TEST_FILES, ids=format_path)

@@ -36,7 +36,7 @@ Run the commands of this page at the root of the repository. They are the same i
 uv run python check.py
 ```
 
-It takes a minute or two. It worked when each line starts with `ok`:
+It takes about a minute. It worked when each line starts with `ok`:
 
 ```
 ok   ruff

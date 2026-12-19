@@ -4,7 +4,7 @@
 
 ### Phase skills
 
-The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, `/triage` and `/retro`, are user-only: they load only when the maintainer's message starts with one of them. When a request is one of these phases, such as "write the spec" or "build issue #12", ask the maintainer to send that skill as its own message, then follow the skill it loads.
+The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, `/triage` and `/retro`, are user-only: they load only when a message that the maintainer types starts with one of them. This is also true in a session that you start. When a request is one of these phases, such as "write the spec" or "build issue #12", ask the maintainer to send that skill as its own message, in the session that does the work, then follow the skill it loads.
 
 ### Issue tracker
 
