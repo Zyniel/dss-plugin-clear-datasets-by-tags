@@ -9,6 +9,9 @@ the macros build is not compared, nor a change of what the runner adds to them i
 notices, the banners of the problems, the "Duration" figure, and the fields of the JSON recap that it writes. Only how
 each render shows them is compared.
 
+The ref is 2.1.1 or later. With an older one, such as 2.1.0, every test that renders a recap fails: its recap/html.py
+reads the tone of a figure, a field that the page has no longer.
+
 A ref from before the run record, such as 2.1.2, takes the recap of the run in place of the run record: see
 adapt_render_of_ref(). A ref up to 2.1.3 imports constants of core/options.py by the names they had then: see
 RENAMED_CONSTANTS. It also reads a field of the page by its old name: see RENAMED_FIELDS.

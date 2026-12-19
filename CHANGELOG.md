@@ -2,7 +2,7 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
-## Unreleased
+## 2.1.4 - 2026-12-19
 
 ### Clear Datasets by Tags
 
@@ -32,7 +32,7 @@ The changes of each version of the plugin, the most recent first. The changes no
   - the rows of the summary dataset: `build_summary_rows()`, which each macro provides, was `build_recap_rows()`, `save_to_summary_dataset()` was `save_recap()`, and `write_summary_dataset()` was `write_recap_dataset()`;
   - the JSON recap: `RecapPage.json_recap` was `RecapPage.summary`, and `build_json_recap()` was `build_summary()`;
   - the "Summary" section, in `core/options.py`: `read_summary_options()`, `read_summary_dataset_name()`, `SUMMARY_OPTION_DEFAULTS`, `SUMMARY_OPTION_LABELS` and `SUMMARY_ERROR_CHOICES` said "recap".
-- `--recap-same-as` still compares the recaps with those of a ref up to 2.1.3: it gives the code of the ref the old names that this code uses.
+- `--recap-same-as` still works with 2.1.1 and later: it gives the code of a ref up to 2.1.3 the old names that this code uses. It never worked with an older version, and [development](docs/development.md#check-that-a-recap-looks-the-same) now says so.
 - `save_to_summary_dataset()` of `core/runner.py` takes the "Summary" options, and returns `None` when the form asks for no summary dataset. `round_duration()`, in `recap/text.py`, rounds each duration of the JSON recap of both macros: that of the run, and that of each clear. A run shows the same as before.
 - `check.py` runs the tests on both versions of Python at the same time as the other checks: it takes about half the time. It never runs the integration tests, even when `DSS_INTEGRATION_CONFIG` is set.
 - The tests no longer build the plugin zip in `dist/`, so they can run at the same time as the integration tests. `build_plugin_zip()` takes the folder of the zip.
