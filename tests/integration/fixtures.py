@@ -11,8 +11,7 @@ API keys and the password of the file out of the failures. See docs/integration-
 
 import json
 import os
-import subprocess
-import sys
+import tempfile
 import uuid
 from collections import UserDict
 from collections.abc import Iterator
@@ -21,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from build_plugin_zip import build_plugin_zip
 from integration.dss import PLUGIN_ID, PROJECT_PREFIX, delete_whole_project
 from support.files import read_json
 
@@ -77,8 +77,7 @@ def install_plugin(client: Any, config: ConfigFile) -> None:
     """Install the plugin of this folder when the config asks for it, then check the version on the DSS."""
     version = read_json(ROOT / "plugin.json")["version"]
     if config.get("install_plugin"):
-        subprocess.run([sys.executable, str(ROOT / "build_plugin_zip.py")], check=True, capture_output=True)
-        with (ROOT / "dist" / f"dss-plugin-{PLUGIN_ID}-{version}.zip").open("rb") as archive:
+        with tempfile.TemporaryDirectory() as folder, build_plugin_zip(Path(folder)).open("rb") as archive:
             if PLUGIN_ID in {plugin["id"] for plugin in client.list_plugins()}:
                 client.get_plugin(PLUGIN_ID).update_from_zip(archive)
             else:

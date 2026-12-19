@@ -22,18 +22,21 @@ NOT_A_PACKAGE = (
 )
 
 
-def build_plugin_zip() -> Path:
-    """Build the plugin zip and return its path. Dataiku names plugin zips dss-plugin-<plugin id>-<version>.zip."""
+def build_plugin_zip(folder: Path = ROOT / "dist") -> Path:
+    """Build the plugin zip and return its path. Dataiku names plugin zips dss-plugin-<plugin id>-<version>.zip.
+
+    :param folder: where to build it. The tests give a folder of their own, so that they never change a zip in use.
+    """
     plugin = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
-    zip_path = ROOT / "dist" / f"dss-plugin-{plugin['id']}-{plugin['version']}.zip"
+    zip_path = folder / f"dss-plugin-{plugin['id']}-{plugin['version']}.zip"
     zip_path.parent.mkdir(exist_ok=True)
 
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as plugin_zip:
         plugin_zip.write(ROOT / "plugin.json", "plugin.json")
         plugin_zip.write(ROOT / "README.md", "README.md")
         plugin_zip.write(ROOT / "LICENSE", "LICENSE")
-        for folder in PLUGIN_FOLDERS:
-            for path in sorted((ROOT / folder).rglob("*")):
+        for plugin_folder in PLUGIN_FOLDERS:
+            for path in sorted((ROOT / plugin_folder).rglob("*")):
                 if path.is_file() and "__pycache__" not in path.parts:
                     plugin_zip.write(path, path.relative_to(ROOT).as_posix())
     return zip_path

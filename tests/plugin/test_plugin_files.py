@@ -6,6 +6,7 @@ guide name it. They also check plugin.json and the plugin zip.
 """
 
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -15,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from build_plugin_zip import PLUGIN_FOLDERS
+from build_plugin_zip import PLUGIN_FOLDERS, build_plugin_zip
 from core.macro import MaintenanceMacro
 from core.options import (
     RUN_ERROR_CHOICES,
@@ -411,16 +412,18 @@ def test_the_admin_guide_gives_the_rights_of_the_macro(folder: str) -> None:
 # The plugin zip
 
 
-def test_plugin_zip_builds_from_any_folder(tmp_path: Path) -> None:
+def test_plugin_zip_builds_next_to_its_script_from_any_folder(tmp_path: Path) -> None:
+    # A copy of the script and of the files at the root: the zip in dist/ stays as it is.
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    for name in ("build_plugin_zip.py", "plugin.json", "README.md", "LICENSE"):
+        shutil.copy(ROOT / name, repository)
     version = read_json(ROOT / "plugin.json")["version"]
-    zip_path = ROOT / "dist" / f"dss-plugin-{PLUGIN_ID}-{version}.zip"
-    zip_path.unlink(missing_ok=True)
 
-    subprocess.run([sys.executable, str(ROOT / "build_plugin_zip.py")], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run([sys.executable, str(repository / "build_plugin_zip.py")], cwd=tmp_path, check=True)
 
-    assert zip_path.is_file()
     assert not (tmp_path / "dist").exists()
-    with zipfile.ZipFile(zip_path) as plugin_zip:
+    with zipfile.ZipFile(repository / "dist" / f"dss-plugin-{PLUGIN_ID}-{version}.zip") as plugin_zip:
         assert "plugin.json" in plugin_zip.namelist()
 
 
@@ -434,16 +437,14 @@ def test_uv_build_stops_and_gives_the_command_that_builds_the_zip() -> None:
             hook(str(ROOT / "dist"))
 
 
-def build_and_list_plugin_zip() -> list[str]:
-    """Build the plugin zip of the repository, and return the names of its files."""
-    subprocess.run([sys.executable, str(ROOT / "build_plugin_zip.py")], cwd=ROOT, check=True, capture_output=True)
-    version = read_json(ROOT / "plugin.json")["version"]
-    with zipfile.ZipFile(ROOT / "dist" / f"dss-plugin-{PLUGIN_ID}-{version}.zip") as plugin_zip:
+def build_and_list_plugin_zip(folder: Path) -> list[str]:
+    """Build the plugin zip of the repository in a folder of the test, and return the names of its files."""
+    with zipfile.ZipFile(build_plugin_zip(folder)) as plugin_zip:
         return plugin_zip.namelist()
 
 
-def test_plugin_zip_holds_the_plugin_and_nothing_else() -> None:
-    names = build_and_list_plugin_zip()
+def test_plugin_zip_holds_the_plugin_and_nothing_else(tmp_path: Path) -> None:
+    names = build_and_list_plugin_zip(tmp_path)
 
     assert "plugin.json" in names
     assert "LICENSE" in names
@@ -464,9 +465,9 @@ def test_plugin_zip_holds_the_plugin_and_nothing_else() -> None:
     assert not [name for name in names if "__pycache__" in name]
 
 
-def test_the_plugin_folders_are_the_folders_of_the_plugin_zip() -> None:
+def test_the_plugin_folders_are_the_folders_of_the_plugin_zip(tmp_path: Path) -> None:
     # release.py checks that a pull request that changes them adds to the notes of the next release: a folder that
     # the plugin zip holds and the list misses would escape the check.
-    folders = {name.split("/")[0] for name in build_and_list_plugin_zip() if "/" in name}
+    folders = {name.split("/")[0] for name in build_and_list_plugin_zip(tmp_path) if "/" in name}
 
     assert sorted(folders) == sorted(PLUGIN_FOLDERS)
