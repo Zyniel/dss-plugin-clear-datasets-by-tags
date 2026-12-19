@@ -24,18 +24,20 @@ Create the package `python-lib/macros/drop_old_partitions/`:
 | `partitions.py`, or another name that says the work | The work, for `run()`. |
 | `recap.py` | What the recap holds, for the other methods. |
 
-Follow the [coding standards](../CODING_STANDARDS.md) and [the import rules](architecture.md#the-import-rules). Use the code that all macros share, in `core` and `recap`: [the map of the packages](architecture.md#the-map-of-the-packages) says what each file does. If you need code of another macro package, move it to `core` or `recap`, with its tests.
+Follow the [coding standards](../CODING_STANDARDS.md) and [the import rules](architecture.md#the-import-rules), which also say where to put code that two macros need. Use the code that all macros share, in `core` and `recap`: [the map of the packages](architecture.md#the-map-of-the-packages) says what each file does.
 
 ### The work
 
+**Never change the summary dataset of the run:** it can hold the rows of earlier runs. `run()` gets its name.
+
 `run()` does this, in order:
 
-1. **Read the form,** but not its "Summary" section, which the runner reads. If a value is not valid, raise `ValueError`. A macro that changes data reads its "Run" section with `read_run_options()`, of `core/options.py`.
+1. **Read the form,** with the functions of `core/options.py`: `read_checkbox()` and `read_choice()` for your options, and `read_run_options()` for the "Run" section of a macro that changes data. With them, a wrong value takes the default, with no error. When the macro cannot run with what the form gives, such as no included tag, raise `ValueError`. Leave the "Summary" section to the runner.
 2. **Decide before you act.** Find every blocker before you change anything. In a real run, if there is one, raise `RunBlockedError`. A simulation shows it in its recap, and goes on.
-3. **Act on one item after the other.** When one fails, keep its error for the recap, and go on with the next one. If `on_error` is `ON_ERROR_STOP`, stop at the first failure, and mark the items that you did not try. Never change the summary dataset of the run: `run()` gets its name.
+3. **Act on one item after the other.** When one fails, keep its error for the recap, and go on with the next one. If `on_error` is `ON_ERROR_STOP`, stop at the first failure, and mark the items that you did not try.
 4. **Return [the fields of the macro](architecture.md#the-fields-of-the-macro),** with at least `options` and `notices`.
 
-**A macro that changes data simulates by default:** "Simulate" is checked. Choose the default of each other option with care too: an API call that does not give the option gets it.
+**A macro that changes data simulates by default:** it has the parameter `simulate`, checked. Choose the default of each other option with care too: an API call that does not give the option gets it.
 
 ### The recap
 
@@ -57,9 +59,10 @@ Follow the [coding standards](../CODING_STANDARDS.md) and [the import rules](arc
 
 The copy has the right `permissions`: `WRITE_CONF` for users who can write in the project, `READ_CONF` for those who can read it.
 
-The tests check the rest. Two of their rules are about your own parameters:
+The tests check the rest. For your own parameters, know these rules:
 
 - A field of type `STRINGS` has `"defaultValue": []`.
+- A `visibilityCondition` is `model.<checkbox>`, or `model.<select list> != '<one of its values>'`.
 - No `paramsPythonSetup`: see [ADR-0005](adr/0005-category-tags-are-typed-not-picked-from-a-list.md).
 
 ### The form intro
@@ -68,7 +71,7 @@ The form intro is the text above the fields. It is optional: without one, DSS sh
 
 - **Say each rule of the form once,** such as how to write a tag. Then the descriptions of the fields can stay short: DSS shows them in a narrow column.
 - **Put the longer rules in a fold,** closed when the form opens. Write it all in HTML, since DSS reads no Markdown inside it.
-- **Keep the guide link on a line of its own,** as below, with the version of `plugin.json`. Prepare release writes the version of each release there, and refuses a form intro with no guide link, or with several.
+- **Keep the guide link on a line of its own,** as below, with the version of `plugin.json`. Prepare release writes the version of each release there, and refuses a form intro with no guide link, or with several. Add no other link.
 
 ```html
 <p><a href="https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/<version>/docs/macros/drop-old-partitions/user-guide.md">Read the user guide</a></p>
@@ -78,7 +81,7 @@ The tests check these rules:
 
 - It starts with the first sentence of the tile text.
 - A fold starts with `<details><summary>`, its title and `</summary>`, on one line.
-- Its HTML tags are only `details`, `summary`, `ul`, `li`, `p`, `b`, `strong`, `code`, `a` and `br`: DSS removes the others.
+- Its HTML tags are only `details`, `summary`, `ul`, `li`, `p`, `b`, `strong`, `code`, `a` and `br`, which DSS keeps.
 - A text such as `<category>` is between backticks: otherwise DSS removes it, as a tag.
 - It is never in `runnable.json`, under the key `longDescription`.
 
@@ -122,7 +125,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 ## Add a variant
 
-A variant does the same work as a macro, from another form. For example, the form of the Clear Datasets by Tags (CSV) macro takes the tags as tag texts. It is in the package of its macro: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
+Follow these steps for a macro that does the same work as another one, from another form: see [the variants](architecture.md#the-variants).
 
 1. **The id:** the id of its macro, a dash, then what differs, such as `clear-datasets-by-tags-csv`.
 2. **The code:** in `macro.py`, write a subclass of the class of the macro, with its own `id` and `label`. Put what differs in a class attribute, such as `tag_form`. Create its instance, such as `CSV_MACRO`, and expose it in `__init__.py`, next to `MACRO`.

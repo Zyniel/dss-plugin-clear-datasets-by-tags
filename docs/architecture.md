@@ -17,7 +17,7 @@ When someone runs a macro, DSS calls its `runnable.py`, which calls `run_macro()
 7. **End the log:** the totals, the problems, the outcome, then the JSON recap on the `RECAP_JSON` line.
 8. **End the run.** If the outcome is `FAILED`, raise an error. Otherwise, return the HTML recap.
 
-**A form that is not valid, or a blocker, ends the run at step 2 or 3,** with [an error](#the-errors). Nothing has changed. The run writes no summary dataset and no `RECAP_JSON` line.
+**A form that is not valid, or a blocker in a real run, ends the run at step 2 or 3,** with [an error](#the-errors). Nothing has changed. The run writes no summary dataset and no `RECAP_JSON` line.
 
 More about some steps:
 
@@ -69,7 +69,7 @@ python-lib/
     macro.py               MaintenanceMacro: what each macro provides
     record.py              RunRecord: what every run has, whatever its macro
     problems.py            The problems of a run, and its outcome
-    options.py             Reads the "Run" and "Summary" sections of a form
+    options.py             Reads the options of a form, with its "Run" and "Summary" sections
     tags.py                Reads the tag rules of a form, and selects the datasets
     project.py             Reads a project: its datasets, its sharing, its Flow
   recap/                 Shared by all macros
@@ -86,7 +86,7 @@ python-lib/
     report_dataset_tags/   The same files, with report.py for the work: read and count the tags
 ```
 
-**`python-lib` never imports `dataiku`,** so you can test it on your computer, without DSS. Only the files that DSS calls import it: `python-runnables/<macro id>/runnable.py`. Each one gives the runner its macro, the client of the DSS API, a function that opens a dataset, the values of the form and the plugin settings.
+**Only the files that DSS calls import `dataiku`:** `python-runnables/<macro id>/runnable.py`. So you can test all the rest on your computer, without DSS. Each `runnable.py` gives the runner its macro, the client of the DSS API, a function that opens a dataset, the values of the form and the plugin settings.
 
 ### The import rules
 
@@ -98,9 +98,11 @@ They keep the macros independent. `tests/plugin/test_import_rules.py` checks the
 - Nothing in `python-lib` imports `dataiku`.
 - Imports are absolute: `from core.tags import matches`, never `from .tags import matches`.
 
-**Share code when a second macro needs it, not before.** When two macros of different packages need the same code, move it to `core` or `recap`. For example, `clear_dataset()` stays in `clear_datasets_by_tags`, since no other package clears datasets.
+**Share code when a second macro needs it, not before.** When two macros of different packages need the same code, move it to `core` or `recap`, with its tests. For example, `clear_dataset()` stays in `clear_datasets_by_tags`, since no other package clears datasets.
 
-**A variant is in the package of its macro:** it does the same work from another form. For example, the form of the Clear Datasets by Tags (CSV) macro takes tag texts. Its id is the id of its macro, a dash, then what differs: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
+### The variants
+
+A variant does the same work as a macro, from another form. For example, the form of the Clear Datasets by Tags (CSV) macro takes tag texts. A variant is in the package of its macro, and has its own folder in `python-runnables`: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
 
 ## What a macro provides
 
