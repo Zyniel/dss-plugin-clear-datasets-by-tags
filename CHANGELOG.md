@@ -4,6 +4,10 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ## Unreleased
 
+### Clear Datasets by Tags
+
+- The Clear Datasets by Tags macro and the Clear Datasets by Tags (CSV) macro say more simply what they do, on the Macros page and at the top of their form: "Clears the data of datasets with the tags you choose, or of all datasets except those you protect." On the Macros page, the Clear Datasets by Tags (CSV) macro then says "Paste the tags as text." The macros work as before.
+
 ### Every macro
 
 - The guides are rewritten: in everyday words, with what to do first. The user guides are also shorter.

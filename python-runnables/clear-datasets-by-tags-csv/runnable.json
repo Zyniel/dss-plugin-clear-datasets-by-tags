@@ -1,7 +1,7 @@
 {
     "meta": {
         "label": "Clear Datasets by Tags (CSV)",
-        "description": "Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones. The tags are pasted as text.",
+        "description": "Clears the data of datasets with the tags you choose, or of all datasets except those you protect. Paste the tags as text.",
         "icon": "icon-trash",
         "category": "Project maintenance"
     },

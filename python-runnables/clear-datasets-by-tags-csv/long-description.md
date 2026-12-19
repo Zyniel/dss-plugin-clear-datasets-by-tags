@@ -1,4 +1,4 @@
-Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones. **Simulate first.**
+Clears the data of datasets with the tags you choose, or of all datasets except those you protect. **Simulate first.**
 
 **Tags:** separated by commas or line breaks, such as a pasted column. Put a tag that holds a comma between double quotes: `"a,b"`. A category tag is written `<category>:<value>`, such as `Stage:Raw`.
 
