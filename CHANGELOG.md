@@ -4,8 +4,16 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ## Unreleased
 
+### Every macro
+
+- The guides are rewritten: shorter, in everyday words, and with what to do first.
+  - The [user guide](docs/macros/clear-datasets-by-tags/user-guide.md) of the Clear Datasets by Tags macro, which also covers the Clear Datasets by Tags (CSV) macro, starts with a first run in a few steps. One section says why a dataset was skipped, and one what to do with an error message.
+
 ### For developers
 
+- [Writing the docs](docs/writing.md) is the style guide of the docs: the voice, the reader of each page, and the rule that says which exceptions a page keeps. The coding standards link to it, and the glossary says which pages use its words.
+- [The design of a recap](docs/recap-design.md) also gives the layout of the recap of each macro, which only the user guides gave: the order of the parts, their positions, and what each one shows. `AGENTS.md` says which page is the spec of what.
+- `tests/plugin/test_docs.py` fails when a link between the Markdown files of the repository leads to a missing file, heading or anchor, and when a page for users uses an internal word, such as "form tag". This second test covers the pages of its list, `PAGES_FOR_USERS`.
 - In `core/options.py`, the names of the "Summary" section say "summary", as `SummaryOptions` and the glossary do, where they said "recap": `read_summary_options()`, `read_summary_dataset_name()`, `SUMMARY_OPTION_DEFAULTS`, `SUMMARY_OPTION_LABELS` and `SUMMARY_ERROR_CHOICES`. The parameters of the forms, such as `recap_dataset`, do not change. `--recap-same-as` gives a ref up to 2.1.3 the names it imports.
 - `save_recap()` of `core/runner.py` takes the "Summary" options, and returns `None` when the form asks for no summary dataset. `round_duration()`, in `recap/text.py`, rounds each duration of the JSON recap of both macros: that of the run, and that of each clear. A run shows the same as before.
 - `release.py` calls what finds the version in a file a pattern, not a line, since the one of the guide link matches a part of its line: `VersionPattern`, `VERSION_PATTERNS`, `GUIDE_LINK_START`, `find_version_patterns()` and `replace_match()`. Its error for a file with no match, or several, says "expected one match of".

@@ -303,7 +303,7 @@ def test_the_runner_adds_to_the_page_the_notices_the_problem_banners_and_the_dur
     assert re.fullmatch(r"\d+\.\d\d s", page.metrics[-1].value)
 
 
-def test_the_banners_show_in_the_order_of_the_user_guide() -> None:
+def test_the_banners_show_in_the_order_of_the_design_of_a_recap() -> None:
     config = {
         "banners": [(TONE_CAUTION, "Yellow banner of the macro."), (TONE_PENDING, "Blue banner of the macro.")],
         "notices": [(TONE_MUTED, "Grey notice."), (TONE_CAUTION, "Yellow notice.")],

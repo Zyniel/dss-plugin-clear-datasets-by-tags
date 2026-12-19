@@ -2,6 +2,8 @@
 
 A plugin for Dataiku (DSS) with macros to maintain a project: one clears the data of the datasets that match tag rules, with a variant that takes the tags as text, and one reports how the datasets use tags.
 
+These words are for the code and for the pages of whoever works on it. The README, the user guides, the automation guides and the admin guide use the words that DSS shows, and everyday ones: "the tags you entered", not "the form tags".
+
 ## Plugin and macros
 
 **Plugin**:

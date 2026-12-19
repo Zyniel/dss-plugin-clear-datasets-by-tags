@@ -121,13 +121,13 @@ An administrator sets them in **Plugins > Installed > Clear Datasets by Tags > S
 
 | Document | Content |
 |---|---|
-| [User guide of the Clear Datasets by Tags macro](docs/macros/clear-datasets-by-tags/user-guide.md) | For users of the Clear Datasets by Tags macro and of its variant, the Clear Datasets by Tags (CSV) macro: the tag rules, the tag texts, the options, the recap. |
+| [User guide of the Clear Datasets by Tags macro](docs/macros/clear-datasets-by-tags/user-guide.md) | For users of the Clear Datasets by Tags macro and of its variant, the Clear Datasets by Tags (CSV) macro: a first run, how to choose the datasets, the options, why a dataset was skipped, the recap, and what to do when something goes wrong. |
 | [Automation guide of the Clear Datasets by Tags macro](docs/macros/clear-datasets-by-tags/automation.md) | Run the Clear Datasets by Tags macro and the Clear Datasets by Tags (CSV) macro from a scenario or the API: their macro ids, their parameters, the run log, the JSON recap, the summary dataset. |
 | [User guide of the Report Dataset Tags macro](docs/macros/report-dataset-tags/user-guide.md) | For users of the Report Dataset Tags macro: what it reports, the options, the recap. |
 | [Automation guide of the Report Dataset Tags macro](docs/macros/report-dataset-tags/automation.md) | Run the Report Dataset Tags macro from a scenario or the API: its macro id, its parameters, the run log, the JSON recap, the summary dataset. |
 | [Admin guide](docs/admin-guide.md) | For DSS administrators: install, settings, rights, what the macros change, network. |
 | [Architecture](docs/architecture.md) | How the code is split, the import rules, the steps of a run. |
-| [Design of a recap](docs/recap-design.md) | The colours of a recap: what each one means, its shades, the parts that take one. |
+| [Design of a recap](docs/recap-design.md) | How a recap looks: its parts, in order, what each one shows, and its colours. |
 | [Development](docs/development.md) | Set up, the repository layout, the checks and the tests, build the zip, release a version. |
 | [Add a macro](docs/adding-a-macro.md) | The steps, in order, to add a macro to the plugin. |
 | [Verification](docs/verification.md) | What the tests prove, and the checks to do on a real DSS. |

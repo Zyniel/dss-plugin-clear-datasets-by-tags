@@ -46,7 +46,7 @@ These rules keep the macros independent. `tests/plugin/test_import_rules.py` che
 - Nothing in `python-lib` imports `dataiku`.
 - Imports are absolute: `from core.tags import matches`, never `from .tags import matches`.
 
-**When to share code?** When a second macro needs it, not before. For example, `clear_dataset()` stays in `clear_datasets_by_tags` while no macro of another package clears datasets.
+**Share code** when a second macro needs it, not before. For example, `clear_dataset()` stays in `clear_datasets_by_tags` while no macro of another package clears datasets.
 
 **A variant** does the same work as a macro, from another form, such as the Clear Datasets by Tags (CSV) macro, whose form takes the tags as tag texts. It is in the package of its macro, with its own folder in `python-runnables`, and its id is the id of its macro, a dash, then what differs: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
 
@@ -138,7 +138,7 @@ Kinds of columns:
 | `COLUMN_TAGS` | A list, shown as chips. |
 | `COLUMN_NUMBER` | A number, aligned on the right. `None` shows nothing. |
 
-The tones, what each one means, the order of the banners, and the parts that take a tone are in [the design of a recap](recap-design.md).
+What each part of a recap shows, for each macro, the order of the banners, the tones, and the parts that take one are in [the design of a recap](recap-design.md).
 
 The HTML contains a simple table. In DSS, a script replaces it with an AG Grid table: sort, filters, search, CSV export. Each table has its script, which reads the rows of its own element; only the script of the first table reads the figures. DSS 13 provides AG Grid in its pages (`window.agGrid`). A downloaded recap, opened alone, loads AG Grid Community once from the URL of the plugin settings, for every table. Without AG Grid, the simple table stays. A hidden view keeps its width (height 0), so that AG Grid lays out the columns of its table.
 

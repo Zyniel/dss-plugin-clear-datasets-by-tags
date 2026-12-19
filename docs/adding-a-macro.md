@@ -80,7 +80,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 ## 6. The documentation
 
-1. Create `docs/macros/drop-old-partitions/user-guide.md` (for users) and, if the macro runs in scenarios, `automation.md`. Add a row for each to the "Documentation" table of the [README](../README.md#documentation).
+1. Create `docs/macros/drop-old-partitions/user-guide.md` (for users) and, if the macro runs in scenarios, `automation.md`, as [writing the docs](writing.md) says. Add their paths to `PAGES_FOR_USERS` in `tests/plugin/test_docs.py`, and a row for each to the "Documentation" table of the [README](../README.md#documentation).
 2. Add a section for the macro to "The macros" of the [README](../README.md), with the image of its recap, then of its form in a folded "The form" block: `docs/images/drop-old-partitions/recap.png` and `form.png`. The refresh of the [screenshots](screenshots.md) takes them on a test DSS. In `tests/screenshots/demo_projects.py`:
    - add to `SALES_DATASETS` the datasets the recap of the macro must show, and a row for each to the table of the screenshots page;
    - write the form of its run, as the README describes it, and the results the README states: a `NamedTuple` of the results, added to `Results`, and the function that reads them from the JSON recap. The refresh fills only the field types that the docstring of `fill_form()`, in `tests/screenshots/dss_ui.py`, lists: for another type, extend it;
@@ -89,7 +89,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
    Then run the refresh, and write the captions and the alt texts of the README from the expected results.
 3. Add its name to the "Macro" list of the bug report form, `.github/ISSUE_TEMPLATE/bug_report.yml`.
 4. Add it to the [rights table](admin-guide.md#rights) of the admin guide: who can run it, and what it changes.
-5. Add the statuses of its recap, each with its colour and its icon, to [the design of a recap](recap-design.md#the-statuses): a status takes the colour of what it means.
+5. Describe its recap in [the design of a recap](recap-design.md): a section for its banners, its figures, its settings and its table, then its [statuses](recap-design.md#the-statuses), each with its colour and its icon. A status takes the colour of what it means.
 6. Describe the new macro in the [CHANGELOG](../CHANGELOG.md).
 
 ## 7. The check on DSS
