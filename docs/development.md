@@ -194,7 +194,7 @@ The CI runs `check.py` on each pull request, and on `main` after each merge. To 
 | Lint, types and plugin zip | Runs `check.py --no-tests`, and keeps the zip: download `plugin-zip` from the **Summary** page of the run. This page also shows the notes of the next release. The job fails when a pull request changes the plugin and not these notes, unless it has the label `no-changelog`: see [releasing](releasing.md#while-you-develop). It also fails on a release branch that still has notes of the next release. |
 | Tests on Python `<version>` | Runs `check.py --tests-on <version>`, one job for each version. |
 
-**To test on a newer Python than 3.13,** change `NEWER_PYTHON` in `check.py`, the matrix of `.github/workflows/ci.yml`, and the required checks of `main` in `.github/rulesets/protect-main.json`. Then apply this ruleset on GitHub, as [releasing](releasing.md) says. A required check that has no job any more blocks every merge.
+**To test on a newer Python than 3.13,** change `NEWER_PYTHON` in `check.py`, the matrix of `.github/workflows/ci.yml`, and the required checks of `main` in `.github/rulesets/protect-main.json`. Then apply this ruleset on GitHub, as [GitHub settings](github-settings.md#the-ruleset-protect-main) says. A required check that has no job any more blocks every merge.
 
 Two more workflows release a version: [`prepare-release.yml`](../.github/workflows/prepare-release.yml) and [`release.yml`](../.github/workflows/release.yml). To use them, follow [releasing](releasing.md).
 
