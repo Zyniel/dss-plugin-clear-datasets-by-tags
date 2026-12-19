@@ -40,13 +40,13 @@ In a scenario, choose an option that ends the run in error. Then the step turns 
 
 **Read the message first.** When a run ends in error, DSS shows only its message, not its recap. For a scenario, the message is in "Last runs". In a script, `get_result` raises an error with this message.
 
-**`Summary not written to dataset recap.`** A real run **did clear the datasets.** Only the summary is missing: the `RECAP_JSON` line of the run log has the whole recap.
+**`Summary not written to dataset recap.`** A real run **did clear the datasets.** Only the summary dataset, here `recap`, was not written: the `RECAP_JSON` line of the run log has the whole recap.
 
 **`2 of 14 datasets failed, 12 cleared. Details in the summary dataset recap.`** The summary dataset, here `recap`, has the error of each failed dataset, in `detail`. With no summary dataset, read the run log.
 
 **`Nothing was cleared.`** The macro stopped, because it could not check which datasets are shared, or which ones have no recipe. The user guide says [what to do](user-guide.md#if-something-goes-wrong).
 
-**The step failed, but the summary dataset has no row.** The run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which. There is one exception, the first message above: with `Summary not written to dataset`, the datasets were cleared.
+**The step failed, but the summary dataset has no row.** The run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which. There is one exception, the first message above: with `Summary not written to dataset`, a real run did clear the datasets.
 
 ### After an update
 
