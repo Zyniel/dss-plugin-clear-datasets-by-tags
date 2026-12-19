@@ -3,8 +3,8 @@
 A recap is what a run gives: the HTML recap and the JSON recap. "Summary" is only the summary dataset that it is saved
 in, with its options, its columns and its rows, so the word never stands alone in a name. The coding standards give the
 rule. These tests check the names in python-lib, python-runnables and tests, and that no comment or docstring there says
-"summary" alone. One that is wrong only for what it says, such as save_recap() for the function that writes the summary
-dataset, is left to the reviews.
+"summary" alone. A name, a comment or a docstring that is wrong only for what it says, such as save_recap() for the
+function that writes the summary dataset, is left to the reviews.
 """
 
 import ast

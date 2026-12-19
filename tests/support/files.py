@@ -1,4 +1,4 @@
-"""Read the files of the repository, or of a copy of it."""
+"""Read the files of the repository, or of a copy of it, and the docstrings and comments of their code."""
 
 import ast
 import io
