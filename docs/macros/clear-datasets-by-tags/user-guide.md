@@ -119,7 +119,7 @@ Before you check an option, read [what you can lose](#the-options). Then simulat
 The message tells you which tag to fix: "tag 2" is the second tag in the field. The macro does not guess, because a missing quote can turn two excluded tags into one that no dataset has. Nothing would be protected.
 
 - **It "holds a tab"?** You pasted a row of a spreadsheet. Paste a column, or put commas between the tags.
-- **It "holds a line break"?** The tag starts with a double quote, and its line has no closing one. Add it, or delete the first one.
+- **It "holds a line break"?** The tag starts with a double quote, and its line has no closing one. If the closing quote is missing, add it. If the tag goes on to the next line, put it on one line.
 - **It "holds an invisible character"?** Delete the tag, and type it by hand.
 
 **`Nothing was cleared. Sharing not checked.`** "Clear shared datasets" is unchecked, and you are not a project administrator. Ask one to run the macro. Or check the option, if the other projects can lose this data.
