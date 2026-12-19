@@ -88,7 +88,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
    Then run the refresh, and write the captions and the alt texts of the README from the expected results.
 3. Add its name to the "Macro" list of the bug report form, `.github/ISSUE_TEMPLATE/bug_report.yml`.
-4. Add it to the [rights table](admin-guide.md#rights) of the admin guide: who can run it, and what it changes.
+4. Add it to the [rights table](admin-guide.md#rights) of the admin guide: who can run it, and what it changes. For a macro that changes data, also say in [Before you install](admin-guide.md#before-you-install) what it can lose, and what it never touches.
 5. Describe its recap in [the design of a recap](recap-design.md): a section for its banners, its figures, its settings and its table, then its [statuses](recap-design.md#the-statuses), each with its colour and its icon. A status takes the colour of what it means.
 6. Describe the new macro in the [CHANGELOG](../CHANGELOG.md).
 
@@ -107,4 +107,4 @@ A variant does the same work as a macro, from another form, such as the Clear Da
 2. **The code:** in `macro.py`, a subclass of the class of the macro, with its own `id` and `label`, and what differs in a class attribute, such as `tag_form`. Then an instance of it, such as `CSV_MACRO`, that `__init__.py` exposes next to `MACRO`.
 3. **The form and the entry point:** steps 3 and 4, in `python-runnables/<id of the variant>/`. Its `runnable.py` imports the instance of the variant from the package of its macro.
 4. **The tests:** steps 5 and 7, in the tests of its macro. `tests/plugin` already checks its form, its `runnable.py`, the import rules, and its name in the bug report form, the README and the admin guide.
-5. **The documentation:** the user guide and the automation guide of its macro describe it, and their rows in the "Documentation" table of the [README](../README.md#documentation) name it. The README gives it a section with the screenshot of its form. The README shows the recap of the variant only when its recap gains or loses a part of the recap of its macro: see [screenshots](screenshots.md). The rights table of the [admin guide](admin-guide.md#rights) names it next to its macro. Add its name to the "Macro" list of the bug report form, after the name of its macro.
+5. **The documentation:** the user guide and the automation guide of its macro describe it, and their rows in the "Documentation" table of the [README](../README.md#documentation) name it. The README gives it a section with the screenshot of its form. The README shows the recap of the variant only when its recap gains or loses a part of the recap of its macro: see [screenshots](screenshots.md). The rights table of the [admin guide](admin-guide.md#rights) names it next to its macro, and so does [Before you install](admin-guide.md#before-you-install) for a macro that changes data. Add its name to the "Macro" list of the bug report form, after the name of its macro.
