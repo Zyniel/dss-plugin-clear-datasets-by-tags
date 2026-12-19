@@ -18,10 +18,10 @@ from support.files import PYTHON_FILES, format_path
 
 # The words that follow "summary" in a name. The error choices are those of "If the summary is not written".
 ALLOWED_WORDS = ("dataset", "option", "options", "columns", "rows", "section", "params", "error_choices")
-# What belongs to the summary dataset, so never follows "recap".
-FORBIDDEN_WORDS = ("dataset", "row", "rows", "column", "columns", "option", "options")
+# What belongs to the summary dataset, so never follows "recap", alone or in the plural.
+FORBIDDEN_WORDS = ("dataset", "row", "column", "option")
 WRONG_WORDS = re.compile(
-    rf"summary(?!_(?:{'|'.join(ALLOWED_WORDS)})(?:_|$))|recap_(?:{'|'.join(FORBIDDEN_WORDS)})(?:_|$)"
+    rf"summary(?!_(?:{'|'.join(ALLOWED_WORDS)})(?:_|$))|summaries|recaps?_(?:{'|'.join(FORBIDDEN_WORDS)})s?(?:_|$)"
 )
 EXCEPTIONS = {
     "recap_dataset",  # A parameter of the forms: API names never change.
@@ -41,8 +41,12 @@ def python_names(source: str) -> Iterator[tuple[int, str]]:
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             # Before Python 3.10, the names of an import have no line of their own.
+            if isinstance(node, ast.ImportFrom) and node.module:
+                yield node.lineno, node.module
             for alias in node.names:
-                yield node.lineno, alias.asname or alias.name
+                yield node.lineno, alias.name
+                if alias.asname:
+                    yield node.lineno, alias.asname
         elif isinstance(node, (ast.stmt, ast.expr, ast.excepthandler, ast.arg, ast.keyword)):
             for field in ("name", "id", "attr", "arg"):
                 name = getattr(node, field, None)
@@ -65,6 +69,8 @@ def python_names(source: str) -> Iterator[tuple[int, str]]:
         pytest.param("summary_options_of_the_summary", True, id="the second summary alone"),
         pytest.param("RecapRows", True, id="the rows of a recap, in a class"),
         pytest.param("write_recap_dataset", True, id="the dataset of a recap"),
+        pytest.param("recap_datasets", True, id="the datasets of a recap"),
+        pytest.param("json_summaries", True, id="summaries"),
     ],
 )
 def test_a_name_breaks_the_rule_when_it_mixes_the_recap_and_the_summary_dataset(name: str, wrong: bool) -> None:
@@ -74,7 +80,7 @@ def test_a_name_breaks_the_rule_when_it_mixes_the_recap_and_the_summary_dataset(
 def test_the_names_are_what_the_code_defines_imports_reads_and_passes() -> None:
     source = "\n".join(
         [
-            "from recap.text import first as second",
+            "from zeroth import first as second",
             "def third(fourth: int) -> None:",
             '    """Its docstring."""',
             "    fifth = sixth.seventh(eighth=1)  # A comment.",
@@ -83,7 +89,9 @@ def test_the_names_are_what_the_code_defines_imports_reads_and_passes() -> None:
     )
 
     assert sorted(python_names(source)) == [
+        (1, "first"),
         (1, "second"),
+        (1, "zeroth"),
         (2, "fourth"),
         (2, "int"),
         (2, "third"),

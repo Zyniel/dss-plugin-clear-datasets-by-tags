@@ -1,4 +1,4 @@
-"""The summary dataset on a real DSS: append mode, and a summary that cannot be written, in a scenario."""
+"""The summary dataset on a real DSS: append mode, and one that cannot be written, in a scenario."""
 
 from typing import Any
 

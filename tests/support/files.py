@@ -11,7 +11,7 @@ PYTHON_FILES = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runn
 
 
 def format_path(path: Path) -> str:
-    """Return the path of a file from the root of the repository, as the id of its test."""
+    """Return the path of a file from the root of the repository, for the id or the message of a test."""
     return path.relative_to(ROOT).as_posix()
 
 

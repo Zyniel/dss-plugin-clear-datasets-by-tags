@@ -34,7 +34,7 @@ def test_append_mode_adds_the_rows_with_the_append_mode_of_dss() -> None:
     assert dataset.rows == [EARLIER_ROW, NEW_ROW]
 
 
-def test_each_run_replaces_the_recap_when_append_mode_is_unchecked() -> None:
+def test_each_run_replaces_the_rows_when_append_mode_is_unchecked() -> None:
     dataset = FakeSummaryDataset(COLUMNS, [EARLIER_ROW])
 
     write_summary_dataset(dataset, COLUMNS, [NEW_ROW], keep_earlier_runs=False)

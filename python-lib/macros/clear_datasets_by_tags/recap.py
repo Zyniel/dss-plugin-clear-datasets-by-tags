@@ -1,4 +1,4 @@
-"""What the recap of "Clear Datasets by Tags" holds: the JSON recap, the summary dataset, the HTML page."""
+"""What a run of "Clear Datasets by Tags" gives: the JSON recap, the HTML page, the rows of the summary dataset."""
 
 from collections import Counter
 from typing import Any, NamedTuple, Optional

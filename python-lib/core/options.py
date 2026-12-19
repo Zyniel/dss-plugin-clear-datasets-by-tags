@@ -94,7 +94,7 @@ def read_summary_dataset_name(config: dict[str, Any], project_key: str) -> Optio
 
     The DSS dataset picker has no empty entry, so unchecking "Write to a dataset" is how a
     user stops using a dataset picked earlier. Only a real false turns it off: an API call that gives
-    just recap_dataset still gets its recap.
+    just recap_dataset still gets its summary dataset.
 
     :raises ValueError: if the dataset belongs to another project, or if none is picked while checked
     """
