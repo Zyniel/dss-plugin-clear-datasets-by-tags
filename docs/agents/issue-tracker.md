@@ -6,6 +6,7 @@ Issues and specs are GitHub issues. Use the `gh` CLI from the clone, which gives
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`, with `--label` and `--state` filters.
 - **Sub-issue**: `gh issue create --parent <parent>`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards.
 - **Blocking**: GitHub's native issue dependencies, which its UI shows: `gh issue create --blocked-by <blocker>`, or `gh issue edit <child> --add-blocked-by <blocker>` afterwards. `gh issue view <n> --json blockedBy` lists the blockers.
+- **Close an issue**: work closes through pull requests. The merge into `main` closes each issue that the description names with its own keyword: `Closes #42`, or, for a spec built on one integration branch, the spec and all its tickets, `Closes #42, closes #43, closes #44`. When the tickets of a spec have their own pull requests, the last one also closes the spec. The tickets of Wayfinding, below, close by hand.
 
 When a skill says "publish to the issue tracker", create a GitHub issue. "Fetch the ticket" is **Read an issue** above.
 
