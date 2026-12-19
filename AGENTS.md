@@ -31,10 +31,10 @@ Python conventions that ruff cannot check, for writing or reviewing code: `CODIN
 A piece of work is one branch and one pull request into `main`, so that `main` can be released after each merge:
 
 - **An issue on its own.**
-- **A whole code spec,** one that changes the Python code of the plugin. Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together.
+- **A whole code spec,** one that changes the Python code of the plugin beyond its comments and docstrings. Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together.
 - **A ticket of another spec,** such as a spec of the docs, when it is complete on its own.
 
-Name the branch after what it holds: `claude/<issue>-<short-name>`, with the number of the spec for an integration branch, and no number when there is no issue. An integration branch gets its name when you create it, any other before its first push: `git branch -m <name>` renames the branch of the session. The branches that stay on the machine, such as those of subagents, keep their names, and so do those of the maintainer, in `feat/`, `fix/` or `chore/`. The prefix `release/` is for Prepare release alone: the merge of such a branch starts the Release workflow.
+Name the branch after what it holds: `claude/<issue>-<short-name>`, with the number of the spec for an integration branch, and no number when there is no issue. An integration branch gets its name when you create it, any other before its first push: `git branch -m <name>` renames the branch of the session. A branch that gets no pull request keeps its name, such as that of a subagent, `prototype/…` or `research/…`, and so does a branch of the maintainer, `feat/…`, `fix/…` or `chore/…`. The prefix `release/` is for Prepare release alone: the merge of such a branch starts the Release workflow.
 
 ### Checks
 
