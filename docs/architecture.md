@@ -46,7 +46,7 @@ These rules keep the macros independent. `tests/plugin/test_import_rules.py` che
 - Nothing in `python-lib` imports `dataiku`.
 - Imports are absolute: `from core.tags import matches`, never `from .tags import matches`.
 
-**When to share code?** When a second macro needs it, not before. For example, `clear_dataset()` stays in `clear_datasets_by_tags` while no macro of another package clears datasets.
+**Share code** when a second macro needs it, not before. For example, `clear_dataset()` stays in `clear_datasets_by_tags` while no macro of another package clears datasets.
 
 **A variant** does the same work as a macro, from another form, such as the Clear Datasets by Tags (CSV) macro, whose form takes the tags as tag texts. It is in the package of its macro, with its own folder in `python-runnables`, and its id is the id of its macro, a dash, then what differs: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
 
