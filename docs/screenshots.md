@@ -72,7 +72,7 @@ Run the refresh after the last change that can change the images, fixes of a rev
 
 - It installs the plugin of your folder first, for every user, when `install_plugin` is `true`.
 - It creates the demo projects `SALES` and `FINANCE`, and deletes them at the end, also when it fails. If it crashes before, the next refresh deletes them. **It never touches a project that it did not make:** it marks its own with the project variable `readme_demo_project`.
-- It runs the macros on `SALES`, through the API, then in the UI. The clearing macros only simulate.
+- It runs the macros on `SALES`, through the API, then in the UI. The macros that change data only simulate.
 - It creates and deletes a few empty projects, `DSSPM_IT_<random>`, to check that it deletes only its own projects.
 - It changes no tag category and no other setting of the DSS, and creates no user and no API key.
 

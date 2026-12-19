@@ -62,7 +62,7 @@ A check that fails shows `FAIL`, then what is wrong. To fix it, or to run less:
 | Run the tests on one version of Python | `uv run python check.py --tests-on 3.13` |
 | Run everything but the tests | `uv run python check.py --no-tests` |
 
-**Add a new check to `check.py` only.** The CI and the releases run this script too.
+**Add a new check to `check.py` only.** The CI, Prepare release and Release run this script too.
 
 ## Build the zip
 
@@ -143,7 +143,7 @@ To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](
 │       └── ruff_after_edit.py    Checks with ruff each Python file that Claude Code edits
 └── .github/
     ├── actions/setup/            The setup step of the workflows: checkout, uv, environment
-    ├── workflows/                See releasing.md for the last two
+    ├── workflows/                The comments of each file say what it does
     │   ├── ci.yml                Checks and tests on each pull request, and on main
     │   ├── prepare-release.yml   Opens the release pull request of a version
     │   └── release.yml           Tags and publishes a version when its release pull request is merged
@@ -190,10 +190,12 @@ The CI runs `check.py` on each pull request, and on `main` after each merge. To 
 
 | Job | What it does |
 |---|---|
-| Lint, types and plugin zip | Runs `check.py --no-tests`, and keeps the zip: download `plugin-zip` from the **Summary** page of the run. It also fails when a pull request changes the plugin and not the notes of the next release: see [releasing](releasing.md#while-you-develop). |
+| Lint, types and plugin zip | Runs `check.py --no-tests`, and keeps the zip: download `plugin-zip` from the **Summary** page of the run. This page also shows the notes of the next release. The job fails when a pull request changes the plugin and not these notes, unless it has the label `no-changelog`: see [releasing](releasing.md#while-you-develop). It also fails on a release branch that still has notes of the next release. |
 | Tests on Python `<version>` | Runs `check.py --tests-on <version>`, one job for each version. |
 
-**To change the versions of Python,** change `check.py`, the matrix of `.github/workflows/ci.yml`, and the required checks of `main` in `.github/rulesets/protect-main.json`, then apply this ruleset on GitHub. A required check that has no job any more blocks every merge.
+**To test on a newer Python than 3.13,** change `NEWER_PYTHON` in `check.py`, the matrix of `.github/workflows/ci.yml`, and the required checks of `main` in `.github/rulesets/protect-main.json`. Then apply this ruleset on GitHub, as [releasing](releasing.md) says. A required check that has no job any more blocks every merge.
+
+Two more workflows release a version: [`prepare-release.yml`](../.github/workflows/prepare-release.yml) and [`release.yml`](../.github/workflows/release.yml). To use them, follow [releasing](releasing.md).
 
 ## After a merge
 
@@ -206,23 +208,19 @@ GitHub deletes the branch of a merged pull request. Your local branch stays, and
    git pull --ff-only --prune
    ```
 
-2. List the worktrees. Remove the one of the branch, once its Claude Code session is archived:
+2. List the worktrees, then remove the one of the branch, once its Claude Code session is archived. **This also deletes the files that git ignores,** such as a copy of `dss-integration.json`:
 
    ```bash
    git worktree list
    git worktree remove "<path>"
    ```
 
-   **It also deletes the files that git ignores,** such as a copy of `dss-integration.json`.
-
-3. List the branches that are merged, then delete yours:
+3. List the branches that are merged, then delete yours. **Delete only a branch of this list:** `git branch -d` can also delete a branch that is pushed but not merged.
 
    ```bash
    git branch --merged main
    git branch -d "<branch>"
    ```
-
-   **Delete only a branch of this list.** `git branch -d` can also delete a branch that is pushed but not merged.
 
 ## Change an option
 

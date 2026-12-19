@@ -52,13 +52,17 @@ In PowerShell:
 $env:DSS_INTEGRATION_CONFIG = "$HOME\dss-integration.json"; uv run --group integration pytest tests/integration
 ```
 
-It worked when the last line says that all the tests passed, with none skipped, such as `20 passed`. If some are skipped, add `-rs` to the command: pytest says why.
+**PowerShell keeps the path until you close the terminal,** and `check.py` then runs these tests on the DSS too. Unset it when you are done:
+
+```powershell
+Remove-Item Env:DSS_INTEGRATION_CONFIG
+```
+
+The run worked when the last line says that all the tests passed, with none skipped, such as `20 passed`. If some are skipped, add `-rs` to the command: pytest says why.
 
 If your config file is at the root of the repository, give its path in the command. A worktree, such as one of `.claude/worktrees`, has no copy of it: give the path of the one in the main checkout.
 
-**Two debugging tools can still show the API keys and the password:** the option `--pdb`, and `DEBUG=pw:api`, the log of Playwright. Never copy what they print. Without them, a test that fails shows no secret.
-
-**In PowerShell, the path stays set until you close the terminal.** Until then, `check.py` runs these tests on the DSS too. To unset it, run `Remove-Item Env:DSS_INTEGRATION_CONFIG`.
+**Debugging tools can still show the API keys and the password,** such as the option `--pdb`. Never copy what they print. Without them, a test that fails shows no secret.
 
 ## When to run them
 
