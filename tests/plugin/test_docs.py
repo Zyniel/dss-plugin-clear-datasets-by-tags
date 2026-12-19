@@ -1,4 +1,4 @@
-"""Tests that each link between the Markdown files leads somewhere, and that the pages for users have no internal word.
+"""Tests of the docs: each link leads somewhere, and the pages for users and administrators have no internal word.
 
 They read the pages as they are on disk, and give the file, the line and the text to fix. They say nothing of how well
 a page is written: docs/writing.md is for the writer and the reviewers.
@@ -19,7 +19,14 @@ from support.markdown import CODE_SPAN, markdown_lines
 
 # The pages for users and administrators that use only the words DSS shows, and everyday ones: see docs/writing.md. To
 # check one more page, add its path.
-PAGES_FOR_USERS = ["docs/macros/clear-datasets-by-tags/user-guide.md"]
+PAGES_FOR_USERS = [
+    "README.md",
+    "docs/admin-guide.md",
+    "docs/macros/clear-datasets-by-tags/automation.md",
+    "docs/macros/clear-datasets-by-tags/user-guide.md",
+    "docs/macros/report-dataset-tags/automation.md",
+    "docs/macros/report-dataset-tags/user-guide.md",
+]
 # The words of the glossary that DSS never shows, whatever their case, and in the plural too. "Protection" is an
 # everyday word as well: it is left to the reviewers.
 INTERNAL_WORDS = re.compile(r"\b(?:form tag|tag rules|tag text|foreign dataset|blocker)", re.IGNORECASE)

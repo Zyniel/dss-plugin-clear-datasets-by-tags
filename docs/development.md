@@ -1,5 +1,27 @@
 # Development
 
+For whoever works on the code: all the pages about it, then how to set up the project, run its checks and build the plugin zip.
+
+## The pages
+
+| Page | What it is for |
+|---|---|
+| [Architecture](architecture.md) | Know how the code is split, the import rules and the steps of a run. Read it before the code. |
+| [Coding standards](../CODING_STANDARDS.md) | Follow the Python conventions that ruff cannot check. |
+| [Glossary](../GLOSSARY.md) | Use the same words in the code and in these pages. |
+| [Decisions](adr/) | Know why a choice that is hard to reverse was made: one ADR for each. |
+| [Add a macro](adding-a-macro.md) | Add a macro or a variant, step by step. |
+| [The design of a recap](recap-design.md) | Know how a recap looks: its parts, in order, what each one shows, and its colours. |
+| [Writing the docs](writing.md) | Write or review a page: the voice, the reader of each page, and the exceptions to keep. |
+| [Integration tests](integration-tests.md) | Run the macros on a real DSS, as an administrator, an editor and a reader. |
+| [Verification](verification.md) | Know what the tests prove, what the Dataiku docs say, and what was checked on a real DSS. |
+| [Screenshots](screenshots.md) | Take the screenshots of the README again, on a test DSS. |
+| [Releasing](releasing.md) | Release a version. |
+| [GitHub settings](github-settings.md) | Check the settings of the repository on GitHub, or apply them again. |
+| [Contributing](../.github/CONTRIBUTING.md) | Report a bug, or open a pull request. |
+| [Security policy](../.github/SECURITY.md) | Report a vulnerability. |
+| [AGENTS.md](../AGENTS.md) and [`docs/agents/`](agents/) | Tell a coding agent what to read, what to run, and what it must not do. |
+
 ## Set up
 
 1. Install [uv](https://docs.astral.sh/uv/).
@@ -53,7 +75,7 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 │   ├── agents/                   For agents: the issue tracker, and the domain docs
 │   ├── images/                   The screenshots of the README, a folder per macro
 │   └── macros/                   The user guide and automation page of each macro
-├── README.md                     For users: what the plugin does, install, settings
+├── README.md                     For users and administrators: what the plugin does, install, update
 ├── GLOSSARY.md                   The words of the plugin, and the ones to avoid
 ├── CODING_STANDARDS.md           The Python conventions that ruff cannot check
 ├── AGENTS.md                     For agents: the docs to read, the checks to run
@@ -76,9 +98,9 @@ Git uses it for your commits in this repository, and for the commits Claude Code
     │   ├── ci.yml                Checks and tests on each pull request, and on main
     │   ├── prepare-release.yml   Opens the release pull request of a version
     │   └── release.yml           Tags and publishes a version when its release pull request is merged
-    ├── rulesets/                 The rulesets of main and of the tags, as releasing.md applies them
+    ├── rulesets/                 The rulesets of main and of the tags, as github-settings.md applies them
     ├── dependabot.yml            Updates the GitHub Actions, once a month
-    ├── ISSUE_TEMPLATE/           The forms of a bug report and of a release
+    ├── ISSUE_TEMPLATE/           The form of a bug report
     ├── pull_request_template.md  The checklist of a pull request
     ├── CONTRIBUTING.md           How to contribute
     └── SECURITY.md               How to report a vulnerability
@@ -208,4 +230,4 @@ The options of the "Summary" section are the same for all macros, and the "Run" 
 
 ## Release a version
 
-See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), open the release issue, have an agent run the release review, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip.
+See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), have an agent run the release review if the release contains several pull requests that change the plugin, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip.

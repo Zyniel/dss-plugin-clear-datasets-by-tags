@@ -27,7 +27,7 @@ OPTION_PARAMS = ["simulate", "purge_shared", "purge_partitioned", "purge_without
 COMMON_PARAMS = ["on_error", "recap_to_dataset", "recap_dataset", "recap_append", "on_recap_error"]
 # The first line of each form intro: the first sentence of the tile text, then "Simulate first."
 FORM_INTRO_START = (
-    "Clears the data of the datasets with the included tags, or of all datasets, except the excluded ones. "
+    "Clears the data of datasets with the tags you choose, or of all datasets except those you protect. "
     "**Simulate first.**"
 )
 # How the form intros say to write the tags.

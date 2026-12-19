@@ -4,23 +4,38 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ## Unreleased
 
+### Clear Datasets by Tags
+
+- The Clear Datasets by Tags macro and the Clear Datasets by Tags (CSV) macro say more simply what they do, on the Macros page and at the top of their form: "Clears the data of datasets with the tags you choose, or of all datasets except those you protect." On the Macros page, the Clear Datasets by Tags (CSV) macro then says "Paste the tags as text." The macros work as before.
+
 ### Every macro
 
-- The guides are rewritten: shorter, in everyday words, and with what to do first.
+- The guides are rewritten: in everyday words, with what to do first. The user guides are also shorter.
   - The [user guide](docs/macros/clear-datasets-by-tags/user-guide.md) of the Clear Datasets by Tags macro, which also covers the Clear Datasets by Tags (CSV) macro, starts with a first run in a few steps. One section says why a dataset was skipped, and one what to do with an error message.
+  - The [user guide](docs/macros/report-dataset-tags/user-guide.md) of the Report Dataset Tags macro has the same order. It says what to do for each status of a tag, such as "Unknown".
+  - The [automation guide](docs/macros/clear-datasets-by-tags/automation.md) of the Clear Datasets by Tags macro starts with the mistakes that raise no error, such as `"purge_shared": "false"`, as text, which still clears the shared datasets. It says what DSS shows for each choice in a scenario, and what to do when a run fails. Its table of the parameters also gives the name of each one in the form. The [automation guide](docs/macros/report-dataset-tags/automation.md) of the Report Dataset Tags macro has the same order.
+  - The [admin guide](docs/admin-guide.md) starts with the main risk, lost data, and what limits it. It says how to use your own copy of AG Grid, the library that draws the interactive table.
+  - The [README](README.md) says what each macro does, with an example. It gives the same steps as the admin guide to install and to update the plugin, with the zip of the latest release that is not a pre-release.
+  - The README and the admin guide say which version of DSS the plugin is for: DSS 13, tested on 13.4.4. Newer versions are not tested. The README said "DSS 13 or later" before.
 
 ### For developers
 
 - [Writing the docs](docs/writing.md) is the style guide of the docs: the voice, the reader of each page, and the rule that says which exceptions a page keeps. The coding standards link to it, and the glossary says which pages use its words.
 - [The design of a recap](docs/recap-design.md) also gives the layout of the recap of each macro, which only the user guides gave: the order of the parts, their positions, and what each one shows. `AGENTS.md` says which page is the spec of what.
-- `tests/plugin/test_docs.py` fails when a link between the Markdown files of the repository leads to a missing file, heading or anchor, and when a page for users uses an internal word, such as "form tag". This second test covers the pages of its list, `PAGES_FOR_USERS`.
+- The [development page](docs/development.md#the-pages) lists all the pages for whoever works on the code, each with what it is for. The table "Documentation" of the README lists only the guides for users, for automation and for administrators, and the CHANGELOG.
+- [The architecture](docs/architecture.md) starts with the steps of a run, then gives the map of the packages and what a macro provides. Tables give the outcome of a run, and what the runner adds to what a macro gives. How a recap looks is only in the design of a recap.
+- [Add a macro](docs/adding-a-macro.md) gives shorter steps, and links to the architecture for the details. It is shorter on the rules that a test checks. It also gives what it left out before, such as the `__all__` of a macro package, and the texts of the form to change in a copy of `runnable.json`.
+- [Verification](docs/verification.md#what-is-proven) no longer gives the number of tests, which was out of date.
+- `tests/plugin/test_docs.py` fails when a link between the Markdown files of the repository leads to a missing file, heading or anchor, and when a page for users or administrators uses an internal word, such as "form tag". This second test covers the pages of its list, `PAGES_FOR_USERS`.
 - In `core/options.py`, the names of the "Summary" section say "summary", as `SummaryOptions` and the glossary do, where they said "recap": `read_summary_options()`, `read_summary_dataset_name()`, `SUMMARY_OPTION_DEFAULTS`, `SUMMARY_OPTION_LABELS` and `SUMMARY_ERROR_CHOICES`. The parameters of the forms, such as `recap_dataset`, do not change. `--recap-same-as` gives a ref up to 2.1.3 the names it imports.
 - `save_recap()` of `core/runner.py` takes the "Summary" options, and returns `None` when the form asks for no summary dataset. `round_duration()`, in `recap/text.py`, rounds each duration of the JSON recap of both macros: that of the run, and that of each clear. A run shows the same as before.
 - `release.py` calls what finds the version in a file a pattern, not a line, since the one of the guide link matches a part of its line: `VersionPattern`, `VERSION_PATTERNS`, `GUIDE_LINK_START`, `find_version_patterns()` and `replace_match()`. Its error for a file with no match, or several, says "expected one match of".
 - In the tests, `make_run_record()` reads its "Summary" options from a form left at its defaults, with no copy of them. The coding standards say that the rule of the `render_*` functions, which live in `recap/html.py`, is about `python-lib`: a helper of the tests can return HTML.
 - The README screenshots are refreshed only when the code can change what the DSS UI shows, a form or a recap: [screenshots](docs/screenshots.md#when-to-refresh) lists the cases, and the pull request template asks for it. A change of the code of the refresh after which the images show the same no longer needs a refresh.
 - A failed integration or screenshot test no longer shows the API keys or the password of its config file: with a config file, pytest gives its short traceback, with no argument of a function. See [integration tests](docs/integration-tests.md#run-them).
-- `AGENTS.md` gives the rules of a branch: a piece of work is one branch and one pull request, the tickets of a code spec reach `main` together, and the branch is named after what it holds, `claude/<issue>-<short-name>`. It also says when a release is due, and counts `/implement-spec` among the skills that only the maintainer starts. `docs/agents/issue-tracker.md` says that work closes through pull requests, so `/implement-spec` opens a draft pull request.
+- [Releasing](docs/releasing.md#release-a-version) gives the steps of a release: what to do, what you see when it worked, and what to do when it failed. "If something fails" starts from what you see. The settings of the repository on GitHub have a page of their own, [GitHub settings](docs/github-settings.md).
+- A release has no issue any more: its release pull request, with its checklist, tracks it, and the form **Release** of an issue is gone. The release review runs only when the release contains several pull requests that change the plugin: `plugin.json`, `python-lib/` or `python-runnables/` (ADR-0009). [Releasing](docs/releasing.md#release-a-version) also says when a release is due: once `main` holds a change that users can notice in DSS.
+- `AGENTS.md` gives the rules of a branch: a piece of work is one branch and one pull request, the tickets of a code spec reach `main` together, and the branch is named after what it holds, `claude/<issue>-<short-name>`. It also asks an agent to tell the maintainer when a release is due, and counts `/implement-spec` among the skills that only the maintainer starts. `docs/agents/issue-tracker.md` says that work closes through pull requests, so `/implement-spec` opens a draft pull request.
 
 ## 2.1.3 - 2026-12-13
 
