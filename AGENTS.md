@@ -4,11 +4,11 @@
 
 ### Phase skills
 
-The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/triage` and `/retro`, are user-only: they load only when the maintainer's message starts with one of them. When a request is one of these phases, such as "write the spec" or "build issue #12", ask the maintainer to send that skill as its own message, then follow the skill it loads.
+The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, `/triage` and `/retro`, are user-only: they load only when the maintainer's message starts with one of them. When a request is one of these phases, such as "write the spec" or "build issue #12", ask the maintainer to send that skill as its own message, then follow the skill it loads.
 
 ### Issue tracker
 
-Read, list or create an issue with the commands of `docs/agents/issue-tracker.md`: GitHub Issues of `Zyniel/dss-plugin-clear-datasets-by-tags`.
+Read, list, create or close an issue as `docs/agents/issue-tracker.md` says: GitHub Issues of `Zyniel/dss-plugin-clear-datasets-by-tags`.
 
 ### Triage labels
 
@@ -26,6 +26,16 @@ Before you read the code of a change to the runner or a macro, read `docs/archit
 
 Python conventions that ruff cannot check, for writing or reviewing code: `CODING_STANDARDS.md`.
 
+### Branches
+
+A piece of work is one branch and one pull request into `main`, so that `main` can be released after each merge:
+
+- **An issue on its own.**
+- **A whole code spec,** one that changes the Python code of the plugin beyond its comments and docstrings. Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together.
+- **A ticket of another spec,** such as a spec of the docs, when it is complete on its own.
+
+Name the branch after what it holds: `claude/<issue>-<short-name>`, with the number of the spec for an integration branch, and no number when there is no issue. An integration branch gets its name when you create it, any other before its first push: `git branch -m <name>` renames the branch of the session. A branch that gets no pull request keeps its name, such as that of a subagent, `prototype/…` or `research/…`, and so does a branch of the maintainer, `feat/…`, `fix/…` or `chore/…`. The prefix `release/` is for Prepare release alone: the merge of such a branch starts the Release workflow.
+
 ### Checks
 
 `uv run python check.py` runs the checks of the CI and prints the output of those that fail. Run it before each commit. Before a pull request that changes the code DSS runs, also run the integration tests on the test DSS: see `docs/integration-tests.md`, "When to run them".
@@ -38,6 +48,7 @@ What the Dataiku docs say about macros, scenarios and the API, with links, and w
 
 A release follows the runbook, `docs/releasing.md`. An agent may run the release review, start Prepare release, read the CI, run the integration tests on the release branch, and comment on the release pull request. The maintainer alone approves a run or a pull request, merges the release pull request, and re-runs Release; the Release workflow alone tags and publishes. An agent never does any of these.
 
+- **A release is due** once `main` holds a change that users can notice in DSS. After such a merge, tell the maintainer, with the version that the runbook calls for.
 - **The release review** runs only when the release contains several pull requests that change the plugin: `plugin.json`, `python-lib/` or `python-runnables/`. It runs the skill `mattpocock-skills:code-review`, with the tag of the last release as its fixed point: `gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName'`. Its spec is the notes of the next release, `## Unreleased` in `CHANGELOG.md`: each change that users can notice has an entry, and each entry matches the code.
 - **Prepare release** runs with the version the maintainer gives: `gh workflow run prepare-release.yml --ref main -f version=<version>`.
 - **The integration tests** run on the release branch with `install_plugin: true`, as `docs/integration-tests.md` says. Their result goes in a comment on the release pull request.
