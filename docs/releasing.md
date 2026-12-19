@@ -34,9 +34,11 @@ The steps:
    git log --first-parent --oneline <last version>..origin/main -- plugin.json python-lib python-runnables
    ```
 
-   - **It prints one line, or none:** go to step 3.
-   - **It prints several lines:** ask an agent to "Run the release review". Fix what it finds on `main`, in a pull request: the agent reviews the fixes too. Go to step 3 when it has nothing open.
-   - **If the release review ran already,** and you come back here after a fix, ask the agent to review only what changed since.
+   Each line is a pull request. Do not count one from a `release/` branch: its release failed.
+
+   - **One pull request, or none:** go to step 3.
+   - **Several pull requests:** ask an agent to "Run the release review". Fix what it finds on `main`, in a pull request: the agent reviews the fixes too. Go to step 3 when it has nothing open.
+   - **If the release review ran already since the last release,** ask the agent to review only what changed after it. If nothing changed, go to step 3.
 3. **Run Prepare release.** In **Actions > Prepare release**, click **Run workflow**, keep the branch `main`, type the version, and click **Run workflow**.
 
    - **It worked:** a minute later, the pull request "Release `<version>`" is open. Merge nothing else into `main` from now on. This pull request tracks the release: tick each box of its checklist once it is done.
@@ -92,9 +94,10 @@ Find what you see. Each case has one way out.
 Nothing is tagged yet, so you can keep the same version.
 
 1. Close the release pull request, if it is open.
-2. Delete the branch `release/<version>`, if it exists: **Delete branch** on the closed pull request, or the trash icon in **Code > Branches** ([GitHub docs](https://docs.github.com/en/pull-requests/how-tos/commit-changes/managing-branches-within-your-repository#deleting-a-branch)).
-3. Fix the cause on `main`, in a pull request: the log of what failed shows it. Skip this step if there is nothing to fix, as when GitHub was down or the branch was out of date.
-4. [Release the version](#release-a-version) again, from step 2.
+2. If you edited the notes on the release branch, copy your edits: the next step deletes them.
+3. Delete the branch `release/<version>`, if it exists: **Delete branch** on the closed pull request, or the trash icon in **Code > Branches** ([GitHub docs](https://docs.github.com/en/pull-requests/how-tos/commit-changes/managing-branches-within-your-repository#deleting-a-branch)).
+4. Fix the cause on `main`, in a pull request: the log of what failed shows it. Your edits of the notes go there too, under `## Unreleased`. Skip this step if there is nothing to change, as when GitHub was down or the branch was out of date.
+5. [Release the version](#release-a-version) again, from step 2.
 
 ### Re-run Release
 
