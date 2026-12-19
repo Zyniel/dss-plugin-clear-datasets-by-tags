@@ -52,6 +52,7 @@ The options of every macro come last, after its own:
 
 - **The order of the rows:** by status, the ones to look at first, in the order of [the statuses](#the-statuses).
 - **In DSS, the table is interactive:** a click on the header of a column sorts it, the menu of the header filters it, the box above searches every column, and "Export CSV" saves the rows. The CSV has the label of the status, without its icon. A table of more than 50 rows scrolls.
+- **In a cell,** tags show as chips, and numbers are on the right. A detail, or a list of dataset names, takes several lines when needed.
 - **With two tables,** a switch above them gives the name of each view and its number of rows. The first view shows at first.
 - **A table with no row** is replaced by a sentence that says why.
 

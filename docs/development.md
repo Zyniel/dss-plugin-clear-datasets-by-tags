@@ -89,6 +89,7 @@ To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](
 | [Verification](verification.md) | Know what the tests prove, what the Dataiku docs say, and what was checked on a real DSS. |
 | [Screenshots](screenshots.md) | Take the screenshots of the README again, on a test DSS. |
 | [Releasing](releasing.md) | Release a version. |
+| [GitHub settings](github-settings.md) | Check the settings of the repository on GitHub, or apply them again. |
 | [Contributing](../.github/CONTRIBUTING.md) | Report a bug, or open a pull request. |
 | [Security policy](../.github/SECURITY.md) | Report a vulnerability. |
 | [AGENTS.md](../AGENTS.md) and [`docs/agents/`](agents/) | Tell a coding agent what to read, what to run, and what it must not do. |
@@ -147,9 +148,9 @@ To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](
     │   ├── ci.yml                Checks and tests on each pull request, and on main
     │   ├── prepare-release.yml   Opens the release pull request of a version
     │   └── release.yml           Tags and publishes a version when its release pull request is merged
-    ├── rulesets/                 The rulesets of main and of the tags, as releasing.md applies them
+    ├── rulesets/                 The rulesets of main and of the tags, as github-settings.md applies them
     ├── dependabot.yml            Updates the GitHub Actions, once a month
-    ├── ISSUE_TEMPLATE/           The forms of a bug report and of a release
+    ├── ISSUE_TEMPLATE/           The form of a bug report
     ├── pull_request_template.md  The checklist of a pull request
     ├── CONTRIBUTING.md           How to contribute
     └── SECURITY.md               How to report a vulnerability
@@ -242,4 +243,4 @@ Scenarios and API calls use these names, and break when they change:
 
 ## Release a version
 
-See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), open the release issue, have an agent run the release review, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip.
+See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), have an agent run the release review if the release contains several pull requests that change the plugin, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip.
