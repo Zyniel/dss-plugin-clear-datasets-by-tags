@@ -11,9 +11,9 @@ Two other mistakes raise no error either, and can clear the datasets that you wa
 - **A typo in the name of a parameter.** With `exclude_tags` in place of `excluded_tags`, the macro excludes nothing.
 - **A text in place of a list of tags.** `"excluded_tags": "keep, final"` is one tag, `keep, final`, which no dataset has. Write `["keep", "final"]`.
 
-So run your script with `"simulate": true` first. Then read `options` and `excluded_tags` in the [JSON recap](#the-json-recap): they hold the values that the macro really used.
+So run your script with `"simulate": true` first. Then read `options`, `included_match` and `excluded_tags` in the [JSON recap](#the-json-recap): they hold the values that the macro really used.
 
-The macro refuses other wrong values, and clears nothing: see [Wrong values](#wrong-values).
+The macro refuses a few other wrong values, and clears nothing: see [Wrong values](#wrong-values).
 
 ## Scenarios
 
@@ -24,29 +24,29 @@ In a scenario, choose an option that ends the run in error. Then the step turns 
 | Choice | Value | What the macro does | What DSS shows |
 |---|---|---|---|
 | Continue, run ends in error (default) | `FAIL` | Tries the other datasets. | An error: the step turns red. |
-| Continue, run ends as success | `CONTINUE` | Tries the other datasets. | A success, with a red banner in the recap. |
+| Continue, run ends as success | `CONTINUE` | Tries the other datasets. | A success, with a red message at the top of the recap. |
 | Raise exception | `STOP` | Stops. The next datasets are skipped, with the skip code `STOPPED`. | An error: the step turns red. |
 
 **"If the summary is not written"** is for a summary dataset that the macro cannot write. The datasets are cleared anyway. If you keep a history in this dataset, choose "Fail the run". Otherwise a run can be missing from it, and the step stays green.
 
 | Choice | Value | What DSS shows |
 |---|---|---|
-| Continue (default) | `CONTINUE` | A success, with a yellow banner in the recap. |
+| Continue (default) | `CONTINUE` | A success, with a yellow message at the top of the recap. |
 | Fail the run | `FAIL` | An error: the step turns red. |
 
 **DSS cannot show a macro run as a warning.** So with "Continue, run ends as success" or "Continue", a green step can hide a problem. To find it, read the `Problem:` lines of the [run log](#the-run-log), or `outcome` in the [JSON recap](#the-json-recap): it is `"WARNING"`.
 
 ## If a run fails
 
-**Read the message first.** A run that ends in error has no recap: DSS shows only its message. For a scenario, it is in "Last runs". In a script, `get_result` raises an error with this message.
+**Read the message first.** When a run ends in error, DSS shows only its message, not its recap. For a scenario, the message is in "Last runs". In a script, `get_result` raises an error with this message.
 
-**`2 of 14 datasets failed, 12 cleared. Details in the summary dataset recap.`** The summary dataset, here `recap`, has the error of each failed dataset, in `detail`. With no summary dataset, read the run log. With "Raise exception", the message also says how many datasets were not tried.
+**`Summary not written to dataset recap.`** A real run **did clear the datasets.** Only the summary is missing: the `RECAP_JSON` line of the run log has the whole recap.
 
-**`Nothing was cleared.`** A check blocked the run. The user guide says [what to do](user-guide.md#if-something-goes-wrong).
+**`2 of 14 datasets failed, 12 cleared. Details in the summary dataset recap.`** The summary dataset, here `recap`, has the error of each failed dataset, in `detail`. With no summary dataset, read the run log.
 
-**The step failed, but the summary dataset has no row.** The run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which.
+**`Nothing was cleared.`** The macro stopped, because it could not check which datasets are shared, or which ones have no recipe. The user guide says [what to do](user-guide.md#if-something-goes-wrong).
 
-**There is one exception.** If the message contains `Summary not written to dataset`, a real run **did clear the datasets**. Only the summary is missing: the `RECAP_JSON` line of the run log has the whole recap.
+**The step failed, but the summary dataset has no row.** The run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which. There is one exception, the first message above: with `Summary not written to dataset`, the datasets were cleared.
 
 ### After an update
 
@@ -150,7 +150,8 @@ Only a real `false` in `recap_to_dataset` turns the summary dataset off: with `"
 
 - in `included_scope`, `included_match` or `excluded_match`, a value that is not in the table above. `"any"`, in lower case, is refused too;
 - no included tag, unless `included_scope` is `"ALL_DATASETS"`;
-- in `included_tags_text` or `excluded_tags_text`, a value that is not a text, such as a list, or a text with a mistake, such as a missing quote. `"ALL_DATASETS"` ignores the tags of `included_tags_text`, but not its mistakes;
+- in `included_tags_text` or `excluded_tags_text`, a value that is not a text, such as a list;
+- in the same two parameters, a text with a mistake, such as a missing quote, even when `"ALL_DATASETS"` ignores its tags;
 - a tag in an [old parameter](#after-an-update), or in a parameter of the other macro, such as `excluded_tags` for Clear Datasets by Tags (CSV). An empty one is accepted;
 - `recap_to_dataset` set to `true` with no `recap_dataset`, or a `recap_dataset` of another project.
 
@@ -186,18 +187,19 @@ Each run writes one row per dataset that "Include" takes, even the skipped and t
 
 ## The run log
 
-The log has, in this order:
+The main lines of the log, in this order:
 
 1. a line that starts with `Summary options:`, with the options of the "Summary" section;
 2. the tags that the macro read;
 3. a line that starts with `Options:`, with the other options;
 4. the decision for each dataset, with its reason;
-5. the result of each clear;
-6. the number of rows written to the summary dataset, if any;
-7. the totals;
-8. a `Problem:` line for each problem: a WARNING, or an ERROR when the problem ends the run in error;
-9. `Outcome: SUCCESS`, `Outcome: WARNING` or `Outcome: FAILED`;
-10. a line that starts with `RECAP_JSON`, with the whole [JSON recap](#the-json-recap).
+5. a WARNING line for each thing to check, such as a tag that no dataset has, and for each reason why a real run stops;
+6. the result of each clear;
+7. the number of rows written to the summary dataset, if any;
+8. the totals;
+9. a `Problem:` line for each problem: a WARNING, or an ERROR when the problem ends the run in error;
+10. `Outcome: SUCCESS`, `Outcome: WARNING` or `Outcome: FAILED`;
+11. a line that starts with `RECAP_JSON`, with the whole [JSON recap](#the-json-recap).
 
 ## The JSON recap
 

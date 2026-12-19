@@ -16,7 +16,7 @@ The macro has one option for errors, **"If the summary is not written"**. It is 
 
 | Choice | Value | What DSS shows |
 |---|---|---|
-| Continue (default) | `CONTINUE` | A success, with a yellow banner in the recap. |
+| Continue (default) | `CONTINUE` | A success, with a yellow message at the top of the recap. |
 | Fail the run | `FAIL` | An error: the step turns red. |
 
 If you keep a history in the summary dataset, choose "Fail the run". Otherwise a run can be missing from it, and the step stays green.
@@ -25,7 +25,7 @@ If you keep a history in the summary dataset, choose "Fail the run". Otherwise a
 
 ## If a run fails
 
-**Read the message first.** A run that ends in error has no recap: DSS shows only its message. For a scenario, it is in "Last runs". In a script, `get_result` raises an error with this message.
+**Read the message first.** When a run ends in error, DSS shows only its message, not its recap. For a scenario, the message is in "Last runs". In a script, `get_result` raises an error with this message.
 
 **The step failed, and the summary dataset has no row.** The message says why:
 
@@ -114,17 +114,18 @@ All columns are text:
 
 ## The run log
 
-The log has, in this order:
+The main lines of the log, in this order:
 
 1. a line that starts with `Summary options:`, with the options of the "Summary" section;
 2. a line that starts with `Options:`, with the other options;
 3. a line per tag, with its status and its number of datasets;
 4. the datasets with no tag;
-5. the number of rows written to the summary dataset, if any;
-6. the totals;
-7. a `Problem:` line if the summary dataset was not written: a WARNING, or an ERROR when it ends the run in error;
-8. `Outcome: SUCCESS`, `Outcome: WARNING` or `Outcome: FAILED`;
-9. a line that starts with `RECAP_JSON`, with the whole [JSON recap](#the-json-recap).
+5. a WARNING line for each thing that the macro could not check;
+6. the number of rows written to the summary dataset, if any;
+7. the totals;
+8. a `Problem:` line if the summary dataset was not written: a WARNING, or an ERROR when it ends the run in error;
+9. `Outcome: SUCCESS`, `Outcome: WARNING` or `Outcome: FAILED`;
+10. a line that starts with `RECAP_JSON`, with the whole [JSON recap](#the-json-recap).
 
 ## The JSON recap
 
