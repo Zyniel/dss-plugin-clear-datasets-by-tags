@@ -25,6 +25,8 @@ The changes of each version of the plugin, the most recent first. The changes no
 - In the tests, `make_run_record()` reads its "Summary" options from a form left at its defaults, with no copy of them. The coding standards say that the rule of the `render_*` functions, which live in `recap/html.py`, is about `python-lib`: a helper of the tests can return HTML.
 - The README screenshots are refreshed only when the code can change what the DSS UI shows, a form or a recap: [screenshots](docs/screenshots.md#when-to-refresh) lists the cases, and the pull request template asks for it. A change of the code of the refresh after which the images show the same no longer needs a refresh.
 - A failed integration or screenshot test no longer shows the API keys or the password of its config file: with a config file, pytest gives its short traceback, with no argument of a function. See [integration tests](docs/integration-tests.md#run-them).
+- [Releasing](docs/releasing.md#release-a-version) gives the steps of a release: what to do, what you see when it worked, and what to do when it failed. "If something fails" starts from what you see. The settings of the repository on GitHub have a page of their own, [GitHub settings](docs/github-settings.md).
+- A release has no issue any more: its release pull request, with its checklist, tracks it, and the form **Release** of an issue is gone. The release review runs only when the release contains several pull requests that change the plugin: `plugin.json`, `python-lib/` or `python-runnables/` (ADR-0009). [Releasing](docs/releasing.md#release-a-version) also says when a release is due: once `main` holds a change that users can notice in DSS.
 
 ## 2.1.3 - 2026-12-13
 

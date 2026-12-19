@@ -65,6 +65,8 @@ jobs:
             echo "  at the bottom of this page. The merge box then shows the three required checks running. If"
             echo "  they still wait for approval, approve again."
             echo "- [ ] **The release review** of everything since the tag of the last release has nothing open."
+            echo "  It runs only when the release contains several pull requests that change the plugin:"
+            echo "  \`plugin.json\`, \`python-lib/\` or \`python-runnables/\`. Otherwise, tick this box."
             echo "- [ ] **The integration tests** pass on this branch, on the test DSS, with \`install_plugin: true\`:"
             echo "  see [integration tests]($docs/integration-tests.md)."
             echo "- [ ] **The notes** below read well. To change them, edit the section of \`$VERSION\` in"
