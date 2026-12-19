@@ -37,7 +37,7 @@ The steps:
    Each line is a pull request. Do not count one from a `release/` branch: its release failed.
 
    - **One pull request, or none:** go to step 3.
-   - **Several pull requests:** ask an agent to "Run the release review". Fix what it finds on `main`, in a pull request: the agent reviews the fixes too. A point that changes nothing for users can wait until after the release: the agent files all of these in one issue. Go to step 3 when nothing else is open.
+   - **Several pull requests:** ask an agent to "Run the release review". Fix what it finds on `main`, in a pull request: the agent reviews the fixes too. The points that change nothing for users can wait until after the release: ask the agent to file them all in one issue. Go to step 3 when nothing else is open.
    - **If the release review ran already since the last release,** ask the agent to review only what changed after it. If nothing changed, go to step 3.
 3. **Run Prepare release.** In **Actions > Prepare release**, click **Run workflow**, keep the branch `main`, type the version, and click **Run workflow**.
 

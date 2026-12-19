@@ -16,7 +16,7 @@ import pytest
 
 import release
 from support.dataiku_stub import ROOT
-from support.files import PYTHON_FILES, QUOTED, TEST_FILES, format_path, python_texts, read_json
+from support.files import PYTHON_FILES, TEST_FILES, format_path, python_texts, read_json, remove_quotes
 from support.forms import MACRO_FOLDERS, read_label
 from support.markdown import markdown_lines
 
@@ -48,7 +48,7 @@ ID_KEYWORDS = {"pytest.param": "id", "pytest.mark.parametrize": "ids"}
 
 def find_names_alone(text: str) -> list[str]:
     """Return, with its context, each name not written "the <name> macro", or "the <name> plugin" for the plugin."""
-    text = " ".join(QUOTED.sub("", text).split())
+    text = remove_quotes(text)
     found = []
     for match in NAMES_PATTERN.finditer(text):
         nouns = (" macro", " plugin") if match.group() == PLUGIN_NAME else (" macro",)
@@ -144,7 +144,7 @@ def test_the_notes_of_the_next_release_name_each_macro_as_the_glossary_says() ->
 
 @pytest.mark.parametrize("path", PYTHON_FILES, ids=format_path)
 def test_the_comments_and_docstrings_name_each_macro_as_the_glossary_says(path: Path) -> None:
-    assert describe_names_alone(python_texts(path)) == []
+    assert describe_names_alone(python_texts(path.read_text(encoding="utf-8"))) == []
 
 
 @pytest.mark.parametrize("path", TEST_FILES, ids=format_path)
