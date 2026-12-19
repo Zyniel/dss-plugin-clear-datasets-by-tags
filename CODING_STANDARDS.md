@@ -1,6 +1,6 @@
 # Coding standards
 
-The Python conventions of this repository that ruff cannot check. Ruff checks the others: see `[tool.ruff.lint]` in `pyproject.toml`. The words come from the [glossary](GLOSSARY.md), and the layout from the [architecture](docs/architecture.md).
+The Python conventions of this repository that ruff cannot check. Ruff checks the others: see `[tool.ruff.lint]` in `pyproject.toml`. The words come from the [glossary](GLOSSARY.md), and the layout from the [architecture](docs/architecture.md). The docs follow the style guide, [writing the docs](docs/writing.md).
 
 ## Names
 

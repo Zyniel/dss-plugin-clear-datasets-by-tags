@@ -44,7 +44,7 @@ Git uses it for your commits in this repository, and for the commits Claude Code
 │   ├── core/
 │   ├── recap/
 │   ├── macros/
-│   ├── plugin/                   The plugin files of every macro, the zip, release.py, check.py, the secrets of the config file
+│   ├── plugin/                   The plugin files of every macro, the zip, release.py, check.py, the docs, the secrets of the config file
 │   ├── integration/              The macros on a real DSS, skipped without a config file
 │   ├── screenshots/              The README screenshots on a real DSS, skipped without --screenshots
 │   └── support/                  Fake DSS objects and test helpers
@@ -125,11 +125,11 @@ The tests have the same layout as `python-lib`:
 
 | Folder | Content |
 |---|---|
-| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper that runs a macro to its end with the runner and renders its recap, and one that makes a run record (`runs.py`), the folders of the macros, their forms and their form intros (`forms.py`), helpers to read an HTML recap (`pages.py`) and a JSON file (`files.py`), the smallest possible macro (`sample_macro.py`), and the option `--recap-same-as` (`recap_same_as.py`). A helper that two test files need goes here. |
+| `tests/support/` | Tools for the tests: fake DSS objects (`fakes.py`), a fake `dataiku` package (`dataiku_stub.py`), a helper that runs a macro to its end with the runner and renders its recap, and one that makes a run record (`runs.py`), the folders of the macros, their forms and their form intros (`forms.py`), helpers to read an HTML recap (`pages.py`), a JSON file (`files.py`) and a Markdown file (`markdown.py`), the smallest possible macro (`sample_macro.py`), and the option `--recap-same-as` (`recap_same_as.py`). A helper that two test files need goes here. |
 | `tests/core/` | The shared code of `core`: options, tags, project, runner. The runner is tested with `sample_macro.py`, without a real macro. |
 | `tests/recap/` | The HTML recap, with a page made by hand, and the summary dataset. |
 | `tests/macros/<macro>/` | One macro: its work, its options, its recap, its form, its `runnable.py`. |
-| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release, the alt texts of the README, the code and the tests, with the ids of their cases, name each macro as the glossary says. `test_config_secrets.py` checks that a failed test shows no API key and no password of the config file of the integration tests. |
+| `tests/plugin/` | The plugin files, for **each** macro: form, `runnable.py`, import rules, zip, and its name in the bug report form, the README and the admin guide. A new macro gets these tests with nothing to write. `test_macro_names.py` checks that the docs for developers, the notes of the next release, the alt texts of the README, the code and the tests, with the ids of their cases, name each macro as the glossary says. `test_docs.py` checks that each link between the Markdown files leads to a file, a heading or an anchor, and that the pages for users and administrators in its list use no internal word. `test_config_secrets.py` checks that a failed test shows no API key and no password of the config file of the integration tests. |
 | `tests/integration/` | The macros on a real DSS. Skipped unless you give a config file: see [integration tests](integration-tests.md). |
 | `tests/screenshots/` | The README screenshots, taken on the test DSS of the integration tests, with their fixtures. Skipped unless pytest gets `--screenshots`, even with a config file: running the tests never rewrites the README images. See [screenshots](screenshots.md). |
 
@@ -197,7 +197,7 @@ Example with an option of the Clear Datasets by Tags macro:
 1. **Code:** in `macros/clear_datasets_by_tags/clearing.py`, add it to `OPTION_DEFAULTS` and `OPTION_LABELS`. The default value must be the safe side.
 2. **Form:** add it to `python-runnables/clear-datasets-by-tags/runnable.json`, and to the form of its variant, `python-runnables/clear-datasets-by-tags-csv/runnable.json`, at the same place. A test checks that the default value and the label are the same as in the code, in both forms.
 3. **Tests:** add it to `OPTION_PARAMS` in `tests/macros/clear_datasets_by_tags/test_form.py`, and test its effect.
-4. **Docs:** the user guide of the macro, its automation page, and the CHANGELOG. They describe the variant too.
+4. **Docs:** the user guide of the macro, its automation page, [the design of a recap](recap-design.md), whose settings list the options, and the CHANGELOG. They describe the variant too.
 
 The options of the "Summary" section are the same for all macros, and the "Run" section is the same for all macros that change data: they are in `core/options.py`.
 

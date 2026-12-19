@@ -22,7 +22,7 @@ A run that ends in error shows only its message, not the recap. By hand, choose 
 
 With "Continue", DSS shows the run as a success, even when something went wrong. DSS cannot show a macro run as a warning. So the recap shows a banner at the top: red when datasets failed, yellow when the summary dataset was not written. The log has a WARNING line for each problem, and the JSON recap has `"outcome": "WARNING"`.
 
-A run also ends in error, before it clears anything, when the form is not valid or when a [check](user-guide.md#checks-before-clearing) blocks it. This does not depend on these options. Such a run writes nothing: no row in the summary dataset, and no `RECAP_JSON` line in the log. Only its message says why, in the scenario step or in `get_result`. So a summary dataset that keeps a history has no row for this run: DSS keeps the runs of a scenario with their logs, and the failed step is in the "Last runs" of the scenario.
+A run also ends in error, before it clears anything, when the form is not valid or when a [check](user-guide.md#if-something-goes-wrong) blocks it. This does not depend on these options. Such a run writes nothing: no row in the summary dataset, and no `RECAP_JSON` line in the log. Only its message says why, in the scenario step or in `get_result`. So a summary dataset that keeps a history has no row for this run: DSS keeps the runs of a scenario with their logs, and the failed step is in the "Last runs" of the scenario.
 
 ## Summary dataset
 
@@ -143,7 +143,7 @@ A missing parameter takes its default value. A category tag is written as DSS st
 
 **Each macro refuses the tag parameters of the other one.** A call to Clear Datasets by Tags with a value in `included_tags_text` or `excluded_tags_text`, or a call to Clear Datasets by Tags (CSV) with a tag in `included_tags` or `excluded_tags`, is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter and the macro that reads it. An empty value passes, such as the empty tag text that the form of 2.0.0-beta saved in scenarios. A call of 2.0.0-beta that gives a tag text to Clear Datasets by Tags moves to Clear Datasets by Tags (CSV): change its macro id, and give all its tags in the tag texts.
 
-With `included_scope` `"TAGS"`, at least one included tag is needed, in `included_tags`, or in `included_tags_text` for Clear Datasets by Tags (CSV). With `"ALL_DATASETS"`, the included tags are ignored. See the table of [Select the datasets](user-guide.md#select-the-datasets).
+With `included_scope` `"TAGS"`, at least one included tag is needed, in `included_tags`, or in `included_tags_text` for Clear Datasets by Tags (CSV). With `"ALL_DATASETS"`, the included tags are ignored. See [Choose the datasets](user-guide.md#choose-the-datasets).
 
 **Excluded tags only:** a call with excluded tags only is refused, and clears nothing. To clear every dataset except the excluded ones, add `"included_scope": "ALL_DATASETS"`.
 

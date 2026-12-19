@@ -20,6 +20,7 @@ import release
 from support.dataiku_stub import ROOT
 from support.files import read_json
 from support.forms import MACRO_FOLDERS, read_label
+from support.markdown import markdown_lines
 
 PLUGIN_NAME = read_json(ROOT / "plugin.json")["meta"]["label"]
 MACRO_NAMES = {read_label(folder) for folder in MACRO_FOLDERS}
@@ -67,13 +68,10 @@ def find_names_alone(text: str) -> list[str]:
     return found
 
 
-def markdown_lines(text: str) -> Iterator[tuple[int, str]]:
+def prose_lines(text: str) -> Iterator[tuple[int, str]]:
     """Yield the number and text of each line of Markdown, but its headings and its code blocks."""
-    in_code = False
-    for number, line in enumerate(text.splitlines(), 1):
-        if line.lstrip().startswith("```"):
-            in_code = not in_code
-        elif not in_code and not line.lstrip().startswith("#"):
+    for number, line in markdown_lines(text):
+        if not line.lstrip().startswith("#"):
             yield number, line
 
 
@@ -108,7 +106,7 @@ def param_ids(source: str) -> Iterator[tuple[int, str]]:
 
 def alt_texts(text: str) -> Iterator[tuple[int, str]]:
     """Yield the line and the alt text of each image of a Markdown text, in HTML or in Markdown."""
-    for number, line in markdown_lines(text):
+    for number, line in prose_lines(text):
         for html, markdown in ALT_TEXT.findall(line):
             yield number, html or markdown
 
@@ -153,7 +151,7 @@ def test_the_ids_of_the_test_cases_are_the_strings_of_pytest_param_and_parametri
 
 @pytest.mark.parametrize("path", DEVELOPER_DOCS, ids=format_path)
 def test_the_docs_for_developers_name_each_macro_as_the_glossary_says(path: Path) -> None:
-    assert describe_names_alone(markdown_lines(path.read_text(encoding="utf-8"))) == []
+    assert describe_names_alone(prose_lines(path.read_text(encoding="utf-8"))) == []
 
 
 def test_the_alt_texts_of_the_readme_name_each_macro_as_the_glossary_says() -> None:
@@ -165,7 +163,7 @@ def test_the_alt_texts_of_the_readme_name_each_macro_as_the_glossary_says() -> N
 
 def test_the_notes_of_the_next_release_name_each_macro_as_the_glossary_says() -> None:
     notes = release.changelog_section(release.read_changelog(ROOT), release.UNRELEASED) or ""
-    assert describe_names_alone(markdown_lines(notes)) == []
+    assert describe_names_alone(prose_lines(notes)) == []
 
 
 @pytest.mark.parametrize("path", PYTHON_FILES, ids=format_path)

@@ -138,7 +138,7 @@ Kinds of columns:
 | `COLUMN_TAGS` | A list, shown as chips. |
 | `COLUMN_NUMBER` | A number, aligned on the right. `None` shows nothing. |
 
-The tones, what each one means, the order of the banners, and the parts that take a tone are in [the design of a recap](recap-design.md).
+What each part of a recap shows, for each macro, the order of the banners, the tones, and the parts that take one are in [the design of a recap](recap-design.md).
 
 The HTML contains a simple table. In DSS, a script replaces it with an AG Grid table: sort, filters, search, CSV export. Each table has its script, which reads the rows of its own element; only the script of the first table reads the figures. DSS 13 provides AG Grid in its pages (`window.agGrid`). A downloaded recap, opened alone, loads AG Grid Community once from the URL of the plugin settings, for every table. Without AG Grid, the simple table stays. A hidden view keeps its width (height 0), so that AG Grid lays out the columns of its table.
 
