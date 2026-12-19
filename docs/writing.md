@@ -1,6 +1,6 @@
 # Writing the docs
 
-How to write a page that is easy to read, for whoever writes or reviews one: the voice, the reader of each page, and the exceptions to keep. The ADRs, the notes of the released versions and the pages for agents keep their own style.
+How to write a page that is easy to read, for whoever writes or reviews one: the voice, the reader of each page, and the exceptions to keep. The ADRs, the notes of the released versions and the pages for agents keep their own style. The notes of the next release follow [While you develop](releasing.md#while-you-develop).
 
 ## The voice
 

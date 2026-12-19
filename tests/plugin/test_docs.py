@@ -36,7 +36,7 @@ HEADING = re.compile(r"#{1,6}\s+(.+?)\s*#*$")
 ANCHOR = re.compile(r'<a\s[^>]*?(?:id|name)="([^"]+)"')
 
 # Pages made by hand, which the links of the cases lead to. The line in a code block is no heading.
-PAGES = {
+SAMPLE_PAGES = {
     "README.md": "# Read me\n",
     "docs/adr/0001.md": "# A decision\n",
     "docs/images/form.png": "",
@@ -157,7 +157,7 @@ def find_broken_links(root: Path, page: str, files: Collection[str]) -> list[str
     ],
 )
 def test_a_link_that_leads_somewhere_is_not_broken(link: str, tmp_path: Path) -> None:
-    files = write_pages(tmp_path, {**PAGES, "docs/guide.md": f"# Guide\n\n{link}\n"})
+    files = write_pages(tmp_path, {**SAMPLE_PAGES, "docs/guide.md": f"# Guide\n\n{link}\n"})
 
     assert find_broken_links(tmp_path, "docs/guide.md", files) == []
 
@@ -189,7 +189,7 @@ def test_a_link_that_leads_somewhere_is_not_broken(link: str, tmp_path: Path) ->
     ],
 )
 def test_a_link_that_leads_nowhere_is_broken(link: str, target: str, missing: str, tmp_path: Path) -> None:
-    files = write_pages(tmp_path, {**PAGES, "docs/guide.md": f"# Guide\n\n{link}\n"})
+    files = write_pages(tmp_path, {**SAMPLE_PAGES, "docs/guide.md": f"# Guide\n\n{link}\n"})
 
     assert find_broken_links(tmp_path, "docs/guide.md", files) == [f"docs/guide.md:3: {target}: {missing}"]
 

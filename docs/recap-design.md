@@ -94,7 +94,7 @@ The Clear Datasets by Tags (CSV) macro has the same one: only the name of the ma
 | Skipped | The protection that kept it, with the option to check if there is one, such as `Has no recipe; "Clear datasets with no recipe" is unchecked`. |
 | Excluded | "Has excluded tags", or "Has all excluded tags" with "All". |
 
-The risks are: shared, with the projects; partitioned, with the partition dimensions; and with no recipe. When DSS did not give the sharing, a banner says it once, and the column does not repeat it. Only the summary dataset and the JSON recap have "Sharing not checked" on each dataset to clear. An excluded dataset, or one that a protection keeps, has no risk, since it is not cleared.
+The risks are: shared, with the projects; partitioned, with the partition dimensions; and with no recipe. When DSS did not give the sharing, a banner says it once, and the column does not repeat it. The summary dataset, the JSON recap and the log have "Sharing not checked" on each dataset to clear. An excluded dataset, or one that a protection keeps, has no risk, since it is not cleared.
 
 The recap never shows "Not tried: the run stopped": a stopped run ends in error, so it has no recap. The summary dataset and the log have it.
 

@@ -120,10 +120,10 @@ A failed run, for example with a form that is not valid, raises an error in `get
 |---|---|---|
 | `included_scope` | `"TAGS"` (Datasets with the included tags) or `"ALL_DATASETS"` (All datasets) | `"TAGS"` |
 | `included_tags` | Clear Datasets by Tags only. List of texts. A category tag is `"<category>:<value>"`. | none |
-| `included_tags_text` | Clear Datasets by Tags (CSV) only. Text: tags separated by commas or line breaks, as in [Tag text](user-guide.md#tag-text) | none |
+| `included_tags_text` | Clear Datasets by Tags (CSV) only. Text: tags separated by commas or line breaks, as in [Paste many tags at once (CSV)](user-guide.md#paste-many-tags-at-once-csv) | none |
 | `included_match` | `"ANY"` or `"ALL"` | `"ANY"` |
 | `excluded_tags` | Clear Datasets by Tags only. List of texts. A category tag is `"<category>:<value>"`. | none |
-| `excluded_tags_text` | Clear Datasets by Tags (CSV) only. Text: tags separated by commas or line breaks, as in [Tag text](user-guide.md#tag-text) | none |
+| `excluded_tags_text` | Clear Datasets by Tags (CSV) only. Text: tags separated by commas or line breaks, as in [Paste many tags at once (CSV)](user-guide.md#paste-many-tags-at-once-csv) | none |
 | `excluded_match` | `"ANY"` or `"ALL"` | `"ANY"` |
 | `simulate` | boolean | `true` |
 | `purge_partitioned` | boolean | `false` |
@@ -139,7 +139,7 @@ A missing parameter takes its default value. A category tag is written as DSS st
 
 **`included_category_tags` and `excluded_category_tags` are gone**, with the "Cat. Tags" lists of the form. A call that still gives a tag in one is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter, and the list that takes its tags: move them into `included_tags` or `excluded_tags`. An empty list, which the forms saved in scenarios, is accepted. A scenario step keeps the value when it is saved again in the UI: delete the step and add it again.
 
-**The tag texts** of Clear Datasets by Tags (CSV), `included_tags_text` and `excluded_tags_text`, follow the rules of [Tag text](user-guide.md#tag-text): commas and line breaks separate the tags, and a tag that holds a comma goes between double quotes, such as `"\"a,b\""` in JSON. A tag given twice counts once. A broken tag text, or a value that is not a text, such as a list, is refused, in a simulation and in a real run, and clears nothing. With `"ALL_DATASETS"`, `included_tags_text` is ignored, but a broken one is refused too.
+**The tag texts** of Clear Datasets by Tags (CSV), `included_tags_text` and `excluded_tags_text`, follow the rules of [Paste many tags at once (CSV)](user-guide.md#paste-many-tags-at-once-csv): commas and line breaks separate the tags, and a tag that holds a comma goes between double quotes, such as `"\"a,b\""` in JSON. A tag given twice counts once. A broken tag text, or a value that is not a text, such as a list, is refused, in a simulation and in a real run, and clears nothing. With `"ALL_DATASETS"`, `included_tags_text` is ignored, but a broken one is refused too.
 
 **Each macro refuses the tag parameters of the other one.** A call to Clear Datasets by Tags with a value in `included_tags_text` or `excluded_tags_text`, or a call to Clear Datasets by Tags (CSV) with a tag in `included_tags` or `excluded_tags`, is refused, in a simulation and in a real run, and clears nothing. Its message names the parameter and the macro that reads it. An empty value passes, such as the empty tag text that the form of 2.0.0-beta saved in scenarios. A call of 2.0.0-beta that gives a tag text to Clear Datasets by Tags moves to Clear Datasets by Tags (CSV): change its macro id, and give all its tags in the tag texts.
 

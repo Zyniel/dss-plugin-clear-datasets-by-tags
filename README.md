@@ -121,7 +121,7 @@ An administrator sets them in **Plugins > Installed > Clear Datasets by Tags > S
 
 | Document | Content |
 |---|---|
-| [User guide of the Clear Datasets by Tags macro](docs/macros/clear-datasets-by-tags/user-guide.md) | For users of the Clear Datasets by Tags macro and of its variant, the Clear Datasets by Tags (CSV) macro: the tag rules, the tag texts, the options, the recap. |
+| [User guide of the Clear Datasets by Tags macro](docs/macros/clear-datasets-by-tags/user-guide.md) | For users of the Clear Datasets by Tags macro and of its variant, the Clear Datasets by Tags (CSV) macro: a first run, how to choose the datasets, the options, why a dataset was skipped, the recap, and what to do when something goes wrong. |
 | [Automation guide of the Clear Datasets by Tags macro](docs/macros/clear-datasets-by-tags/automation.md) | Run the Clear Datasets by Tags macro and the Clear Datasets by Tags (CSV) macro from a scenario or the API: their macro ids, their parameters, the run log, the JSON recap, the summary dataset. |
 | [User guide of the Report Dataset Tags macro](docs/macros/report-dataset-tags/user-guide.md) | For users of the Report Dataset Tags macro: what it reports, the options, the recap. |
 | [Automation guide of the Report Dataset Tags macro](docs/macros/report-dataset-tags/automation.md) | Run the Report Dataset Tags macro from a scenario or the API: its macro id, its parameters, the run log, the JSON recap, the summary dataset. |
