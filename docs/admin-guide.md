@@ -28,7 +28,7 @@ Two checks need more rights. Without them, the recap says what was not checked:
 - **Which datasets are shared:** only a project administrator can see it. For other users, the macro clears the shared datasets without naming them. If they uncheck "Clear shared datasets", the macro clears nothing at all.
 - **The typos in category tags,** which Report Dataset Tags finds: only a DSS administrator can read the tag categories.
 
-These rights were tested on DSS 13.4.4, with an administrator, an editor and a reader: see [verification](verification.md#check-on-dss-13). The calls that the macros make to DSS are in [architecture](architecture.md#the-dss-api-calls).
+These rights were tested on DSS 13.4.4, with a DSS administrator, an editor and a reader: see [verification](verification.md#check-on-dss-13). The calls that the macros make to DSS are in [architecture](architecture.md#the-dss-api-calls).
 
 ## Install
 
@@ -38,7 +38,7 @@ You must be a DSS administrator.
 
 1. Download `dss-plugin-clear-datasets-by-tags-<version>.zip` from the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest).
 2. In DSS, open **Plugins > Add plugin > Upload**, and select the zip. DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
-3. Keep the default settings, unless your network blocks the internet or you want to use your own copy of AG Grid: see [plugin settings](#plugin-settings).
+3. Keep the default settings, unless your network blocks the internet or you want to use your own copy of AG Grid, the library that draws the interactive table: see [plugin settings](#plugin-settings).
 
 **Install the zip of a release.** The `main` branch can contain changes that are not released yet.
 
@@ -50,15 +50,15 @@ You must be a DSS administrator.
 2. Download `dss-plugin-clear-datasets-by-tags-<version>.zip` from the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest).
 3. In DSS, open **Plugins > Installed > Clear Datasets by Tags**, and upload the zip.
 
-**After an update, the form still shows each user the values of their last run.** To get the new defaults, they click **Reset to default**, then enter their tags again. They do the same if the macro refuses to run and names a field that they cannot see.
+**After an update, the form still shows each user the values of their last run.** To get the new defaults, they click **Reset to default**, then enter their tags again.
 
 ## Plugin settings
+
+The settings are in **Plugins > Installed > Clear Datasets by Tags > Settings**. They apply to all the macros.
 
 AG Grid is the library that draws the interactive table. To use your own copy, change the URL and the hash together. To block internet access, empty the URL: downloaded recaps then show a simple table. If a value is not valid, you get the simple table too, and a WARNING in the run log.
 
 **In DSS, a recap loads nothing from the internet:** it uses the AG Grid of DSS. Only a recap that someone downloads, then opens outside DSS, loads AG Grid from the URL. It sends no project data.
-
-The settings are in **Plugins > Installed > Clear Datasets by Tags > Settings**, and apply to all the macros:
 
 | Setting | Default | What to enter |
 |---|---|---|
@@ -69,7 +69,7 @@ To use your own copy:
 
 1. Download the file of the default URL, and put it on a web server that your users can reach.
 2. Make this server send the header `Access-Control-Allow-Origin: *` with the file. Without it, the browser refuses the file when there is a hash.
-3. Enter the URL of your copy in "AG Grid URL". The default hash is right for this file. For another file, enter its own hash.
+3. Enter the URL and the hash of your copy. For the file of step 1, the hash is the default one: leave it as it is.
 4. Run a macro, download its recap, and open it. If the table has no search box, the browser did not load your copy.
 
 ## Find out who cleared what

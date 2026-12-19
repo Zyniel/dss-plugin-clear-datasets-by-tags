@@ -88,7 +88,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
    Then run the refresh, and write the captions and the alt texts of the README from the expected results.
 3. Add its name to the "Macro" list of the bug report form, `.github/ISSUE_TEMPLATE/bug_report.yml`.
-4. Add it to the [rights table](admin-guide.md#rights) of the admin guide: who can run it, and what it changes.
+4. Add it to the [rights table](admin-guide.md#rights) of the admin guide: who can run it, and what it changes. For a macro that changes data, also say in [Before you install](admin-guide.md#before-you-install) what it can lose, and what it never touches.
 5. Describe its recap in [the design of a recap](recap-design.md): a section for its banners, its figures, its settings and its table, then its [statuses](recap-design.md#the-statuses), each with its colour and its icon. A status takes the colour of what it means.
 6. Describe the new macro in the [CHANGELOG](../CHANGELOG.md).
 

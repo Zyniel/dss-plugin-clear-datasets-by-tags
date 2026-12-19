@@ -34,7 +34,7 @@ To follow your tags over time, keep "Append mode" checked, and run the macro fro
 
 | Status | What it means | What to do |
 |---|---|---|
-| Unknown | A dataset has this category tag, but DSS does not have its category or its value. "Detail" says which one. | If it is a typo, correct the tag on the datasets. If the tag is right, ask a DSS administrator to add it, in **Administration > Settings > Global tag categories**. |
+| Unknown | A dataset has this tag, written like a category tag, but DSS does not have its category or its value. "Detail" says which one. | If it is a typo, correct the tag on the datasets. If the tag is right, ask a DSS administrator to add it, in **Administration > Settings > Global tag categories**. If it is not a category tag, such as `ticket:12`, leave it. |
 | Untagged | These datasets have no tag. | Give them a tag, if you choose datasets by their tags. |
 | Unused | No dataset has this tag. Another object of your project can have it, such as a recipe or a notebook. | Check these objects before you delete the tag. |
 | Used | At least one dataset has this tag. | Nothing, unless its name has a typo: see below. |

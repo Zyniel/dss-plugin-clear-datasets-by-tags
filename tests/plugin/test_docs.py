@@ -1,4 +1,4 @@
-"""Tests that each link between the Markdown files leads somewhere, and that the pages for users have no internal word.
+"""Tests of the docs: each link leads somewhere, and the pages for users and administrators have no internal word.
 
 They read the pages as they are on disk, and give the file, the line and the text to fix. They say nothing of how well
 a page is written: docs/writing.md is for the writer and the reviewers.

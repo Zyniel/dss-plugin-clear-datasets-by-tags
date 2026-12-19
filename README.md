@@ -45,7 +45,7 @@ Learn more: [how to paste tags](docs/macros/clear-datasets-by-tags/user-guide.md
 
 <img src="docs/images/clear-datasets-by-tags-csv/form.png" width="600" alt="The form of the Clear Datasets by Tags (CSV) macro: at the top, how to write the tags, then How the macro chooses, folded; included tags temporary and Stage:Prepared on two lines, excluded tag keep, Simulate checked">
 
-The included tags `temporary` and `Stage:Prepared`, on two lines, the excluded tag `keep`, and **Simulate** checked. It takes the same datasets as the form above.
+The included tags `temporary` and `Stage:Prepared`, on two lines, the excluded tag `keep`, and **Simulate** checked. It takes the same datasets as the form of Clear Datasets by Tags.
 
 </details>
 
@@ -76,7 +76,7 @@ You must be a DSS administrator.
 
 1. Download `dss-plugin-clear-datasets-by-tags-<version>.zip` from the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest).
 2. In DSS, open **Plugins > Add plugin > Upload**, and select the zip. DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
-3. Keep the default settings, unless your network blocks the internet or you want to use your own copy of AG Grid: see [plugin settings](docs/admin-guide.md#plugin-settings).
+3. Keep the default settings, unless your network blocks the internet or you want to use your own copy of AG Grid, the library that draws the interactive table: see [plugin settings](docs/admin-guide.md#plugin-settings).
 
 **Install the zip of a release.** The `main` branch can contain changes that are not released yet.
 
