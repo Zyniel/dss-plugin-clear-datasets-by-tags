@@ -8,7 +8,7 @@ The skills of `mattpocock-skills` that run a phase of the work, such as `/grill-
 
 ### Issue tracker
 
-Read, list or create an issue with the commands of `docs/agents/issue-tracker.md`: GitHub Issues of `Zyniel/dss-plugin-clear-datasets-by-tags`.
+Read, list, create or close an issue as `docs/agents/issue-tracker.md` says: GitHub Issues of `Zyniel/dss-plugin-clear-datasets-by-tags`.
 
 ### Triage labels
 
@@ -28,9 +28,13 @@ Python conventions that ruff cannot check, for writing or reviewing code: `CODIN
 
 ### Branches
 
-A piece of work, an issue or a whole code spec, is one branch and one pull request into `main`, so that `main` can be released after each merge. `/implement-spec` builds a code spec on one integration branch. The tickets of a docs spec can each have their own pull request, when each is complete on its own.
+A piece of work is one branch and one pull request into `main`, so that `main` can be released after each merge:
 
-Before its first push, rename the branch of the session after what it holds: `git branch -m claude/<issue>-<short-name>`, such as `claude/124-short-name`, with the number of the spec for an integration branch, and no number when there is no issue. A branch that the maintainer created, such as `feat/…`, `fix/…` or `chore/…`, keeps its name. The prefix `release/` is for Prepare release alone: the merge of such a branch starts the Release workflow.
+- **An issue on its own.**
+- **A whole code spec,** one that changes the Python code of the plugin. Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together.
+- **A ticket of another spec,** such as a spec of the docs, when it is complete on its own.
+
+Name the branch after what it holds: `claude/<issue>-<short-name>`, with the number of the spec for an integration branch, and no number when there is no issue. An integration branch gets its name when you create it, any other before its first push: `git branch -m <name>` renames the branch of the session. The branches that stay on the machine, such as those of subagents, keep their names, and so do those of the maintainer, in `feat/`, `fix/` or `chore/`. The prefix `release/` is for Prepare release alone: the merge of such a branch starts the Release workflow.
 
 ### Checks
 
@@ -44,7 +48,7 @@ What the Dataiku docs say about macros, scenarios and the API, with links, and w
 
 A release follows the runbook, `docs/releasing.md`. An agent may open the release issue, run the release review, start Prepare release, read the CI, run the integration tests on the release branch, and comment on the release pull request. The maintainer alone approves a run or a pull request, merges the release pull request, and re-runs Release; the Release workflow alone tags and publishes. An agent never does any of these.
 
-- **A release is due** once `main` holds a change that users can notice in DSS. After such a merge, tell the maintainer, with the version that the runbook calls for. Changes to the docs or for developers alone wait for the next release.
+- **A release is due** once `main` holds a change that users can notice in DSS. After such a merge, tell the maintainer, with the version that the runbook calls for. An urgent fix takes the same path: merged into `main`, then released. Changes to the docs or for developers alone wait for the next release.
 - **The release review** runs the skill `mattpocock-skills:code-review`, with the tag of the last release as its fixed point: `gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName'`. Its spec is the notes of the next release, `## Unreleased` in `CHANGELOG.md`: each change that users can notice has an entry, and each entry matches the code.
 - **Prepare release** runs with the version the maintainer gives: `gh workflow run prepare-release.yml --ref main -f version=<version>`.
 - **The integration tests** run on the release branch with `install_plugin: true`, as `docs/integration-tests.md` says. Their result goes in a comment on the release pull request.
