@@ -52,7 +52,7 @@ def test_the_error_choices() -> None:
         "FAIL": "Continue, run ends in error",
         "STOP": "Raise exception",
     }
-    # Writing the summary is the last step: there is nothing left to stop.
+    # Writing the summary dataset is the last step: there is nothing left to stop.
     assert SUMMARY_ERROR_CHOICES == {"CONTINUE": "Continue", "FAIL": "Fail the run"}
 
 

@@ -70,7 +70,7 @@ class MaintenanceMacro(ABC):
         """Return the totals of the run for the log, such as "2 cleared, 1 failed"."""
 
     @abstractmethod
-    def build_recap_rows(self, fields: dict[str, Any]) -> list[list[str]]:
+    def build_summary_rows(self, fields: dict[str, Any]) -> list[list[str]]:
         """Return the rows of the summary dataset, as texts in the order of summary_columns.
 
         The runner writes the values of the common columns before them.
@@ -78,13 +78,13 @@ class MaintenanceMacro(ABC):
 
     @abstractmethod
     def build_recap_page(self, fields: dict[str, Any], record: RunRecord) -> RecapPage:
-        """Return what the HTML recap shows of the macro, with the JSON recap of the macro in its summary.
+        """Return what the HTML recap shows of the macro, with the JSON recap of the macro in its json_recap.
 
-        The summary holds the fields of the macro as plain JSON data, in the order of its automation guide, with the
+        The JSON recap holds the fields of the macro as plain JSON data, in the order of its automation guide, with the
         fields of the run record that sit among them: "options", the options of the macro then the "Summary" options,
         as RunRecord.all_options() gives them, "duration_seconds" and "recap_dataset". The runner then adds to
-        the page what every recap shows: see finish_page() of core/runner.py. It writes the summary on the RECAP_JSON
-        line of the log, and the HTML recap holds it in a hidden block, for the API.
+        the page what every recap shows: see finish_page() of core/runner.py. It writes the JSON recap on the
+        RECAP_JSON line of the log, and the HTML recap holds it in a hidden block, for the API.
         """
 
     @abstractmethod

@@ -14,7 +14,7 @@ from support.forms import (
     read_label,
     read_tile_text,
 )
-from support.pages import read_summary
+from support.pages import read_json_recap
 
 
 def describe_api_differences(demo_projects: DemoProjects, macros: list[ReadmeMacro]) -> list[str]:
@@ -56,7 +56,7 @@ def test_a_refresh_takes_the_readme_screenshots_on_the_demo_projects(
         shots["recap"] = dss_ui.take_screenshot(page, recap_dialog)
         images.update({(macro.macro_id, name): build_readme_image(shots[name]) for name in macro.images})
         # The recap shown is the one of this run in the UI: its results, and its user.
-        ui_recap = read_summary(recap_dialog.inner_html())
+        ui_recap = read_json_recap(recap_dialog.inner_html())
         differences += describe_differences(macro.label, macro.expected, macro.read_results(ui_recap))
         if ui_recap["run_by"] != ui_login.login:
             differences.append(f"The {macro.label} macro ran in the UI as {ui_recap['run_by']}, not {ui_login.login}.")

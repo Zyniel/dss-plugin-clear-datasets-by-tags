@@ -7,7 +7,7 @@ import contextlib
 import io
 from typing import Any
 
-from support.pages import read_summary
+from support.pages import read_json_recap
 
 PLUGIN_ID = "clear-datasets-by-tags"
 
@@ -139,7 +139,7 @@ def run_macro(project: Any, macro_id: str, params: dict[str, Any]) -> dict[str, 
     macro = project.get_macro(macro_id)
     run_id = macro.run(params=params, wait=True)
     html = macro.get_result(run_id, as_type="string")
-    return read_summary(html.decode("utf-8") if isinstance(html, bytes) else html)
+    return read_json_recap(html.decode("utf-8") if isinstance(html, bytes) else html)
 
 
 def row_of(recap: dict[str, Any], name: str) -> dict[str, Any]:

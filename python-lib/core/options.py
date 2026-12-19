@@ -28,8 +28,8 @@ RUN_ERROR_CHOICES = {
     ON_ERROR_STOP: "Raise exception",
 }
 
-# The choices of "If the summary is not written". Writing the summary is the last step, so there is
-# nothing left to stop.
+# The choices of "If the summary is not written". Writing the summary dataset is the last step, so
+# there is nothing left to stop.
 SUMMARY_ERROR_CHOICES = {ON_ERROR_CONTINUE: "Continue", ON_ERROR_FAIL: "Fail the run"}
 
 # The values that end the run in error.

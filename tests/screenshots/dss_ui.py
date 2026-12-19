@@ -217,13 +217,13 @@ def check_form_intro(dialog: Any, label: str, parts: FormIntroParts) -> None:
 
     differences = []
     for title in parts.fold_titles:
-        summary = dialog.page.locator("summary", has_text=title)
+        fold_title = dialog.page.locator("summary", has_text=title)
         try:
-            dialog.locator(summary).wait_for()
+            dialog.locator(fold_title).wait_for()
         except PlaywrightTimeoutError:
             differences.append(f'no fold "{title}"')
         else:
-            if dialog.locator("details", has=summary).evaluate("details => details.open"):
+            if dialog.locator("details", has=fold_title).evaluate("details => details.open"):
                 differences.append(f'the fold "{title}" is open')
     shown_codes = dialog.locator("code").all_text_contents()
     differences += [f"{code} is not shown as code" for code in parts.codes if code not in shown_codes]

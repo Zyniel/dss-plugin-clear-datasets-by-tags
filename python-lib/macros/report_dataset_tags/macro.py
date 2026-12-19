@@ -8,7 +8,7 @@ from core.record import RunRecord
 from macros.report_dataset_tags.recap import (
     SUMMARY_COLUMNS,
     build_recap_page,
-    build_recap_rows,
+    build_summary_rows,
     describe_counts,
     describe_failures,
 )
@@ -39,8 +39,8 @@ class ReportDatasetTagsMacro(MaintenanceMacro):
     def describe_counts(self, fields: dict[str, Any]) -> str:
         return describe_counts(fields)
 
-    def build_recap_rows(self, fields: dict[str, Any]) -> list[list[str]]:
-        return build_recap_rows(fields)
+    def build_summary_rows(self, fields: dict[str, Any]) -> list[list[str]]:
+        return build_summary_rows(fields)
 
     def build_recap_page(self, fields: dict[str, Any], record: RunRecord) -> RecapPage:
         return build_recap_page(fields, record)

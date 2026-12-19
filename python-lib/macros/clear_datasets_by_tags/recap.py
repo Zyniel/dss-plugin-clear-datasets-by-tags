@@ -50,7 +50,7 @@ from recap.page import (
 from recap.text import format_count, round_duration
 
 # The columns of this macro, after the common columns that the runner writes. Every column is stored as text: see
-# write_recap_dataset().
+# write_summary_dataset().
 SUMMARY_COLUMNS = [
     "simulate",
     "dataset",
@@ -133,7 +133,7 @@ def describe_counts(fields: dict[str, Any]) -> str:
     return f"{totals}, out of {len(fields['datasets'])} selected and {fields['scanned_count']} scanned datasets"
 
 
-def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
+def build_json_recap(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
     """Return the JSON recap of the macro: its fields as plain JSON data, in the order of its automation guide.
 
     The fields of the run record that sit among them, options with the "Summary" options, duration_seconds and
@@ -188,7 +188,7 @@ def build_summary(fields: dict[str, Any], record: RunRecord) -> dict[str, Any]:
     }
 
 
-def build_recap_rows(fields: dict[str, Any]) -> list[list[str]]:
+def build_summary_rows(fields: dict[str, Any]) -> list[list[str]]:
     """Return one row per selected dataset, in the order of SUMMARY_COLUMNS."""
     rows = []
     for row in fields["datasets"]:
@@ -411,7 +411,7 @@ def build_recap_page(fields: dict[str, Any], record: RunRecord) -> RecapPage:
         metrics=metrics,
         sections=build_sections(fields),
         table=build_table(fields),
-        summary=build_summary(fields, record),
+        json_recap=build_json_recap(fields, record),
         options=build_options(
             record.all_options(fields["options"]),
             {name: OPTION_LABELS[name] for name in SHOWN_OPTIONS},

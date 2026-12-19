@@ -18,7 +18,7 @@ import pytest
 
 import release
 from support.dataiku_stub import ROOT
-from support.files import read_json
+from support.files import PYTHON_FILES, TEST_FILES, format_path, read_json
 from support.forms import MACRO_FOLDERS, read_label
 from support.markdown import markdown_lines
 
@@ -46,15 +46,8 @@ DEVELOPER_DOCS = sorted(
     for path in [*ROOT.glob("*.md"), *ROOT.glob(".github/*.md"), *ROOT.glob("docs/**/*.md")]
     if path not in UNCHECKED_DOCS
 )
-TEST_FILES = sorted(ROOT.glob("tests/**/*.py"))
-PYTHON_FILES = sorted([*ROOT.glob("python-lib/**/*.py"), *ROOT.glob("python-runnables/**/*.py"), *TEST_FILES])
 # The calls that give a test case its id, with their keyword: a string, or a list of strings for parametrize.
 ID_KEYWORDS = {"pytest.param": "id", "pytest.mark.parametrize": "ids"}
-
-
-def format_path(path: Path) -> str:
-    """Return the path of a file from the root of the repository, as the id of its test."""
-    return path.relative_to(ROOT).as_posix()
 
 
 def find_names_alone(text: str) -> list[str]:

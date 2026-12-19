@@ -776,7 +776,7 @@ def render_recap_html(record: RunRecord, page: RecapPage, grid_cdn: Optional[Gri
     HTML through AngularJS, which would execute a tag such as {{...}} in the reader's browser. So every
     value from the project sits inside that element, and the grid script after it holds none.
 
-    The hidden JSON block holds the summary of the page, for the code that runs the macro through
+    The hidden JSON block holds the JSON recap of the page, for the code that runs the macro through
     the API. For a run, the runner has added to it what every recap has, such as the outcome and the
     problems. A browser never runs nor displays a script of type application/json.
 
@@ -799,7 +799,7 @@ def render_recap_html(record: RunRecord, page: RecapPage, grid_cdn: Optional[Gri
         [*page.banners, *page.notices, *build_summary_dataset_banners(record), *page.problem_banners],
         key=lambda banner: BANNER_ORDER.index(banner.tone),
     )
-    summary = to_html_script_json(page.summary)
+    json_recap = to_html_script_json(page.json_recap)
     return (
         '<meta charset="utf-8">'
         f"{STYLE}"
@@ -809,7 +809,7 @@ def render_recap_html(record: RunRecord, page: RecapPage, grid_cdn: Optional[Gri
         f"{render_figures(page)}"
         f"{render_settings(page, view_radio_id(root_id, 2) if page.second_table is not None else '')}"
         f"{render_tables(root_id, page)}"
-        f'<script type="application/json" id="dtp-recap-data">{summary}</script>'
+        f'<script type="application/json" id="dtp-recap-data">{json_recap}</script>'
         "</div>"
         f"{''.join(render_grid_script(root_id, number, page, cdn) for number in (1, 2))}"
     )

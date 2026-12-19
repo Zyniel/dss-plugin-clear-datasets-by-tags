@@ -115,9 +115,9 @@ A macro is a subclass of `MaintenanceMacro`, in `core/macro.py`, and one instanc
 | `summary_columns` | Its own columns of the summary dataset. |
 | `run()` | Does the work, and returns the fields of the macro. It gets the name of the summary dataset, which the work must leave alone. |
 | `describe_counts()` | Gives the totals of the run, for the log. |
-| `build_recap_rows()` | Gives the rows of the summary dataset, with the values of its own columns. |
+| `build_summary_rows()` | Gives the rows of the summary dataset, with the values of its own columns. |
 | `describe_failures()` | Says what failed in the work, as a `WorkFailure`: a message with counts, such as "1 of 3 datasets failed, 2 cleared.", and a hint that only the banner shows. Gives `None` when nothing failed, and always for a macro that only reads. |
-| `build_recap_page()` | Describes the recap, as a `RecapPage`, with the JSON recap in its `summary`. |
+| `build_recap_page()` | Describes the recap, as a `RecapPage`, with the JSON recap in its `json_recap`. |
 
 `build_recap_page()` gets the fields of the macro and the run record. The three methods before it get only the fields of the macro.
 

@@ -23,7 +23,7 @@ def test_append_mode_keeps_the_earlier_runs(scratch_project: Any, connection: st
 
 def test_fail_the_run_fails_the_scenario_step(scratch_project: Any, connection: str) -> None:
     add_built_dataset(scratch_project, "sales", ["tmp"], connection)
-    # The macro refuses to write a summary to a dataset with other columns.
+    # The macro refuses to write to a summary dataset with other columns.
     add_empty_dataset(scratch_project, "other_columns", connection, columns=("customer_id",))
     config = {"recap_to_dataset": True, "recap_dataset": "other_columns"}
     failing = add_macro_scenario(scratch_project, "fail_the_run", REPORT, {**config, "on_recap_error": "FAIL"})

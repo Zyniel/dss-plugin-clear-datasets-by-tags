@@ -75,7 +75,7 @@ class SampleMacro(MaintenanceMacro):
         """Return the number of datasets."""
         return f"{len(fields['datasets'])} datasets"
 
-    def build_recap_rows(self, fields: dict[str, Any]) -> list[list[str]]:
+    def build_summary_rows(self, fields: dict[str, Any]) -> list[list[str]]:
         """Return one row per dataset: its name and its status."""
         return [[row["name"], row["status"]] for row in fields["datasets"]]
 
