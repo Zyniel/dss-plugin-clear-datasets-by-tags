@@ -13,7 +13,7 @@ You need the permission "Write project content". The macro never clears a datase
 1. **Open the macro.** In your project, open **Macros**. Under **Project maintenance**, select **Clear Datasets by Tags**.
 2. **Choose the tags.** In "Included Tags", type the tag of the datasets to clear, such as `temporary`, and press Enter. In "Excluded Tags", type the tag of the datasets to keep, such as `keep`, and press Enter.
 3. **Simulate.** Keep **Simulate** checked, and run the macro. Nothing is cleared.
-4. **Read the recap.** A real run would clear the datasets marked "Cleared (Simulate)". Make sure that you can lose the data of each one, and read the yellow messages. A dataset is missing? See [Why was a dataset skipped?](#why-was-a-dataset-skipped)
+4. **Read the recap.** A real run would clear the datasets marked "Cleared (Simulate)". Make sure that you can lose the data of each one, and read the yellow messages. If a dataset is missing, see [Why was a dataset skipped?](#why-was-a-dataset-skipped)
 5. **Clear.** Uncheck **Simulate**, and run the macro again.
 
 The form opens with the values of your last run in this project. **After a clear, "Simulate" is still unchecked:** check it again before you change anything else.
@@ -98,9 +98,9 @@ In the recap, click **Skipped**, then read the "Detail" column. The macro checks
 
 Before you check an option, read [what you can lose](#the-options). Then simulate again: the dataset can now be skipped for the next reason.
 
-**Is it marked "Excluded"?** It has the tags in "Excluded Tags". The macro checks them before all the reasons above.
+**A dataset marked "Excluded"** has the tags in "Excluded Tags". The macro checks them before all the reasons above.
 
-**Is it not in the recap at all?** It does not have the tags in "Included Tags", written exactly the same. Or it belongs to another project, which shares it with yours: the macro only clears the datasets of your project.
+**A dataset that is not in the recap** does not have the tags in "Included Tags", written exactly the same. Or it belongs to another project, which shares it with yours: the macro only clears the datasets of your project.
 
 ## Read the recap
 
@@ -118,9 +118,9 @@ Before you check an option, read [what you can lose](#the-options). Then simulat
 
 The message tells you which tag to fix: "tag 2" is the second tag in the field. The macro does not guess, because a missing quote can turn two excluded tags into one that no dataset has. Nothing would be protected.
 
-- **It "holds a tab"?** You pasted a row of a spreadsheet. Paste a column, or put commas between the tags.
-- **It "holds a line break"?** The tag starts with a double quote, and its line has no closing one. If the closing quote is missing, add it. If the tag goes on to the next line, put it on one line.
-- **It "holds an invisible character"?** Delete the tag, and type it by hand.
+- **The tag "holds a tab":** you pasted a row of a spreadsheet. Paste a column, or put commas between the tags.
+- **The tag "holds a line break":** it starts with a double quote, and its line has no closing one. If the closing quote is missing, add it. If the tag goes on to the next line, put it on one line.
+- **The tag "holds an invisible character":** delete it, and type it by hand.
 
 **`Nothing was cleared. Sharing not checked.`** "Clear shared datasets" is unchecked, and you are not a project administrator. Ask one to run the macro. Or check the option, if the other projects can lose this data.
 
@@ -128,6 +128,6 @@ The message tells you which tag to fix: "tag 2" is the second tag in the field. 
 
 **`2 of 14 datasets failed, 12 cleared.`** DSS could not clear 2 datasets. The other 12 are cleared. The message says where to find the reason: in the summary dataset, or in the log of the run.
 
-**The macro refuses to run and names a field you cannot see?** The form still holds a value from an older version. Click **Reset to default**, then enter your tags again. If the field is "Included Tags", "All datasets" hides it: choose "Datasets with the included tags" to see it and correct it.
+**The macro refuses to run and names a field you cannot see.** The form still holds a value from an older version. Click **Reset to default**, then enter your tags again. If the field is "Included Tags", "All datasets" hides it: choose "Datasets with the included tags" to see it and correct it.
 
-**You cleared the wrong dataset?** Build it again with its recipe. If it has no recipe, load its data again.
+**If you cleared the wrong dataset,** build it again with its recipe. If it has no recipe, load its data again.

@@ -9,6 +9,7 @@ The reader knows DSS: datasets, tags, recipes, scenarios. They have never seen t
 - **Say "you".**
 - **Start with what to do.** Keep the reason short, and put it after.
 - **Put a danger first,** before the details around it.
+- **Open a paragraph with a statement, not a question:** "If a dataset is missing, see...", not "A dataset is missing? See...". A heading can be a question that the reader has, such as "Why was a dataset skipped?".
 - **Write short sentences, with common words.**
 
 ## The reader of each page
@@ -49,7 +50,7 @@ Some details have another place:
 
 > Before: After a plugin update, click **Reset to default** to see the new defaults. A run refused because `included_category_tags` or `excluded_category_tags` is gone, though the form has no "Cat. Tags" list, comes from a run of 1.0.3.
 
-> After: **The macro refuses to run and names a field you cannot see?** The form still holds a value from an older version. Click **Reset to default**, then enter your tags again.
+> After: **The macro refuses to run and names a field you cannot see.** The form still holds a value from an older version. Click **Reset to default**, then enter your tags again.
 
 **The danger first,** with an example:
 
