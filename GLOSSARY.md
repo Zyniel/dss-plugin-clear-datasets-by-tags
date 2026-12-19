@@ -240,7 +240,7 @@ The pull request of the branch `release/<version>`, which sets the version and d
 _Avoid_: version bump
 
 **Release review**:
-The review of everything the next release will ship since the tag of the last release, with the notes of the next release as its spec.
+The review of everything the next release will ship since the tag of the last release, with the notes of the next release as its spec. It runs only when the release contains several pull requests that change the plugin.
 _Avoid_: pre-release review (a pre-release is a version)
 
 **Abandoned version**:
