@@ -24,7 +24,7 @@ A page is for one reader, and says first what this reader must do.
 | The admin guide | A DSS administrator, who decides whether to install the plugin | The same |
 | The other pages | Whoever works on the code | Those of the [glossary](../GLOSSARY.md) |
 
-In the first four, write "the tags you entered", not "the form tags". `tests/plugin/test_docs.py` fails when a page of its list `PAGES_FOR_USERS` uses one of five internal words, such as "form tag". When you rewrite a page for users or administrators, add it to this list.
+In the first four, write "the tags you entered", not "the form tags". `tests/plugin/test_docs.py` fails when a page of its list `PAGES_FOR_USERS` uses one of five internal words, such as "form tag". The list has all these pages: when you write a new one, add it.
 
 ## The exceptions to keep
 

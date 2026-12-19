@@ -22,7 +22,9 @@ from support.markdown import CODE_SPAN, markdown_lines
 PAGES_FOR_USERS = [
     "README.md",
     "docs/admin-guide.md",
+    "docs/macros/clear-datasets-by-tags/automation.md",
     "docs/macros/clear-datasets-by-tags/user-guide.md",
+    "docs/macros/report-dataset-tags/automation.md",
     "docs/macros/report-dataset-tags/user-guide.md",
 ]
 # The words of the glossary that DSS never shows, whatever their case, and in the plural too. "Protection" is an
