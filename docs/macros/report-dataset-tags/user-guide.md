@@ -1,67 +1,52 @@
 # Report Dataset Tags: user guide
 
-The macro reports how the datasets of a project use tags. It only reads: it changes nothing in the project.
+This macro shows how the datasets of your project use tags. For example, it finds the datasets with no tag, and a dataset tagged `Stage:Ouput` in place of `Stage:Output`.
 
-## Who can run it
+**It changes nothing in your project.** So it has no "Simulate" option, and you can run it at any time. It writes only its recap, and only if you check "Write to a dataset".
 
-The macro is in **Macros > Project maintenance** of each project, for users who can read the project ("Read project content"). It acts with the rights of the user.
+## Your first run
 
-To write the recap to a dataset, the user must also be able to write in the project.
+You need the permission "Read project content".
 
-## What it reports
+1. **Open the macro.** In your project, open **Macros**. Under **Project maintenance**, select **Report Dataset Tags**.
+2. **Run it.** Keep the options as they are, and run the macro.
+3. **Read the recap.** The tags to check come first: see [Read the recap](#read-the-recap).
+4. **Correct the tags** on your datasets, and run the macro again.
 
-For the datasets of the project, the macro gives:
-
-- **each tag** that a dataset has, with its category and the datasets that have it;
-- **the datasets with no tag**;
-- **unused tags:** tags of the project tag list that no dataset has;
-- **unknown tags:** tags that look like category tags (`<category>:<value>`, for example `Stage:Raw`), but whose category or value does not exist in the tag categories of DSS. Maybe a typo. How DSS writes a category tag, and why `Stage: Raw` is another tag: see [Category tags](../clear-datasets-by-tags/user-guide.md#category-tags).
-
-Foreign datasets, shared by other projects into this one, are not in the recap.
-
-Each row of the table has a status:
-
-| Status | Meaning |
-|---|---|
-| Unknown | A dataset has this tag, but its category or its value does not exist in the tag categories of DSS. The Detail column says which. |
-| Untagged | The datasets with no tag. Their row has an empty Tag column, so that no real tag can be taken for it. |
-| Unused | The tag is in the project tag list, but no dataset has it. |
-| Used | At least one dataset has the tag. |
-
-Good to know:
-
-- **The project tag list** also contains the tags of other objects of the project, such as recipes or notebooks. So an "Unused" tag can still be on a recipe.
-- **The tag categories** are set by a DSS administrator, in **Administration > Settings > Global tag categories**. Only DSS administrators can read them. For other users, the macro does not check category tags: all tags in use are "Used", and the recap shows a notice.
-- **A tag with no category**, like `temporary`, is never unknown.
-- **The summary dataset** is a dataset of the project, so it is in the recap too.
+**Only a DSS administrator can find the typos in category tags,** such as `Stage:Ouput`, because only they can read the tag categories of DSS. If you are not one, ask one to run the macro. How to write a category tag is in [Category tags](../clear-datasets-by-tags/user-guide.md#category-tags).
 
 ## The options
 
-| Option | Default | Effect |
+| Option | Default | What it does |
 |---|---|---|
-| Show unused tags | Checked | Adds the tags of the project tag list that no dataset has. |
-| Aggregate by tag | Checked | Checked: one row per tag, with the names of its datasets. Unchecked: one row per tag and dataset. |
-| Write to a dataset | Unchecked | Keeps the recap in a dataset: see [automation](automation.md#summary-dataset). |
-| Summary dataset | None | Visible when the option above is checked. |
-| Append mode | Checked | Visible when "Write to a dataset" is checked. Unchecked: each run replaces the content of the dataset. |
-| If the summary is not written | Continue | Visible when "Write to a dataset" is checked. "Fail the run" is for scenarios: see [automation](automation.md#scenarios). |
+| Show unused tags | Checked | Also lists the tags of your project that no dataset has. |
+| Aggregate by tag | Checked | Gives one row per tag, with the names of its datasets. Unchecked, it gives one row per tag and dataset, with the type of the dataset. |
 
-There is no "Simulate" option and no "Run" section: the macro changes nothing. Only the summary dataset can fail the run, with "If the summary is not written".
+**"Write to a dataset"** keeps the recap in a dataset of your project. You need the permission "Write project content". Pick a new, empty dataset. If you uncheck "Append mode", each run deletes the rows of the runs before it. See [automation](automation.md#summary-dataset).
+
+To follow your tags over time, keep "Append mode" checked, and run the macro from a [scenario](automation.md#scenarios), for example each week.
 
 ## Read the recap
 
-At the top: the macro, the project, who ran it and when (UTC). Yellow banners show the notices, for example when the tag categories could not be read, then a summary dataset that was not written.
+1. **Read the messages at the top.** Yellow: something that the macro could not do, such as check the category tags. Grey: for information.
+2. **Click a number,** such as "Unknown", to see only these rows. Click "Tags" to see them all again.
+3. **Read the table.** The "Status" column says what to do:
 
-Then:
+| Status | What it means | What to do |
+|---|---|---|
+| Unknown | A dataset has this category tag, but DSS does not have its category or its value. "Detail" says which one. | If it is a typo, correct the tag on the datasets. If the tag is right, ask a DSS administrator to add it, in **Administration > Settings > Global tag categories**. |
+| Untagged | These datasets have no tag. | Give them a tag, if you choose datasets by their tags. |
+| Unused | No dataset has this tag. Another object of your project can have it, such as a recipe or a notebook. | Check these objects before you delete the tag. |
+| Used | At least one dataset has this tag. | Nothing, unless its name has a typo: see below. |
 
-- **The figures**, on one line: "Tags", "Used", "Unknown" (only when the categories were read), "Unused" (only when "Show unused tags" is checked) and "Untagged". Click a figure to show only these rows in the table. "Tags" shows all rows again. On their right: "Datasets", "Tagged" and "Duration". With no dataset untagged, a thin bar under them shows the share of each status of the tags. The figure of a status, such as "Unknown", is in the colour of that status, as in the table, and black at 0. "Tags" is black.
-- **The settings**, on one line: the first 6 tag categories on the datasets, with their number of tags and of datasets, then "+N more". A category that DSS does not know is yellow. Then the options you changed from their defaults, or "Options: all at their defaults". Click the line to see every category, and every option with its value, and "changed" after the ones not at their defaults.
-- **The table**, with unknown tags first. In DSS, the table is interactive: sort, filter, search, and "Export CSV".
-  - "Aggregate by tag" checked: one row per tag, with its number of datasets and their names. One row with an empty Tag column gives the datasets with no tag.
-  - "Aggregate by tag" unchecked: one row per tag and dataset, with the type of the dataset. An unused tag has a row with no dataset. Each dataset with no tag has a row with an empty Tag column.
+**A typo in a tag with no category is marked "Used".** The macro cannot know that `temporry` should be `temporary`. Look for two names that are almost the same.
 
-## Good practice
+The recap has all the datasets of your project, and only them. A dataset that another project shares with yours is not in it.
 
-- **Run it as a DSS administrator** to check the category tags.
-- **Fix unknown tags** in the datasets, or ask a DSS administrator to add the value to the tag category.
-- **Keep a history:** write the recap to a dataset with "Append mode" checked, and run the macro from a scenario, for example each week.
+"Download" keeps a copy of the recap, and "Export CSV" a copy of the table.
+
+## If something goes wrong
+
+**`Category tags not checked.`** You are not a DSS administrator, so the macro could not read the tag categories. Every tag on a dataset is marked "Used", even a category tag with a typo. Ask a DSS administrator to run the macro.
+
+**`Unused tags not listed.`** DSS did not give the list of the tags of your project. The message gives the error of DSS. Run the macro again. The other rows are right.
