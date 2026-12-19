@@ -59,9 +59,12 @@ The check prints `{"bypass_actors":[],"rules":[{"type":"deletion"},{"type":"non_
 
 ## No rule against creating a tag
 
-**Never push a tag.** Nothing stops you, or anyone else who can write to the repository, and a tag cannot be deleted. If it names a version, this version can never be released.
+**Never push a tag, and never add a rule on who can create one:**
 
-GitHub does not let a rule accept only the tags of the Release workflow. We tried on 2026-11-22 (issue #44), with a ruleset "Create release tags": the rule `{"type":"creation"}` on every tag, and the bypass actor `{"actor_id":15368,"actor_type":"Integration","bypass_mode":"always"}`, which is GitHub Actions. We sent it with `gh api --method POST repos/Zyniel/dss-plugin-clear-datasets-by-tags/rulesets --input <the ruleset>`. GitHub answered `422 Validation Failed`, "Actor GitHub Actions integration must be part of the ruleset source or owner organization", and created nothing. Do not add this rule with another bypass, such as the administrator: it would refuse the tags of Release too.
+- **A tag you push cannot be deleted.** If it names a version, this version is abandoned: Prepare release refuses it. Nothing stops you, or anyone else who can write to the repository.
+- **A rule would also refuse the tags of the Release workflow,** whoever its bypass is, such as the administrator.
+
+GitHub does not accept GitHub Actions as the bypass actor of such a rule. We tried on 2026-11-22 (issue #44), with a ruleset "Create release tags": the rule `{"type":"creation"}` on every tag, and the bypass actor `{"actor_id":15368,"actor_type":"Integration","bypass_mode":"always"}`, which is GitHub Actions. We sent it with `gh api --method POST repos/Zyniel/dss-plugin-clear-datasets-by-tags/rulesets --input <the ruleset>`. GitHub answered `422 Validation Failed`, "Actor GitHub Actions integration must be part of the ruleset source or owner organization", and created nothing.
 
 ## Private vulnerability reporting
 

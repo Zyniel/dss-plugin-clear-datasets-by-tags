@@ -7,4 +7,3 @@ Since ADR-0003, an agent runs the release review before each version is prepared
 - This replaces the last sentence of ADR-0003. The rest of ADR-0003 does not change: a release is still published when its release pull request is merged.
 - The pull requests that change only docs, tests or workflows do not count. Their own review is the only one, unless the release review runs for the others.
 - A fix made before the release counts as any other pull request. When it is the second one that changes the plugin, the release review runs.
-- A release has no issue any more either, from the same day: its release pull request, with its checklist, tracks it.

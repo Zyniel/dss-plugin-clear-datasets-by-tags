@@ -11,7 +11,7 @@ The settings of GitHub that a release needs are applied already: see [GitHub set
 **Two rules protect a release:**
 
 - **While the release pull request is open, merge nothing else into `main`,** not even a pull request of Dependabot. It would ship untested.
-- **Never push a tag, and never publish with "Draft a new release" on GitHub.** The Release workflow does both. Nobody can delete a tag, so the version it names would be lost ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
+- **Never push a tag, and never publish with "Draft a new release" on GitHub.** The Release workflow does both. Nobody can delete a tag, so the version it names would be abandoned ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
 
 The steps:
 
@@ -23,7 +23,7 @@ The steps:
    | A new feature | Add 1 to the second number | `2.2.0` |
    | A change that can break a scenario or a script | Add 1 to the first number | `3.0.0` |
 
-   For a pre-release, add `-beta`: `2.2.0-beta` comes before `2.2.0`. If you choose another version than the one planned, first record why in an ADR, as [ADR-0008](adr/0008-2-1-0-follows-2-0-0-beta-and-2-0-0-is-never-released.md) does for 2.1.0.
+   For a pre-release, add `-beta`, such as `2.2.0-beta`. After it, the version planned is the same one without `-beta`: `2.2.0`. If you choose another version than the one planned, first record why in an ADR, as [ADR-0008](adr/0008-2-1-0-follows-2-0-0-beta-and-2-0-0-is-never-released.md) does for 2.1.0.
 2. **Run the release review, only if the release contains several pull requests that change the plugin:** `plugin.json`, `python-lib/` or `python-runnables/`. A single one already had its own review ([ADR-0009](adr/0009-the-release-review-runs-only-for-several-pull-requests-that-change-the-plugin.md)). To count them, with the version of the last release, such as `2.1.3`, in place of `<last version>`:
 
    ```powershell
@@ -36,6 +36,7 @@ The steps:
 
    - **It prints one line, or none:** go to step 3.
    - **It prints several lines:** ask an agent to "Run the release review". Fix what it finds on `main`, in a pull request: the agent reviews the fixes too. Go to step 3 when it has nothing open.
+   - **If the release review ran already,** and you come back here after a fix, ask the agent to review only what changed since.
 3. **Run Prepare release.** In **Actions > Prepare release**, click **Run workflow**, keep the branch `main`, type the version, and click **Run workflow**.
 
    - **It worked:** a minute later, the pull request "Release `<version>`" is open. Merge nothing else into `main` from now on. This pull request tracks the release: tick each box of its checklist once it is done.
@@ -53,13 +54,14 @@ The steps:
    ```
 
    ```powershell
-   git switch release/<version>
+   git switch -C release/<version> origin/release/<version>
    ```
 
-   Set `"install_plugin": true` in your config file, so that the tests install the plugin of this branch. Then run them on the test DSS, as [integration tests](integration-tests.md#run-them) says.
+   The second command takes the branch as it is on GitHub, even if you have an older copy of it. Set `"install_plugin": true` in your config file, so that the tests install the plugin of this branch. Then run them on the test DSS, as [integration tests](integration-tests.md#run-them) says.
 
    - **It worked:** every test passes.
-   - **If a test fails,** [prepare the version again](#prepare-the-version-again).
+   - **If a test fails because of the test DSS or of your config file,** correct that, and run the tests again.
+   - **If a test fails for another reason,** [prepare the version again](#prepare-the-version-again).
 6. **Read the notes of the version,** in the release pull request. To change them, edit the section of the version in `CHANGELOG.md`, on the release branch. The release takes its notes from this file, not from the description of the pull request.
 
    - **It worked:** the CI runs again, with no approval this time, and passes.
@@ -67,7 +69,8 @@ The steps:
 7. **Merge the release pull request,** once every box of its checklist is ticked: **Merge pull request**, then **Confirm merge**.
 
    - **It worked:** a minute later, the version is under **Releases**, with its plugin zip and its notes. The badge of the README can take a few minutes more.
-   - **If the version is not there,** open **Actions > Release**. If its run is red, [re-run Release](#re-run-release).
+   - **If the branch is out of date,** do not click **Update branch**: [prepare the version again](#prepare-the-version-again).
+   - **If the version is not under Releases,** open **Actions > Release**. If its run is red, [re-run Release](#re-run-release).
 
 ## If something fails
 
@@ -79,10 +82,10 @@ Find what you see. Each case has one way out.
 | In Prepare release, another step is red | [Prepare the version again](#prepare-the-version-again) |
 | On the release pull request, the checks still wait for approval | Approve them again, as in step 4. |
 | On the release pull request, a check is red | If you just edited the notes, correct your edit. Otherwise, [prepare the version again](#prepare-the-version-again). |
-| On the release pull request, the branch is out of date | Another pull request was merged into `main`. Do not click **Update branch**: its change would ship untested. [Prepare the version again](#prepare-the-version-again). |
-| An integration test fails | [Prepare the version again](#prepare-the-version-again) |
-| After the merge, the run of Release is red | [Re-run Release](#re-run-release) |
-| The message of Release says to release the next patch version, or its re-run is red too | [Release the next patch version](#release-the-next-patch-version) |
+| On the release pull request, the branch is out of date | Do not click **Update branch**: what was merged into `main` would ship untested. [Prepare the version again](#prepare-the-version-again). |
+| An integration test fails | If the test DSS or your config file is the cause, correct it and run the tests again. Otherwise, [prepare the version again](#prepare-the-version-again). |
+| After the merge, the message of Release says to release the next patch version | [Release the next patch version](#release-the-next-patch-version) |
+| After the merge, the run of Release is red with another message, or with none | [Re-run Release](#re-run-release) |
 
 ### Prepare the version again
 
@@ -90,27 +93,27 @@ Nothing is tagged yet, so you can keep the same version.
 
 1. Close the release pull request, if it is open.
 2. Delete the branch `release/<version>`, if it exists: **Delete branch** on the closed pull request, or the trash icon in **Code > Branches** ([GitHub docs](https://docs.github.com/en/pull-requests/how-tos/commit-changes/managing-branches-within-your-repository#deleting-a-branch)).
-3. Find the cause in the log of what failed, and fix it on `main`, in a pull request. If the cause is outside the repository, such as GitHub being down, wait until it works again.
-4. [Release the version](#release-a-version) again, from step 2. If the release review ran already, go straight to step 3.
+3. Fix the cause on `main`, in a pull request: the log of what failed shows it. Skip this step if there is nothing to fix, as when GitHub was down or the branch was out of date.
+4. [Release the version](#release-a-version) again, from step 2.
 
 ### Re-run Release
 
-A re-run is safe: it never replaces the tag or the release if they exist ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
+1. In **Actions > Release**, open the red run, then its red step: the log shows the cause.
+2. If its message says to release the next patch version, [do that](#release-the-next-patch-version): a re-run cannot help.
+3. Otherwise, choose **Re-run jobs > Re-run failed jobs**, then **Re-run jobs** ([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)). A re-run is safe: it never replaces the tag or the release if they exist ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
 
-1. In **Actions > Release**, open the red run.
-2. If GitHub is down, wait until it works again. You have 30 days to re-run.
-3. Choose **Re-run jobs > Re-run failed jobs**, then **Re-run jobs** ([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)).
-
-**It worked** when the version is under **Releases**.
+- **It worked:** the version is under **Releases**.
+- **If the re-run is red for a cause outside the repository,** such as GitHub being down or a download that failed, re-run it later. You have 30 days.
+- **If it is red for a cause in the code or in a workflow,** [release the next patch version](#release-the-next-patch-version).
 
 ### Release the next patch version
 
-The cause is in the code or in a workflow. A re-run cannot fix it, since it runs the same code again ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
+A re-run runs the same code again, so it cannot fix a cause in the code or in a workflow ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
 
-1. Open a pull request that fixes the cause, and merge it. In the CHANGELOG, it also moves the section of the version that failed back under `## Unreleased`: the next version publishes its changes.
-2. [Release](#release-a-version) the next patch version, from step 2: `2.2.1` after `2.2.0`, or `2.2.1-beta` after `2.2.0-beta`. If the release review ran already, go straight to step 3.
+1. Fix the cause on `main`, in a pull request. In the CHANGELOG, this pull request also moves the entries of the version that failed back under `## Unreleased`, so that the next version publishes them. Keep the heading of the version that failed, with one sentence under it, such as "Never released: the next version has its changes." Without this sentence, the CI is red.
+2. [Release](#release-a-version) the next patch version, from step 2: `2.2.1` after `2.2.0`, or `2.2.1-beta` after `2.2.0-beta`.
 
-Never release the version that failed, even if it has no tag. If it has one, leave it there.
+Never release the version that failed, even if it has no tag. If it has one, it is an abandoned version, and its tag stays.
 
 ## While you develop
 

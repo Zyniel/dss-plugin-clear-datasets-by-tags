@@ -31,8 +31,8 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           ref: main
-      # release.py refuses a version it cannot prepare, and says why, before it changes any file: see
-      # docs/releasing.md. It reads the tags and the branches of origin.
+      # release.py refuses a version it cannot prepare, before it changes any file, and its message says what to do. It
+      # reads the tags and the branches of origin.
       - name: Set the version and date the CHANGELOG
         run: |
           uv run python release.py prepare "$VERSION"
