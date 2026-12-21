@@ -13,6 +13,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### For developers
 
+- The style guide says how to name the version of DSS, in [the voice](docs/writing.md#the-voice): "DSS 13 or later". [Verification](docs/verification.md#check-on-a-test-dss) follows it, and says which results were not tried.
 - The Release workflow ends with a new step: it puts the files of the plugin zip on the branch `stable`, one commit per version, except for a pre-release. It runs the new command `release.py update-stable`. Nobody pushes to this branch by hand, and a new ruleset, "Protect stable", keeps it from being deleted or forced. See [releasing](docs/releasing.md#update-stable-yourself) and [ADR-0010](docs/adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md).
 - `LinkTarget` and `with_absolute_links()` moved from `release.py` to `build_plugin_zip.py`, which uses them for the README of the zip. They now also turn relative images, in Markdown or HTML, into the URL of the image itself: in the notes of a release too.
 
@@ -106,7 +107,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 - `check.py` runs the checks with Python writing its `__pycache__` folders, as on the CI, even in the shell of a coding agent, which sets `PYTHONDONTWRITEBYTECODE`. Without them, a test could pass with `check.py` and fail on the CI.
 - A test of the plugin files checks that the texts of the forms and of the plugin settings write a label or a choice between double quotes, as `CODING_STANDARDS.md` asks. `tests/plugin/test_macro_names.py` also checks the alt texts of the README.
 - The refresh of the [screenshots](docs/screenshots.md) runs again after a change of its code, as [screenshots](docs/screenshots.md#when-to-refresh) lists, and the pull request template asks for it.
-- [Verification](docs/verification.md) says where the source of DSS is, to read what the docs leave out.
+- [Verification](docs/verification.md) says more of what the Dataiku docs leave out.
 
 ## 2.1.1 - 2026-12-07
 
@@ -262,7 +263,7 @@ First version of the Dataiku plugin **Clear Datasets by Tags**.
 
 ### Plugin
 
-- Id `clear-datasets-by-tags`, name "Clear Datasets by Tags". Works with DSS 13 and later, in the built-in Python 3.9 environment.
+- Id `clear-datasets-by-tags`, name "Clear Datasets by Tags". Works with DSS 13 or later, in the built-in Python 3.9 environment.
 - Released under the [MIT License](LICENSE). The zip contains the `LICENSE` file.
 - The macros are in the **Project maintenance** section of the Macros page of a project.
 - Plugin settings:

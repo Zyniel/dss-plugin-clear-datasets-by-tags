@@ -1,6 +1,6 @@
 # Writing the docs
 
-How to write a page that is easy to read, for whoever writes or reviews one: the voice, the reader of each page, and the exceptions to keep. The ADRs, the notes of the released versions and the pages for agents keep their own style. The notes of the next release follow [While you develop](releasing.md#while-you-develop).
+How to write a page that is easy to read, for whoever writes or reviews one: the voice, the reader of each page, and the exceptions to keep. The ADRs, the notes of the released versions and the pages for agents keep their own style, but for the version of DSS, which every page names as [the voice](#the-voice) says. The notes of the next release follow [While you develop](releasing.md#while-you-develop).
 
 ## The voice
 
@@ -11,7 +11,7 @@ The reader knows DSS: datasets, tags, recipes, scenarios. They have never seen t
 - **Put a danger first,** before the details around it.
 - **Open a paragraph with a statement, not a question:** "If a dataset is missing, see...", not "A dataset is missing? See...". A heading can be a question that the reader has, such as "Why was a dataset skipped?".
 - **Write short sentences, with common words.**
-- **Write "DSS 13 or later", never an exact version of DSS,** in the comments of the code and the notes too. For what DSS does, write "DSS".
+- **Write "DSS 13 or later", never an exact version, such as 13.x.y,** in the comments of the code and the notes too. For what DSS does, write "DSS".
 
 ## The reader of each page
 
