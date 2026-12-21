@@ -46,7 +46,7 @@ from recap.text import format_count, format_started_at, format_yes_no
 logger = logging.getLogger(__name__)
 
 # The AG Grid a recap opened outside DSS loads, unless the plugin settings give another. 29.2.0 is
-# the version DSS 13.4.4 ships, so the grid behaves the same in and outside DSS.
+# a version that DSS ships, so the grid behaves alike in and outside DSS.
 AG_GRID_DEFAULT_URL = "https://cdn.jsdelivr.net/npm/ag-grid-community@29.2.0/dist/ag-grid-community.min.js"
 AG_GRID_DEFAULT_INTEGRITY = "sha256-ytTx5Ih+kEK6CPSJN4iOP4d9cDw7IJ7HMtsvVwDh+aY="
 
@@ -159,7 +159,7 @@ STYLE = """
 """.replace("__FONT_FAMILY__", FONT_FAMILY)
 
 # Turns the static table into an AG Grid table: sorting, filters, search, CSV export, and the
-# figures as status filters. DSS 13 ships AG Grid as window.agGrid, and runs the scripts of a
+# figures as status filters. DSS ships AG Grid as window.agGrid, and runs the scripts of a
 # macro's HTML. A recap opened on its own, outside DSS, loads AG Grid Community from the URL of the
 # plugin settings. Without AG Grid, the static table stays. The rows come from the hidden JSON block
 # of the table and are shown as text. Only Community features are used: the Enterprise modules in
