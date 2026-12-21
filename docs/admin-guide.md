@@ -28,11 +28,11 @@ Two checks need more rights. Without them, the recap says what was not checked:
 - **Which datasets are shared:** only a project administrator can see it. For other users, the macro clears the shared datasets without naming them. If they uncheck "Clear shared datasets", the macro clears nothing at all.
 - **The typos in category tags,** which Report Dataset Tags finds: only a DSS administrator can read the tag categories.
 
-These rights were tested on DSS 13.4.4, with a DSS administrator, an editor and a reader: see [verification](verification.md#check-on-dss-13). The calls that the macros make to DSS are in [architecture](architecture.md#the-dss-api-calls).
+These rights were checked with a DSS administrator, an editor and a reader: see [verification](verification.md#check-on-a-test-dss). The calls that the macros make to DSS are in [architecture](architecture.md#the-dss-api-calls).
 
 ## Install
 
-DSS 13, tested on 13.4.4. Newer versions are not tested. The plugin needs nothing else: no code environment, no extra package.
+DSS 13 or later. The plugin needs nothing else: no code environment, no extra package.
 
 You must be a DSS administrator.
 

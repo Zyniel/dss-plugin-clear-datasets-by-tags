@@ -25,7 +25,7 @@ More about some steps:
 - **Step 1 never stops the run for a login or a setting.** When DSS does not give the login, it stays empty. A plugin setting that is not valid is ignored, with a WARNING at the start of the log.
 - **In step 2, the runner reads the "Summary" section for every macro.** So no macro can forget it, then fail after its work. When this section and the rest of the form are both not valid, the message is about this section.
 - **In step 4, a failure does not stop the run,** because the work is already done. It becomes a problem of the run.
-- **At the end of step 7, the runner waits half a second.** DSS stops reading the log as soon as the macro returns, and DSS 13.4.4 once lost the `RECAP_JSON` line.
+- **At the end of step 7, the runner waits half a second.** DSS stops reading the log as soon as the macro returns, and once lost the `RECAP_JSON` line.
 
 ### The outcome
 
@@ -196,4 +196,4 @@ What every run has, whatever its macro: `RunRecord`, in `core/record.py`. The ru
 | `project.get_tags()` | Read the project tag list. | It also holds the tags of other objects, such as recipes. |
 | `project.client.get_general_settings().get_raw()["globalTagsCategories"]` | Read the tag categories of DSS, with their tags. | Only for DSS administrators. |
 | `dataiku.Dataset(name, project_key=..., ignore_flow=True)` | Write the summary dataset. | A write replaces the data. With "Append mode", the code sets `spec_item["appendMode"]` before `get_writer()`, and DSS adds the rows. |
-| `window.agGrid`, in the page of DSS | Build the interactive table. | Not a public API. DSS 13.4.4 has AG Grid 29.2. |
+| `window.agGrid`, in the page of DSS | Build the interactive table. | Not a public API. |

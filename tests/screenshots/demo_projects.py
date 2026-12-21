@@ -1,7 +1,7 @@
 """The demo projects of the README screenshots, SALES and FINANCE, and the results the README states for them.
 
 A refresh builds them on the test DSS, runs the macros on SALES through the API, checks the results below, and
-deletes the projects at the end. The datasets and their tags are those of the screenshots taken by hand on DSS 13.4.4.
+deletes the projects at the end. The datasets and their tags are those of the screenshots first taken by hand.
 When a change of the plugin changes a result on purpose, change the expected results and the README captions
 together: see docs/screenshots.md.
 

@@ -68,7 +68,7 @@ BUG_REPORT_FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
 README = ROOT / "README.md"
 # The admin guide, whose rights table names each macro.
 ADMIN_GUIDE = ROOT / "docs" / "admin-guide.md"
-# The longest tile text that the tile of a macro shows whole: 3 lines of the Macros page of DSS 13.4.4, which cuts a
+# The longest tile text that the tile of a macro shows whole: 3 lines of the Macros page of DSS, which cuts a
 # 4th line under a fade. See docs/verification.md.
 TILE_TEXT_MAX_LENGTH = 130
 # The HTML tags a form intro may use: some of those that the sanitizer of DSS keeps. It removes the others and keeps

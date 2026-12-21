@@ -97,4 +97,4 @@ Coding agents run them too, on the test DSS of the config file. They pass the co
    | `config` | The config file. |
 
    The helpers are in `dss.py`: they fill a project, give a user access to it, run a macro, and read its recap. Their docstrings say how.
-3. Run it on a test DSS, then write the result and the date in the row.
+3. Run it on a test DSS, then write the result in the row.

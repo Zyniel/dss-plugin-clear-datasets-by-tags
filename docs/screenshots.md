@@ -49,7 +49,7 @@ Its message says what to fix. Fix it, then run the refresh again. The images of 
 | Tests are skipped | Add `-rs` to the command: pytest says why. |
 | "The recaps differ from what the README states" | If you changed these results on purpose, [change the expected results](#change-the-expected-results). Otherwise, your change broke something: fix the code. |
 | "Executable doesn't exist" | Run the command that downloads Chromium, in [What you need](#what-you-need). |
-| "Timeout 30000ms exceeded", for a field or a button of DSS | The DSS UI has probably changed since DSS 13.4.4, for example with an upgrade. Fix `tests/screenshots/dss_ui.py`, which holds all that the refresh knows of this UI. |
+| "Timeout 30000ms exceeded", for a field or a button of DSS | The DSS UI has probably changed, for example with an upgrade. Fix `tests/screenshots/dss_ui.py`, which holds all that the refresh knows of this UI. |
 
 ## When to refresh
 

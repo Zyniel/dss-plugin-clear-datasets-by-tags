@@ -46,7 +46,7 @@ from recap.text import format_count, format_started_at, format_yes_no
 logger = logging.getLogger(__name__)
 
 # The AG Grid a recap opened outside DSS loads, unless the plugin settings give another. 29.2.0 is
-# the version DSS 13.4.4 ships, so the grid behaves the same in and outside DSS.
+# a version that DSS ships, so the grid behaves the same in and outside DSS.
 AG_GRID_DEFAULT_URL = "https://cdn.jsdelivr.net/npm/ag-grid-community@29.2.0/dist/ag-grid-community.min.js"
 AG_GRID_DEFAULT_INTEGRITY = "sha256-ytTx5Ih+kEK6CPSJN4iOP4d9cDw7IJ7HMtsvVwDh+aY="
 

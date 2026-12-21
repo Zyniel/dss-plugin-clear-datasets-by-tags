@@ -3,7 +3,7 @@
 It also checks what only a real DSS shows: that the tile of a macro shows its whole text, and that DSS renders the
 form intro of a macro, the Markdown at the top of its form, as written.
 
-Every detail of the DSS UI that the Dataiku docs do not give is in this module, read on DSS 13.4.4: the labels of the
+Every detail of the DSS UI that the Dataiku docs do not give is in this module: the labels of the
 login form, the link to the Macros page, the tiles of that page (their text cut past three lines), the dialog of a macro
 (its place, its buttons, its list fields, its body that scrolls past 500 pixels, its width of 900 pixels, which the
 screenshots keep), the time a run takes, the size of the window. When a DSS upgrade breaks a screenshot test, fix it
@@ -28,7 +28,7 @@ from support.forms import FormIntroParts
 
 LOGIN_PAGE = "/login/"
 
-# The labels of the DSS UI, read on DSS 13.4.4.
+# The labels of the DSS UI.
 USERNAME = "Username"
 PASSWORD = "Password"
 LOG_IN = "Log in"
@@ -65,7 +65,7 @@ UNFOLD = """dialog => {
 # Rounds the height of the dialog up to a whole pixel, with less than a pixel of its own white.
 ROUND_HEIGHT = "dialog => { dialog.style.minHeight = Math.ceil(dialog.getBoundingClientRect().height) + 'px'; }"
 # Tells whether a part of a tile cuts its text: from the text up to the tile, which holds the name of the macro too, a
-# part that hides what overflows it, and is shorter than what it holds. DSS 13.4.4 cuts the text past three lines.
+# part that hides what overflows it, and is shorter than what it holds. DSS cuts the text past three lines.
 TEXT_IS_CUT = """(text, label) => {
     for (let part = text; part && !part.textContent.includes(label); part = part.parentElement) {
         if (getComputedStyle(part).overflowY !== 'visible' && part.scrollHeight > part.clientHeight) {

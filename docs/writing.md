@@ -11,6 +11,7 @@ The reader knows DSS: datasets, tags, recipes, scenarios. They have never seen t
 - **Put a danger first,** before the details around it.
 - **Open a paragraph with a statement, not a question:** "If a dataset is missing, see...", not "A dataset is missing? See...". A heading can be a question that the reader has, such as "Why was a dataset skipped?".
 - **Write short sentences, with common words.**
+- **Write "DSS 13 or later", never an exact version of DSS,** in the comments of the code and the notes too. For what DSS does, write "DSS".
 
 ## The reader of each page
 

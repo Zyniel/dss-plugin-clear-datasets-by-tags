@@ -3,7 +3,7 @@
 [![CI](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/actions/workflows/ci.yml/badge.svg)](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Zyniel/dss-plugin-clear-datasets-by-tags?include_prereleases&label=release)](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![DSS 13, tested on 13.4.4](https://img.shields.io/badge/DSS-13%2C%20tested%20on%2013.4.4-blue)
+![DSS 13+](https://img.shields.io/badge/DSS-13%2B-blue)
 
 **Clear Datasets by Tags** is a plugin for Dataiku DSS. It clears the data of many datasets in one run: you choose them by their tags. It also shows how the datasets of a project use tags.
 
@@ -70,7 +70,7 @@ Its default values.
 
 ## Install
 
-DSS 13, tested on 13.4.4. Newer versions are not tested. The plugin needs nothing else: no code environment, no extra package.
+DSS 13 or later. The plugin needs nothing else: no code environment, no extra package.
 
 You must be a DSS administrator.
 

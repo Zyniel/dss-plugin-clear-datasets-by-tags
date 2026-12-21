@@ -2,7 +2,7 @@
 
 DSS can install a plugin from a Git repository. With an empty **Checkout**, it installs `main`: the docs, the tests, the release tools, and changes that are not released yet. So the Release workflow puts the files of the plugin zip on a branch of their own, `stable`, one commit per version, and an administrator types `stable` in **Checkout**. The branch takes its files from the published plugin zip, so both ways to install give the same plugin. The zip stays the recommended way.
 
-A trial on DSS 13.4.4 showed that an install and an update from such a branch work ([verification](../verification.md), rows 46 to 51).
+A trial on a test DSS showed that an install and an update from such a branch work ([verification](../verification.md), rows 46 to 51).
 
 ## Considered options
 

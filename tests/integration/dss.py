@@ -41,7 +41,7 @@ def delete_whole_project(client: Any, project_key: str) -> None:
 
     :raises RuntimeError: when the project is still there after the delete.
     """
-    # DSS 13.4.4 answers the delete with an empty body, which the client cannot read.
+    # DSS answers the delete with an empty body, which the client cannot read.
     with contextlib.suppress(Exception):
         client.get_project(project_key).delete(clear_managed_datasets=True, clear_output_managed_folders=True)
     if project_key in client.list_project_keys():
@@ -128,7 +128,7 @@ def count_rows(project: Any, name: str) -> int:
     try:
         return sum(1 for _ in project.get_dataset(name).iter_rows())
     except Exception as error:
-        # After a clear, DSS 13.4.4 answers "Root path of the dataset <name> does not exist".
+        # After a clear, DSS answers "Root path of the dataset <name> does not exist".
         if "does not exist" in str(error):
             return 0
         raise
