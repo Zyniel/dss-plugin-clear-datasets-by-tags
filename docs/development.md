@@ -70,7 +70,7 @@ A check that fails shows `FAIL`, then what is wrong. To fix it, or to run less:
 uv run python build_plugin_zip.py
 ```
 
-It prints the path of the zip, `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. The zip holds only what DSS needs: `plugin.json`, `README.md`, `LICENSE`, `python-lib/` and `python-runnables/`.
+It prints the path of the zip, `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. The zip holds only what DSS needs: `plugin.json`, `README.md`, `LICENSE`, `python-lib/` and `python-runnables/`. The links of its `README.md` lead to the files of the version on GitHub, since the zip has no docs.
 
 To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](admin-guide.md#update) the plugin that is there. It replaces the plugin for every user of that DSS.
 
@@ -133,7 +133,7 @@ To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](
 ├── LICENSE                       MIT License
 ├── build_plugin_zip.py           Builds the zip to install in DSS
 ├── check.py                      Runs the checks of the CI
-├── release.py                    Prepares a release, reads a version, prints notes, checks a branch and a pull request
+├── release.py                    Prepares a release, reads a version, prints notes, checks a branch and a pull request, updates the stable branch
 ├── pyproject.toml                Development tools and their settings
 ├── uv.lock                       Exact versions of the tools
 ├── .python-version               Python 3.9, the version DSS 13 runs
@@ -147,8 +147,8 @@ To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](
     ├── workflows/                The comments of each file say what it does
     │   ├── ci.yml                Checks and tests on each pull request, and on main
     │   ├── prepare-release.yml   Opens the release pull request of a version
-    │   └── release.yml           Tags and publishes a version when its release pull request is merged
-    ├── rulesets/                 The rulesets of main and of the tags, as github-settings.md applies them
+    │   └── release.yml           Tags and publishes a version when its release pull request is merged, and updates stable
+    ├── rulesets/                 The rulesets of main, of stable and of the tags, as github-settings.md applies them
     ├── dependabot.yml            Updates the GitHub Actions, once a month
     ├── ISSUE_TEMPLATE/           The form of a bug report
     ├── pull_request_template.md  The checklist of a pull request
@@ -243,4 +243,4 @@ Scenarios and API calls use these names, and break when they change:
 
 ## Release a version
 
-See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), have an agent run the release review if the release contains several pull requests that change the plugin, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip.
+See [releasing](releasing.md). In short: write the changes under `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), have an agent run the release review if the release contains several pull requests that change the plugin, run the Prepare release workflow, approve the CI of the release pull request, run the integration tests on its branch, and merge it. The merge tags the version and publishes the release with the plugin zip, then puts the files of the zip on the branch `stable`, for the installs from Git.

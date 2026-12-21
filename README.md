@@ -80,6 +80,17 @@ You must be a DSS administrator.
 
 **Install the zip of a release.** The `main` branch can contain changes that are not released yet.
 
+### Install from Git
+
+If your DSS can reach GitHub, you can also install the plugin from Git. Later, you update it without downloading a zip. If the plugin is already in your DSS, see [Update from Git](#update-from-git) instead.
+
+1. In DSS, open **Plugins > Add plugin > Fetch from Git repository**.
+2. In **Repository URL**, enter `https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags.git`. Leave **Development mode** unchecked.
+3. In **Checkout**, type `stable`. **Never leave it empty:** DSS would install `main`, which can contain changes that are not released yet.
+4. Leave **Path in repository** empty, and click **Clone**.
+
+The [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/tree/stable) branch holds the files of the zip of the latest release, and never a pre-release.
+
 ## Quick start
 
 1. In a project, open **Macros**. Under **Project maintenance**, select **Clear Datasets by Tags**.
@@ -95,6 +106,31 @@ You must be a DSS administrator.
 1. Read the [CHANGELOG](CHANGELOG.md): after an update, a scenario or a script can fail, or give another result. From version 1, read [Update from version 1](#update-from-version-1) first.
 2. Download `dss-plugin-clear-datasets-by-tags-<version>.zip` from the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest).
 3. In DSS, open **Plugins > Installed > Clear Datasets by Tags**, and upload the zip.
+
+### Update from Git
+
+1. Read the [CHANGELOG](CHANGELOG.md) first, as for an update with the zip: a scenario or a script can fail, or give another result.
+2. In DSS, open **Plugins > Installed**, and click **Update from repository** next to the plugin.
+3. Check that **Checkout** says `stable`, and click **Confirm Update**.
+
+**If you installed the plugin from the zip,** DSS does not show **Update from repository**, and refuses to install from Git a plugin that is already there. To change to Git and keep the plugin settings, run this once in a Python notebook of DSS, as a DSS administrator:
+
+```python
+import dataiku
+
+plugin = dataiku.api_client().get_plugin("clear-datasets-by-tags")
+plugin.update_from_git(
+    "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags.git", checkout="stable"
+).wait_for_result()
+```
+
+**If you upload a zip after an install from Git,** DSS still shows **Update from repository**, with the last **Checkout** you used. Do not click it, unless you want to go back to Git.
+
+### Go back to an older version
+
+Upload the zip of that version: each [release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases) has its own.
+
+From Git, open the [commits of `stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/commits/stable), each named after its version, and copy the hash of the one you want. Then update from Git, with this hash in **Checkout**. DSS stays on this version until you type `stable` again.
 
 ## Update from version 1
 

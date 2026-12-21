@@ -227,6 +227,10 @@ _Avoid_: deployment, publication
 The zip of the plugin that DSS installs, named after its version.
 _Avoid_: package, build, artifact
 
+**Stable branch**:
+The branch `stable`: the files of the plugin zip of the last release that is not a pre-release, one commit per version. DSS installs the plugin from it, from Git.
+_Avoid_: release branch (the branch of a release pull request), distribution branch
+
 **Notes**:
 What changed in a version: its section of the CHANGELOG, which its release shows. Its sections for users come first, and `For developers`, the changes that users cannot notice, last.
 _Avoid_: changelog (the whole file), release description

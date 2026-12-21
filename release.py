@@ -1,4 +1,4 @@
-"""Release tools: prepare a version, read one, print notes, check a branch and a pull request. See docs/releasing.md.
+"""Release tools: prepare a version, print notes, check a branch, update the stable branch. See docs/releasing.md.
 
 - `uv run python release.py prepare 1.1.0` sets the version in plugin.json, pyproject.toml and the guide link of
   each form intro, and turns the "## Unreleased" section of the CHANGELOG into "## 1.1.0 - <today>". Run `uv lock`
@@ -18,6 +18,9 @@
 - `uv run python release.py check-pull-request main HEAD` fails when the changes of HEAD since it left main change
   the plugin, and not the notes of the next release. The CI runs it on each pull request, but those of a release
   branch and those with the label no-changelog.
+- `uv run python release.py update-stable dist/<plugin zip>` pushes the files of a plugin zip to the stable branch, as
+  a commit named after its version, for the installs from Git. It changes nothing for a pre-release, or when the
+  branch has this version or a newer one. The Release workflow runs it on the zip of the release.
 
 The workflows of .github/workflows run them. Nothing here changes a file until every check has passed.
 """
@@ -25,13 +28,16 @@ The workflows of .github/workflows run them. Nothing here changes a file until e
 import argparse
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 from typing import Callable, NamedTuple, Optional
 
-from build_plugin_zip import PLUGIN_FOLDERS
+from build_plugin_zip import PLUGIN_FOLDERS, REPOSITORY, LinkTarget, with_absolute_links
 
 ROOT = Path(__file__).resolve().parent
 CHANGELOG_FILE = "CHANGELOG.md"
@@ -40,6 +46,9 @@ UNRELEASED = "## Unreleased"
 # The branch of a release pull request is this prefix and the version, such as release/1.1.0. prepare-release.yml
 # names the branch with the same prefix, and ci.yml and release.yml check it.
 RELEASE_BRANCH_PREFIX = "release/"
+# The stable branch: the files of the plugin zip of the last version that is no pre-release, for the installs from Git.
+# See docs/adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md.
+STABLE_BRANCH = "stable"
 # The files and folders of the plugin: what the plugin zip holds, but its README and its license. A pull request that
 # changes them adds to the notes of the next release. A folder ends with "/", for git and for the reader.
 PLUGIN_PATHS = ["plugin.json", *(f"{folder}/" for folder in PLUGIN_FOLDERS)]
@@ -50,8 +59,6 @@ NO_CHANGELOG_LABEL = "no-changelog"
 # A version is X.Y.Z, or X.Y.Z-beta for a pre-release, and nothing else. As in semantic versioning, which Dataiku
 # recommends for a plugin, a number has no leading zero.
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta)?")
-# A relative Markdown link: not a URL, and not an anchor of the same page.
-RELATIVE_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s]+)\)")
 
 
 class VersionPattern(NamedTuple):
@@ -71,24 +78,13 @@ VERSION_PATTERNS = {
 # so that an installed version links the guide of that version. The line goes on after the version.
 FORM_INTRO_FILE = "long-description.md"
 FORM_INTRO_GLOB = f"python-runnables/*/{FORM_INTRO_FILE}"
-GUIDE_URL_PREFIX = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/"
+GUIDE_URL_PREFIX = f"https://github.com/{REPOSITORY}/blob/"
 # The start of the URL of the guide link, after `<p><a href="` at the start of the line, up to the slash after the
 # version. The tests extend it to the end of the URL, so that they read each link that it rewrites, and read the version
 # in its group `version`.
 GUIDE_LINK_START = VersionPattern(
     rf'(?<=^<p><a href="){re.escape(GUIDE_URL_PREFIX)}(?P<version>[^/"]*)/', f"{GUIDE_URL_PREFIX}{{}}/"
 )
-
-
-class LinkTarget(NamedTuple):
-    """The files that the relative links of the notes point to: those of a repository on GitHub, at a ref."""
-
-    repository: str  # On GitHub: owner/name.
-    ref: str  # A tag, a branch or a commit.
-
-    def url(self, path: str) -> str:
-        """Return the URL of a file at the ref, from its path relative to the root of the repository."""
-        return f"https://github.com/{self.repository}/blob/{self.ref}/{path}"
 
 
 class VersionOrder(NamedTuple):
@@ -118,18 +114,26 @@ def parse_version(version: str) -> VersionOrder:
     return VersionOrder(int(match[1]), int(match[2]), int(match[3]), without_beta=not match[4])
 
 
+def parse_plugin_version(plugin_text: str) -> str:
+    """Return the version of the plugin, from the text of its plugin.json.
+
+    :raises ReleaseError: if it is not a version
+    """
+    version: str = json.loads(plugin_text)["version"]
+    try:
+        parse_version(version)
+    except ReleaseError as error:
+        raise ReleaseError(f"plugin.json: {error}") from None
+    return version
+
+
 def read_plugin_version(root: Path) -> str:
     """Return the version of the plugin, from its plugin.json.
 
     :param root: the folder of the repository
     :raises ReleaseError: if it is not a version
     """
-    version: str = json.loads((root / "plugin.json").read_text(encoding="utf-8"))["version"]
-    try:
-        parse_version(version)
-    except ReleaseError as error:
-        raise ReleaseError(f"plugin.json: {error}") from None
-    return version
+    return parse_plugin_version((root / "plugin.json").read_text(encoding="utf-8"))
 
 
 def is_pre_release(version: str) -> bool:
@@ -140,14 +144,22 @@ def is_pre_release(version: str) -> bool:
     return not parse_version(version).without_beta
 
 
-def read_git(root: Path, arguments: list[str], failure: str) -> str:
-    """Run a git command that reads the repository or its remote, and return what it prints.
+def run_git(root: Path, arguments: list[str], failure: str, environment: Optional[dict[str, str]] = None) -> str:
+    """Run a git command, and return what it prints.
 
     :param root: the folder of the repository
     :param failure: the start of the message of the error, such as "Cannot read the tags and branches of origin"
+    :param environment: variables that git gets in addition to those of this process
     :raises ReleaseError: if git fails, with `failure` and what git said
     """
-    result = subprocess.run(["git", *arguments], cwd=root, capture_output=True, encoding="utf-8", check=False)
+    result = subprocess.run(
+        ["git", *arguments],
+        cwd=root,
+        env={**os.environ, **(environment or {})},
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
     if result.returncode != 0:
         raise ReleaseError(f"{failure}: {result.stderr.strip()}")
     return result.stdout
@@ -159,7 +171,7 @@ def read_remote_refs(root: Path, refs: list[str]) -> set[str]:
     :param root: the folder of the repository
     :raises ReleaseError: if git cannot read the refs of origin
     """
-    output = read_git(root, ["ls-remote", "origin", *refs], "Cannot read the tags and branches of origin")
+    output = run_git(root, ["ls-remote", "origin", *refs], "Cannot read the tags and branches of origin")
     # Each line is "<commit>\t<ref>". git matches the end of a ref, so keep only the refs asked for.
     return {line.partition("\t")[2] for line in output.splitlines()} & set(refs)
 
@@ -273,11 +285,6 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
         (root / file_name).write_text(text, encoding="utf-8")
 
 
-def with_absolute_links(notes: str, links: LinkTarget) -> str:
-    """Return notes whose relative links point to the files of `links`, so that they work outside the repository."""
-    return RELATIVE_LINK.sub(lambda match: f"]({links.url(match[1])})", notes)
-
-
 def release_notes(changelog: str, version: str, links: LinkTarget) -> str:
     """Return the notes of a version, its section of the CHANGELOG, with its relative links made absolute.
 
@@ -339,7 +346,7 @@ def read_changelog_at(root: Path, ref: str) -> str:
     :param root: the folder of the git repository
     :raises ReleaseError: if git cannot read it
     """
-    return read_git(root, ["show", f"{ref}:{CHANGELOG_FILE}"], f"Cannot read {CHANGELOG_FILE} at {ref}")
+    return run_git(root, ["show", f"{ref}:{CHANGELOG_FILE}"], f"Cannot read {CHANGELOG_FILE} at {ref}")
 
 
 def check_pull_request(root: Path, base: str, head: str) -> str:
@@ -355,11 +362,11 @@ def check_pull_request(root: Path, base: str, head: str) -> str:
         cannot compare `head` with `base`, or read the CHANGELOG at their merge base or at `head`
     """
     failure = f"Cannot compare {head} with {base}"
-    merge_base = read_git(root, ["merge-base", base, head], failure).strip()
+    merge_base = run_git(root, ["merge-base", base, head], failure).strip()
     # -z: the names as they are, one after the other, even with unusual characters. --no-renames: a file moved out of
     # the plugin is a change of the plugin too.
     arguments = ["diff", "--name-only", "--no-renames", "-z", merge_base, head, "--", *PLUGIN_PATHS]
-    plugin_files = [name for name in read_git(root, arguments, failure).split("\0") if name]
+    plugin_files = [name for name in run_git(root, arguments, failure).split("\0") if name]
     if not plugin_files:
         paths = f"{', '.join(PLUGIN_PATHS[:-1])} or {PLUGIN_PATHS[-1]}"
         return f"The pull request changes nothing in {paths}: its notes of the next release are not checked."
@@ -376,6 +383,64 @@ def check_pull_request(root: Path, base: str, head: str) -> str:
     )
 
 
+def write_tree_of_zip(root: Path, zip_path: Path) -> str:
+    """Store the files of a zip in the repository as a git tree, and return its id.
+
+    It works in a temporary folder with an index of its own: the folder and the index of the repository do not change.
+
+    :param root: the folder of the repository
+    :raises ReleaseError: if git cannot store them
+    """
+    failure = f"Cannot store the files of {zip_path.name}"
+    git_folder = run_git(root, ["rev-parse", "--absolute-git-dir"], failure).strip()
+    with tempfile.TemporaryDirectory() as folder:
+        files = Path(folder, "files")
+        with zipfile.ZipFile(zip_path) as plugin_zip:
+            plugin_zip.extractall(files)
+        environment = {"GIT_DIR": git_folder, "GIT_WORK_TREE": str(files), "GIT_INDEX_FILE": str(Path(folder, "index"))}
+        # Every file as it is: --force adds those that a .gitignore excludes, and git changes no line ending.
+        add = ["-c", "core.autocrlf=false", "-c", "core.safecrlf=false", "add", "--all", "--force", "."]
+        run_git(files, add, failure, environment)
+        return run_git(files, ["write-tree"], failure, environment).strip()
+
+
+def update_stable(root: Path, zip_path: Path) -> str:
+    """Push the files of a plugin zip to the stable branch of origin, as a commit named after the version of the zip.
+
+    The push is never forced: when the branch changed in between, it fails.
+
+    :param root: the folder of the repository, whose files, index and current branch do not change
+    :returns: what it did, or why the branch does not change
+    :raises ReleaseError: if the zip is no plugin zip, or if git fails
+    """
+    try:
+        with zipfile.ZipFile(zip_path) as plugin_zip:
+            plugin_text = plugin_zip.read("plugin.json").decode("utf-8")
+    except (OSError, KeyError, zipfile.BadZipFile) as error:
+        raise ReleaseError(f"Cannot read plugin.json in the plugin zip {zip_path}: {error}") from None
+    version = parse_plugin_version(plugin_text)
+    if is_pre_release(version):
+        return f"{version} is a pre-release: the branch {STABLE_BRANCH} never has one."
+
+    stable_ref = f"refs/heads/{STABLE_BRANCH}"
+    parent = []
+    if read_remote_refs(root, [stable_ref]):
+        failure = f"Cannot read the branch {STABLE_BRANCH} of origin"
+        run_git(root, ["fetch", "--no-tags", "origin", stable_ref], failure)
+        stable_commit = run_git(root, ["rev-parse", "FETCH_HEAD"], failure).strip()
+        stable_version = parse_plugin_version(run_git(root, ["show", f"{stable_commit}:plugin.json"], failure))
+        if stable_version == version:
+            return f"The branch {STABLE_BRANCH} has {version} already: nothing to change."
+        if parse_version(stable_version) > parse_version(version):
+            return f"The branch {STABLE_BRANCH} has {stable_version}, which is newer than {version}: nothing to change."
+        parent = ["-p", stable_commit]
+
+    tree = write_tree_of_zip(root, zip_path)
+    commit = run_git(root, ["commit-tree", tree, *parent, "-m", version], f"Cannot commit {version}").strip()
+    run_git(root, ["push", "origin", f"{commit}:{stable_ref}"], f"Cannot push the branch {STABLE_BRANCH}")
+    return f"The branch {STABLE_BRANCH} now has {version}."
+
+
 def main(argv: Optional[list[str]] = None) -> None:
     """Run the command of the command line, such as prepare, version or notes: `--help` lists them.
 
@@ -383,8 +448,8 @@ def main(argv: Optional[list[str]] = None) -> None:
     :raises SystemExit: with the reason, if the release cannot go on
     """
     parser = argparse.ArgumentParser(
-        description="Prepare a release, read a version, print notes, check a branch or a pull request. "
-        "See docs/releasing.md."
+        description="Prepare a release, read a version, print notes, check a branch or a pull request, update the "
+        "stable branch. See docs/releasing.md."
     )
     commands = parser.add_subparsers(dest="command", required=True)
     prepare_command = commands.add_parser(
@@ -414,6 +479,10 @@ def main(argv: Optional[list[str]] = None) -> None:
     )
     check_pull_request_command.add_argument("base", help="The branch it merges into, such as main, or a commit.")
     check_pull_request_command.add_argument("head", help="Its branch, or a commit, such as HEAD.")
+    update_stable_command = commands.add_parser(
+        "update-stable", help="Push the files of a plugin zip to the stable branch, but not those of a pre-release."
+    )
+    update_stable_command.add_argument("zip", type=Path, help="The plugin zip of a release.")
 
     def run_prepare_command(args: argparse.Namespace) -> str:
         prepare(ROOT, args.version, args.date or datetime.datetime.now(datetime.timezone.utc).date())
@@ -434,6 +503,7 @@ def main(argv: Optional[list[str]] = None) -> None:
         ),
         check_branch_command: lambda args: f"{check_branch(read_changelog(ROOT), args.branch)}\n",
         check_pull_request_command: lambda args: f"{check_pull_request(ROOT, args.base, args.head)}\n",
+        update_stable_command: lambda args: f"{update_stable(ROOT, args.zip)}\n",
     }
     for command, run in runs.items():
         command.set_defaults(run=run)

@@ -2,7 +2,7 @@
 
 How to release a version of the plugin. You run one workflow, Prepare release, which opens the release pull request. You test it, then you merge it: the merge tags the version and publishes its release ([ADR-0003](adr/0003-a-release-is-published-when-its-release-pull-request-is-merged.md)). The words are those of the [glossary](../GLOSSARY.md#releases).
 
-The settings of GitHub that a release needs are applied already: see [GitHub settings](github-settings.md). To know how the two workflows work, read the comments of [`prepare-release.yml`](../.github/workflows/prepare-release.yml) and [`release.yml`](../.github/workflows/release.yml).
+The settings of GitHub that a release needs are applied already, except the ruleset of the branch `stable`, to create once: see [GitHub settings](github-settings.md#the-ruleset-protect-stable). To know how the two workflows work, read the comments of [`prepare-release.yml`](../.github/workflows/prepare-release.yml) and [`release.yml`](../.github/workflows/release.yml).
 
 ## Release a version
 
@@ -70,7 +70,7 @@ The steps:
    - **If a check is red after your edit,** correct the edit on the branch.
 7. **Merge the release pull request,** once every box of its checklist is ticked: **Merge pull request**, then **Confirm merge**.
 
-   - **It worked:** a minute later, the version is under **Releases**, with its plugin zip and its notes. The badge of the README can take a few minutes more.
+   - **It worked:** a minute later, the version is under **Releases**, with its plugin zip and its notes, and the last commit of the branch [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/commits/stable) has its name, unless it is a pre-release. The badge of the README can take a few minutes more.
    - **If the branch is out of date,** do not click **Update branch**: [prepare the version again](#prepare-the-version-again).
    - **If the version is not under Releases,** open **Actions > Release**. If its run is red, [re-run Release](#re-run-release).
 
@@ -87,6 +87,7 @@ Find what you see. Each case has one way out.
 | On the release pull request, the branch is out of date | Do not click **Update branch**: what was merged into `main` would ship untested. [Prepare the version again](#prepare-the-version-again). |
 | An integration test fails | If the test DSS or your config file is the cause, correct it and run the tests again. Otherwise, [prepare the version again](#prepare-the-version-again). |
 | After the merge, the message of Release says to release the next patch version | [Release the next patch version](#release-the-next-patch-version) |
+| After the merge, the version is under Releases, but the step "Update the branch stable" is red | The release is valid. [Re-run Release](#re-run-release) |
 | After the merge, the run of Release is red with another message, or with none | [Re-run Release](#re-run-release) |
 
 ### Prepare the version again
@@ -107,7 +108,8 @@ Nothing is tagged yet, so you can keep the same version.
 
 - **It worked:** the version is under **Releases**.
 - **If the re-run is red for a cause outside the repository,** such as GitHub being down or a download that failed, re-run it later. You have 30 days.
-- **If it is red for a cause in the code or in a workflow,** [release the next patch version](#release-the-next-patch-version).
+- **If only the step "Update the branch stable" is red,** the release is published and valid: [update `stable` yourself](#update-stable-yourself).
+- **If another step is red for a cause in the code or in a workflow,** [release the next patch version](#release-the-next-patch-version).
 
 ### Release the next patch version
 
@@ -117,6 +119,26 @@ A re-run runs the same code again, so it cannot fix a cause in the code or in a 
 2. [Release](#release-a-version) the next patch version, from step 2: `2.2.1` after `2.2.0`, or `2.2.1-beta` after `2.2.0-beta`.
 
 Never release the version that failed, even if it has no tag. If it has one, it is an abandoned version, and its tag stays.
+
+### Update stable yourself
+
+DSS installs the plugin from the branch `stable`, for the administrators who use Git ([ADR-0010](adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md)). Do this only when the Release workflow could not update it, and the version is under **Releases**.
+
+1. If the cause is in the code, fix it on `main`, in a pull request.
+2. On an up-to-date `main`, download the zip of the release, with its version in place of `<version>`:
+
+   ```powershell
+   gh release download <version> --pattern "*.zip" --dir dist --clobber
+   ```
+
+3. Put its files on `stable`:
+
+   ```powershell
+   uv run python release.py update-stable dist/dss-plugin-clear-datasets-by-tags-<version>.zip
+   ```
+
+- **It worked:** it prints "The branch stable now has `<version>`."
+- **If it prints "nothing to change",** the branch has this version already, or a newer one: you are done.
 
 ## While you develop
 

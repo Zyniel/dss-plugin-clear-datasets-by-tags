@@ -412,19 +412,81 @@ def test_the_admin_guide_gives_the_rights_of_the_macro(folder: str) -> None:
 # The plugin zip
 
 
-def test_plugin_zip_builds_next_to_its_script_from_any_folder(tmp_path: Path) -> None:
-    # A copy of the script and of the files at the root: the zip in dist/ stays as it is.
-    repository = tmp_path / "repository"
-    repository.mkdir()
+@pytest.fixture
+def repository(tmp_path: Path) -> Path:
+    """Return a copy of the script and of the files at the root: the zip in dist/ stays as it is."""
+    copy = tmp_path / "repository"
+    copy.mkdir()
     for name in ("build_plugin_zip.py", "plugin.json", "README.md", "LICENSE"):
-        shutil.copy(ROOT / name, repository)
-    version = read_json(ROOT / "plugin.json")["version"]
+        shutil.copy(ROOT / name, copy)
+    return copy
 
-    subprocess.run([sys.executable, str(repository / "build_plugin_zip.py")], cwd=tmp_path, check=True)
 
-    assert not (tmp_path / "dist").exists()
-    with zipfile.ZipFile(repository / "dist" / f"dss-plugin-{PLUGIN_ID}-{version}.zip") as plugin_zip:
+def run_build_script(repository: Path) -> Path:
+    """Build the plugin zip of a copy of the repository, from another folder, and return the path of the zip."""
+    version = read_json(repository / "plugin.json")["version"]
+    subprocess.run([sys.executable, str(repository / "build_plugin_zip.py")], cwd=repository.parent, check=True)
+    return repository / "dist" / f"dss-plugin-{PLUGIN_ID}-{version}.zip"
+
+
+def read_zipped_readme(zip_path: Path) -> str:
+    """Return the text of the README that a plugin zip holds."""
+    with zipfile.ZipFile(zip_path) as plugin_zip:
+        return plugin_zip.read("README.md").decode("utf-8")
+
+
+def test_plugin_zip_builds_next_to_its_script_from_any_folder(repository: Path) -> None:
+    zip_path = run_build_script(repository)
+
+    assert not (repository.parent / "dist").exists()
+    with zipfile.ZipFile(zip_path) as plugin_zip:
         assert "plugin.json" in plugin_zip.namelist()
+
+
+def test_the_readme_of_the_zip_links_the_files_of_its_version_on_github(repository: Path) -> None:
+    plugin_text = (repository / "plugin.json").read_text(encoding="utf-8")
+    version = read_json(repository / "plugin.json")["version"]
+    (repository / "plugin.json").write_text(plugin_text.replace(f'"{version}"', '"9.8.7"'), encoding="utf-8")
+    readme = """# Título
+
+[Guide](docs/guide.md#first-run), [below](#below), [site](https://example.com/a.md), [mail](mailto:a@example.com).
+
+![A recap: 2 tags](docs/images/recap.png)
+
+[![License](docs/images/badge.svg)](LICENSE)
+
+<img src="docs/images/form.png" width="600" alt="The form">
+<img width="600" src="https://example.com/form.png">
+"""
+    (repository / "README.md").write_text(readme, encoding="utf-8")
+
+    zipped_readme = read_zipped_readme(run_build_script(repository))
+
+    # A page opens in GitHub, and an image is the image itself, not the page of GitHub around it.
+    pages = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/9.8.7"
+    images = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/raw/9.8.7"
+    assert zipped_readme.splitlines() == [
+        "# Título",
+        "",
+        f"[Guide]({pages}/docs/guide.md#first-run), [below](#below), [site](https://example.com/a.md), "
+        "[mail](mailto:a@example.com).",
+        "",
+        f"![A recap: 2 tags]({images}/docs/images/recap.png)",
+        "",
+        f"[![License]({images}/docs/images/badge.svg)]({pages}/LICENSE)",
+        "",
+        f'<img src="{images}/docs/images/form.png" width="600" alt="The form">',
+        '<img width="600" src="https://example.com/form.png">',
+    ]
+    assert (repository / "README.md").read_text(encoding="utf-8") == readme
+
+
+def test_the_readme_of_the_zip_has_no_relative_link_or_image_left(repository: Path) -> None:
+    zipped_readme = read_zipped_readme(run_build_script(repository))
+
+    targets = re.findall(r"""\]\(([^)]*)\)|(?:src|href)=["']([^"']*)""", zipped_readme)
+    assert targets
+    assert [target for target in map("".join, targets) if not target.startswith(("https://", "#"))] == []
 
 
 def test_uv_build_stops_and_gives_the_command_that_builds_the_zip() -> None:
