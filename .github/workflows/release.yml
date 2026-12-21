@@ -1,10 +1,11 @@
 name: Release
 
 # Publishes the release of a version when its release pull request is merged into main: tags the merge commit with
-# the version, and publishes the GitHub release with the plugin zip and the notes of the version, in this one run
-# (ADR-0003). GitHub adds the source code of the tag. No step replaces what an earlier run did (ADR-0004), so "Re-run
-# failed jobs" finishes a run that failed for a cause outside the repository: a re-run uses the commit and the
-# ref of the first run. It has no manual start and no trigger on tags. See docs/releasing.md.
+# the version, publishes the GitHub release with the plugin zip and the notes of the version, and puts the files of
+# the zip on the branch stable, for the installs from Git, in this one run (ADR-0003, ADR-0010). GitHub adds the
+# source code of the tag. No step replaces what an earlier run did (ADR-0004), so "Re-run failed jobs" finishes a run
+# that failed for a cause outside the repository: a re-run uses the commit and the ref of the first run. It has no
+# manual start and no trigger on tags. See docs/releasing.md.
 # https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs
 on:
   pull_request:
@@ -95,3 +96,12 @@ jobs:
           # https://github.com/cli/cli/blob/v2.102.0/pkg/cmd/release/create/create.go
           gh release create "$VERSION" dist/*.zip --verify-tag --title "$VERSION" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease="$prerelease"
+      # The files of the plugin zip on the branch stable, for the installs from Git, but not those of a pre-release
+      # (ADR-0010). Last: when it fails, the release is published and valid. The zip is the one of the release: on a
+      # re-run, the checks built another one. A re-run changes nothing if the branch has this version or a newer one.
+      - name: Update the branch stable
+        run: |
+          gh release download "$VERSION" --pattern "*.zip" --dir "$RUNNER_TEMP/release"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          uv run --locked python release.py update-stable "$RUNNER_TEMP"/release/*.zip

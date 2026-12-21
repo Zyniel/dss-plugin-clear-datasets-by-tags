@@ -2,6 +2,18 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
+## Unreleased
+
+### Plugin
+
+- You can install and update the plugin from Git, with only the files of the plugin, and no unreleased change. In DSS, choose **Plugins > Add plugin > Fetch from Git repository**, and type `stable` in **Checkout**. If you leave it empty, DSS installs `main`, which can hold changes that are not released yet. The zip of the release stays the recommended way. See [Install from Git](README.md#install-from-git).
+- The README and the admin guide say how to go back to an older version.
+- The links and the images of the README inside the plugin zip now work: they lead to the pages of its version on GitHub.
+
+### For developers
+
+- The Release workflow ends with a new step: it puts the files of the plugin zip on the branch `stable`, one commit per version, except for a pre-release. It runs the new command `release.py update-stable`. Nobody pushes to this branch by hand, and a new ruleset, "Protect stable", keeps it from being deleted or forced. See [releasing](docs/releasing.md#update-stable-yourself) and [ADR-0010](docs/adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md).
+
 ## 2.1.4 - 2026-12-19
 
 ### Clear Datasets by Tags

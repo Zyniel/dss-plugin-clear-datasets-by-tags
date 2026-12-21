@@ -2,7 +2,7 @@
 
 The settings of the repository on GitHub that a release and the security policy rely on. **They are applied already:** use this page only to check them, or to apply them again. The steps of a release are in [releasing](releasing.md).
 
-Only an administrator of the repository can change them. Run the commands from the root of the repository, in bash or PowerShell. Each setting has two: the first applies it, the second checks it. All were applied on 2026-11-22 (issue #44), and the checks still gave the results below on 2026-12-19.
+Only an administrator of the repository can change them. Run the commands from the root of the repository, in bash or PowerShell. Each setting has two: the first applies it, the second checks it. All but the ruleset "Protect stable", which is newer, were applied on 2026-11-22 (issue #44), and the checks still gave the results below on 2026-12-19.
 
 The rulesets are in `.github/rulesets/`, as the API reads them. To list those of the repository, with their ids:
 
@@ -56,6 +56,24 @@ gh api repos/Zyniel/dss-plugin-clear-datasets-by-tags/rulesets/27543928 --jq '{b
 ```
 
 The check prints `{"bypass_actors":[],"rules":[{"type":"deletion"},{"type":"non_fast_forward"},{"type":"update"}]}`.
+
+## The ruleset "Protect stable"
+
+DSS installs the plugin from the branch `stable`, for the administrators who use Git ([ADR-0010](adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md)). Nobody deletes this branch, or forces a push on it, not even you.
+
+**Never push to `stable` by hand.** The Release workflow updates it, or the command of [releasing](releasing.md#update-stable-yourself). The ruleset cannot check it: a rule that asks for a pull request would refuse the push of the workflow too.
+
+The first command creates the ruleset. Run it once: if the ruleset exists, GitHub refuses it, since its name is taken, and changes nothing.
+
+```powershell
+gh api --method POST repos/Zyniel/dss-plugin-clear-datasets-by-tags/rulesets --input .github/rulesets/protect-stable.json
+```
+
+```powershell
+gh api repos/Zyniel/dss-plugin-clear-datasets-by-tags/rules/branches/stable --jq '[.[].type]'
+```
+
+The check prints `["deletion","non_fast_forward"]`, in any order.
 
 ## No rule against creating a tag
 

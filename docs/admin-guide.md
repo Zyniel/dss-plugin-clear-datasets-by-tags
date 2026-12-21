@@ -42,6 +42,17 @@ You must be a DSS administrator.
 
 **Install the zip of a release.** The `main` branch can contain changes that are not released yet.
 
+### Install from Git
+
+If your DSS can reach GitHub, you can also install the plugin from Git. Later, you update it without downloading a zip.
+
+1. In DSS, open **Plugins > Add plugin > Fetch from Git repository**.
+2. In **Repository URL**, enter `https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags.git`. Leave **Development mode** unchecked.
+3. In **Checkout**, type `stable`. **Never leave it empty:** DSS would install `main`, which can contain changes that are not released yet.
+4. Leave **Path in repository** empty, and click **Clone**.
+
+The [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/tree/stable) branch holds the files of the zip of the latest release, and never a pre-release.
+
 ## Update
 
 You must be a DSS administrator.
@@ -51,6 +62,20 @@ You must be a DSS administrator.
 3. In DSS, open **Plugins > Installed > Clear Datasets by Tags**, and upload the zip.
 
 **After an update, the form still shows each user the values of their last run.** To get the new defaults, they click **Reset to default**, then enter their tags again.
+
+### Update from Git
+
+If you installed the plugin from Git, open **Plugins > Installed**, and click **Update from repository** next to the plugin. Check that **Checkout** says `stable`, and click **Confirm Update**.
+
+You can also change from the zip to Git: follow [Install from Git](#install-from-git). The plugin settings stay.
+
+**If you upload a zip after an install from Git,** DSS still shows **Update from repository**, with the last **Checkout** you used. Do not click it, unless you want to go back to Git.
+
+### Go back to an older version
+
+Upload the zip of that version: each [release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases) has its own.
+
+From Git, open the [commits of `stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/commits/stable), each named after its version, and copy the hash of the one you want. Then update from Git, with this hash in **Checkout**. DSS stays on this version until you type `stable` again.
 
 ## Plugin settings
 

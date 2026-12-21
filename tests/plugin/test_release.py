@@ -1,18 +1,21 @@
-"""Tests of release.py at its command line: prepare a version, read one, print notes, check a branch and a pull request.
+"""Tests of release.py at its command line: prepare a version, read one, print notes, check a pull request, and more.
 
 The Release workflow reads the version of the plugin, and whether a version is a pre-release: it publishes the
 version of the plugin, as a pre-release when it is one. The notes are those of a version, or the notes
 of the next release, which a release branch must not have, and which a pull request that changes the plugin adds to.
+The stable branch gets the files of the plugin zip of each version, but not of a pre-release.
 The tests run a copy of release.py, and of the script it imports, in a copy of the files a release changes, as the
 workflows run it: a git repository whose remote origin holds the tags and branches of the versions. See
 docs/releasing.md.
 """
 
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -616,6 +619,156 @@ def test_the_check_of_a_pull_request_fails_when_git_cannot_compare_its_commits(p
 
     assert result.returncode == 1
     assert result.stderr.startswith("error: Cannot compare no-such-branch with main: fatal: ")
+
+
+@pytest.fixture
+def release_repo(repo: Path) -> Path:
+    """Return the copy of the repository on main, pushed to origin, with the git identity that the workflow sets."""
+    run_git(repo, "config", "user.name", "Tests")
+    run_git(repo, "config", "user.email", "tests@example.com")
+    commit_all(repo, "main")
+    run_git(repo, "push", "origin", "main")
+    return repo
+
+
+def make_plugin_zip(repo: Path, version: str, files: dict[str, str]) -> Path:
+    """Write a plugin zip of a version next to the copy of the repository, with its plugin.json and these files."""
+    zip_path = repo.parent / f"plugin-{version}.zip"
+    with zipfile.ZipFile(zip_path, "w") as plugin_zip:
+        for name, text in {"plugin.json": json.dumps({"version": version}), **files}.items():
+            plugin_zip.writestr(name, text)
+    return zip_path
+
+
+def run_update_stable(repo: Path, zip_path: Path) -> subprocess.CompletedProcess[str]:
+    """Run `release.py update-stable`, as the Release workflow runs it with the zip of the release."""
+    return run_release(repo, "update-stable", str(zip_path))
+
+
+def read_origin(repo: Path, *arguments: str) -> str:
+    """Return what a git command prints in the origin of the copy of the repository."""
+    origin = repo.parent / "origin.git"
+    return subprocess.run(["git", *arguments], cwd=origin, capture_output=True, encoding="utf-8", check=True).stdout
+
+
+def read_stable_versions(repo: Path) -> list[str]:
+    """Return the message of each commit of the branch stable of origin, the last one first."""
+    return read_origin(repo, "log", "--format=%B%x00", "stable").replace("\n", "").split("\0")[:-1]
+
+
+def read_stable_files(repo: Path) -> dict[str, str]:
+    """Return the text of each file of the branch stable of origin, by its path."""
+    names = read_origin(repo, "ls-tree", "-r", "--name-only", "stable").splitlines()
+    return {name: read_origin(repo, "show", f"stable:{name}") for name in names}
+
+
+def read_status(repo: Path) -> str:
+    """Return the branch, the staged changes and the other changes of the copy, but the bytecode that Python writes."""
+    command = [
+        "git",
+        "status",
+        "--porcelain",
+        "--branch",
+        "--untracked-files=all",
+        "--",
+        ":(exclude,glob)**/__pycache__/**",
+    ]
+    return subprocess.run(command, cwd=repo, capture_output=True, encoding="utf-8", check=True).stdout
+
+
+def test_the_first_update_creates_stable_with_exactly_the_files_of_the_zip(release_repo: Path) -> None:
+    files = {"README.md": "# Título\r\n", "python-lib/core/a.py": "A = 1\n", ".gitignore": "*.py\n"}
+
+    result = run_update_stable(release_repo, make_plugin_zip(release_repo, "1.1.0", files))
+
+    assert (result.returncode, result.stdout) == (0, "The branch stable now has 1.1.0.\n")
+    assert read_stable_versions(release_repo) == ["1.1.0"]
+    assert read_stable_files(release_repo).keys() == {"plugin.json", *files}
+    # The bytes too: git changes no line ending.
+    assert read_origin(release_repo, "cat-file", "-s", "stable:README.md") == "11\n"
+
+
+def test_the_next_version_adds_a_commit_and_removes_the_files_it_no_longer_has(release_repo: Path) -> None:
+    run_update_stable(release_repo, make_plugin_zip(release_repo, "1.1.0", {"LICENSE": "MIT\n", "old.py": "1\n"}))
+
+    result = run_update_stable(release_repo, make_plugin_zip(release_repo, "1.10.0", {"LICENSE": "MIT\n"}))
+
+    assert (result.returncode, result.stdout) == (0, "The branch stable now has 1.10.0.\n")
+    assert read_stable_versions(release_repo) == ["1.10.0", "1.1.0"]
+    assert read_stable_files(release_repo) == {"plugin.json": '{"version": "1.10.0"}', "LICENSE": "MIT\n"}
+
+
+@pytest.mark.parametrize(
+    ("version", "message"),
+    [
+        ("1.10.0", "The branch stable has 1.10.0 already: nothing to change.\n"),
+        ("1.9.0", "The branch stable has 1.10.0, which is newer than 1.9.0: nothing to change.\n"),
+        ("2.0.0-beta", "2.0.0-beta is a pre-release: the branch stable never has one.\n"),
+    ],
+    ids=["same version", "older version", "pre-release"],
+)
+def test_a_version_that_stable_must_not_get_changes_nothing_and_succeeds(
+    release_repo: Path, version: str, message: str
+) -> None:
+    run_update_stable(release_repo, make_plugin_zip(release_repo, "1.10.0", {"LICENSE": "MIT\n"}))
+
+    result = run_update_stable(release_repo, make_plugin_zip(release_repo, version, {"LICENSE": "Changed\n"}))
+
+    assert (result.returncode, result.stdout) == (0, message)
+    assert read_stable_versions(release_repo) == ["1.10.0"]
+    assert read_stable_files(release_repo)["LICENSE"] == "MIT\n"
+
+
+def test_a_pre_release_does_not_create_stable(release_repo: Path) -> None:
+    result = run_update_stable(release_repo, make_plugin_zip(release_repo, "1.1.0-beta", {}))
+
+    assert result.returncode == 0
+    assert read_origin(release_repo, "branch", "--format=%(refname:short)") == "main\n"
+
+
+def test_an_update_of_stable_leaves_the_folder_and_the_branch_as_they_were(release_repo: Path) -> None:
+    # A change that is staged, one that is not, and a new file: the update of the branch keeps them all.
+    write_copied_file(release_repo, "CHANGELOG.md", "Staged\n")
+    run_git(release_repo, "add", "CHANGELOG.md")
+    write_copied_file(release_repo, "plugin.json", "{}\n")
+    write_copied_file(release_repo, "new.txt", "New\n")
+    files = read_copied_files(release_repo)
+    status = read_status(release_repo)
+
+    result = run_update_stable(release_repo, make_plugin_zip(release_repo, "1.1.0", {"LICENSE": "MIT\n"}))
+
+    assert result.returncode == 0
+    assert read_copied_files(release_repo) == files
+    assert read_status(release_repo) == status
+
+
+def test_the_update_of_stable_fails_when_it_cannot_read_origin(release_repo: Path) -> None:
+    run_git(release_repo, "remote", "set-url", "origin", str(release_repo.parent / "no-such-repository"))
+
+    result = run_update_stable(release_repo, make_plugin_zip(release_repo, "1.1.0", {}))
+
+    assert result.returncode == 1
+    assert result.stderr.startswith("error: Cannot read the tags and branches of origin: fatal: ")
+
+
+def test_the_update_of_stable_fails_when_origin_refuses_the_push(release_repo: Path) -> None:
+    hook = release_repo.parent / "origin.git" / "hooks" / "pre-receive"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_bytes(b"#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+
+    result = run_update_stable(release_repo, make_plugin_zip(release_repo, "1.1.0", {}))
+
+    assert result.returncode == 1
+    assert result.stderr.startswith("error: Cannot push the branch stable: ")
+
+
+def test_a_file_that_is_no_plugin_zip_is_refused(release_repo: Path) -> None:
+    result = run_update_stable(release_repo, release_repo / "plugin.json")
+
+    assert result.returncode == 1
+    assert result.stderr.startswith("error: Cannot read plugin.json in the plugin zip ")
+    assert "Traceback" not in result.stderr
 
 
 def test_the_command_line_reports_an_error_without_a_traceback(repo: Path) -> None:
