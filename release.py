@@ -1,4 +1,4 @@
-"""Release tools: prepare a version, read one, print notes, check a pull request, and more. See docs/releasing.md.
+"""Release tools: prepare a version, print notes, check a branch, update the stable branch. See docs/releasing.md.
 
 - `uv run python release.py prepare 1.1.0` sets the version in plugin.json, pyproject.toml and the guide link of
   each form intro, and turns the "## Unreleased" section of the CHANGELOG into "## 1.1.0 - <today>". Run `uv lock`

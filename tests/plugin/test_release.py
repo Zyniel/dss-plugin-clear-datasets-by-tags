@@ -1,4 +1,4 @@
-"""Tests of release.py at its command line: prepare a version, read one, print notes, check a pull request, and more.
+"""Tests of release.py at its command line: prepare a version, print notes, check a branch, update the stable branch.
 
 The Release workflow reads the version of the plugin, and whether a version is a pre-release: it publishes the
 version of the plugin, as a pre-release when it is one. The notes are those of a version, or the notes
@@ -110,9 +110,9 @@ def pull_request(repo: Path) -> Path:
     return repo
 
 
-def run_git(folder: Path, *arguments: str) -> None:
-    """Run a git command in a folder, and fail the test if it fails."""
-    subprocess.run(["git", *arguments], cwd=folder, capture_output=True, check=True)
+def run_git(folder: Path, *arguments: str) -> str:
+    """Run a git command in a folder, and return what it prints. Fail the test if it fails."""
+    return subprocess.run(["git", *arguments], cwd=folder, capture_output=True, encoding="utf-8", check=True).stdout
 
 
 def commit_all(repo: Path, message: str) -> None:
@@ -647,8 +647,7 @@ def run_update_stable(repo: Path, zip_path: Path) -> subprocess.CompletedProcess
 
 def read_origin(repo: Path, *arguments: str) -> str:
     """Return what a git command prints in the origin of the copy of the repository."""
-    origin = repo.parent / "origin.git"
-    return subprocess.run(["git", *arguments], cwd=origin, capture_output=True, encoding="utf-8", check=True).stdout
+    return run_git(repo.parent / "origin.git", *arguments)
 
 
 def read_stable_versions(repo: Path) -> list[str]:
@@ -664,16 +663,8 @@ def read_stable_files(repo: Path) -> dict[str, str]:
 
 def read_status(repo: Path) -> str:
     """Return the branch, the staged changes and the other changes of the copy, but the bytecode that Python writes."""
-    command = [
-        "git",
-        "status",
-        "--porcelain",
-        "--branch",
-        "--untracked-files=all",
-        "--",
-        ":(exclude,glob)**/__pycache__/**",
-    ]
-    return subprocess.run(command, cwd=repo, capture_output=True, encoding="utf-8", check=True).stdout
+    bytecode = ":(exclude,glob)**/__pycache__/**"
+    return run_git(repo, "status", "--porcelain", "--branch", "--untracked-files=all", "--", bytecode)
 
 
 def test_the_first_update_creates_stable_with_exactly_the_files_of_the_zip(release_repo: Path) -> None:

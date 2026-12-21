@@ -133,7 +133,7 @@ To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](
 ├── LICENSE                       MIT License
 ├── build_plugin_zip.py           Builds the zip to install in DSS
 ├── check.py                      Runs the checks of the CI
-├── release.py                    Prepares a release, reads a version, prints notes, checks a pull request, updates the stable branch
+├── release.py                    Prepares a release, reads a version, prints notes, checks a branch and a pull request, updates the stable branch
 ├── pyproject.toml                Development tools and their settings
 ├── uv.lock                       Exact versions of the tools
 ├── .python-version               Python 3.9, the version DSS 13 runs
