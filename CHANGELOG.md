@@ -2,7 +2,7 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
-## Unreleased
+## 2.1.5 - 2026-12-21
 
 ### Plugin
 
