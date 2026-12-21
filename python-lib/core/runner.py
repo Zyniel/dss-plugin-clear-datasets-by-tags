@@ -200,7 +200,7 @@ def run_macro(
     :param client: client from dataiku.api_client(), acting as the user who runs the macro
     :param open_dataset: returns a dataiku.Dataset of this project from its name, for the summary dataset
     :param log_wait_seconds: pause after the last log line. DSS stops reading the log of a macro as
-        soon as it returns, and a DSS 13.4.4 run lost the long RECAP_JSON line that way.
+        soon as it returns, and a run once lost the long RECAP_JSON line that way.
     :param plugin_config: the plugin settings, with the AG Grid a recap opened outside DSS loads
     :raises ValueError: if the form is not valid, before anything changes
     :raises RunBlockedError: in a real run, if a blocker stops it, before anything changes

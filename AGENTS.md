@@ -42,7 +42,7 @@ Name the branch after what it holds: `claude/<issue>-<short-name>`, with the num
 
 ### Dataiku behaviour
 
-What the Dataiku docs say about macros, scenarios and the API, with links, and what only a real DSS showed: `docs/verification.md`. Read it before searching the Dataiku docs, and add what you look up.
+What the Dataiku docs say about macros, scenarios and the API, with links, and what only a real DSS showed: `docs/verification.md`. Read it before searching the Dataiku docs, and add what you look up. Name the version of DSS as `docs/writing.md` says, in "The voice".
 
 ### Agents in a release
 

@@ -30,7 +30,7 @@ body:
     id: dss-version
     attributes:
       label: DSS version
-      placeholder: "13.4.4"
+      placeholder: "13.x.y"
     validations:
       required: true
   - type: dropdown
