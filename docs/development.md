@@ -84,7 +84,7 @@ To try the zip, [install it](../README.md#install) on a test DSS, or [update](..
 | [Decisions](adr/) | Know why a choice that is hard to reverse was made: one ADR for each. |
 | [Add a macro](adding-a-macro.md) | Add a macro or a variant, step by step. |
 | [The design of a recap](recap-design.md) | Know how a recap looks: its parts, in order, what each one shows, and its colours. |
-| [Writing the docs](writing.md) | Write or review a page: the voice, the reader of each page, and the exceptions to keep. |
+| [Writing the docs](writing.md) | Write or review a page: the voice, the reader of each page, and what to leave out. |
 | [Integration tests](integration-tests.md) | Run the macros on a real DSS, as an administrator, an editor and a reader. |
 | [Verification](verification.md) | Know what the tests prove, what the Dataiku docs say, and what was checked on a real DSS. |
 | [Screenshots](screenshots.md) | Take the screenshots of the README again, on a test DSS. |

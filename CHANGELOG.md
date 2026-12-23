@@ -8,6 +8,10 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 - The steps to install and update the plugin are now only in the [README](README.md#install), which comes with the plugin. The [admin guide](docs/admin-guide.md) links to them.
 
+### For developers
+
+- The docs and these notes have rules on what to leave out: see [writing the docs](docs/writing.md#what-to-leave-out) and [releasing](docs/releasing.md#while-you-develop).
+
 ## 2.1.6 - 2026-12-23
 
 ### Plugin
