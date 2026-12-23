@@ -1,6 +1,6 @@
 # Writing the docs
 
-How to write a page that is short and easy to read, for whoever writes or reviews one: the voice, the reader of each page, and what to leave out. The ADRs, the glossary, the notes of the released versions and the pages for agents keep their own style, but for the version of DSS, which every page names as [the voice](#the-voice) says. The notes of the next release follow [While you develop](releasing.md#while-you-develop).
+How to write a page that is short and easy to read, for whoever writes or reviews one: the voice, the steps, the reader of each page, and what to leave out. The ADRs, the glossary, the notes of the released versions and the pages for agents keep their own style, but for the version of DSS, which every page names as [the voice](#the-voice) says. The notes of the next release follow [While you develop](releasing.md#while-you-develop).
 
 ## The voice
 
@@ -14,6 +14,24 @@ The reader knows DSS: datasets, tags, recipes, scenarios. They have never seen t
 - Write short sentences, with common words.
 - Write "DSS 13 or later", never an exact version, such as 13.x.y, in the comments of the code and the notes too. For what DSS does, write "DSS".
 
+## The steps
+
+Write steps as the [Dataiku docs](https://doc.dataiku.com/dss/latest/plugins/installing.html) do. The reader has DSS open, and does one line, then the next.
+
+- One step is one action on the screen: open a page, select an item, fill in a field, or click a button. Two actions stay together only when they are one gesture, such as "type a tag, and press Enter".
+- Name each screen and each button as DSS does.
+- Give every action, the small ones too, such as closing the recap to see the form again.
+- Put a warning in a note of its own, before the step where the danger is.
+
+> Before: To clear, uncheck **Simulate**, and run the macro again.
+
+> After:
+>
+> 1. Click **Close**.
+> 2. Select the macro again.
+> 3. Uncheck **Simulate**.
+> 4. Click **Run macro**.
+
 ## The reader of each page
 
 A page is for one reader, and says first what this reader must do.
@@ -26,6 +44,8 @@ A page is for one reader, and says first what this reader must do.
 | The admin guide | A DSS administrator, who decides whether to install the plugin | The same |
 | Install and update | A DSS administrator, who has DSS open and does one step after the other | The same |
 | The other pages | Whoever works on the code | Those of the [glossary](../../GLOSSARY.md) |
+
+The README speaks of this plugin alone: what it does, its limits, who made it and where to get support. It does not compare the plugin with DSS or with another plugin.
 
 In the first five, write "the tags you entered", not "the form tags". `tests/plugin/test_docs.py` fails when a page of its list `PAGES_FOR_USERS` uses one of five internal words, such as "form tag". The list has all these pages: when you write a new one, add it.
 

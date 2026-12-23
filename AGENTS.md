@@ -31,14 +31,19 @@ Python conventions that ruff cannot check, for writing or reviewing code: `CODIN
 A piece of work is one branch and one pull request into `main`, so that `main` can be released after each merge:
 
 - **An issue on its own.**
-- **A whole code spec,** one that changes the Python code of the plugin beyond its comments and docstrings. Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together.
-- **A ticket of another spec,** such as a spec of the docs, when it is complete on its own.
+- **A whole spec,** of the code or of the docs. Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together. Open its pull request as a draft with the first ticket, so that the maintainer reads the result on GitHub as it grows.
 
 Name the branch after what it holds: `claude/<issue>-<short-name>`, with the number of the spec for an integration branch, and no number when there is no issue. An integration branch gets its name when you create it, any other before its first push: `git branch -m <name>` renames the branch of the session. A branch that gets no pull request keeps its name, such as that of a subagent, `prototype/…` or `research/…`, and so does a branch of the maintainer, `feat/…`, `fix/…` or `chore/…`. The prefix `release/` is for Prepare release alone: the merge of such a branch starts the Release workflow.
 
 ### Checks
 
 `uv run python check.py` runs the checks of the CI and prints the output of those that fail. Run it before each commit. Before a pull request that changes the code DSS runs, also run the integration tests on the test DSS: see `docs/dev/integration-tests.md`, "When to run them".
+
+### Docs
+
+Before you write or review a page for people, read `docs/dev/writing.md`: the voice, the steps, the reader of each page, and what to leave out.
+
+A spec that reshapes the README or a guide starts from a draft of that page: push it to the integration branch, give the maintainer its link on GitHub, and wait for their approval before `/to-tickets`.
 
 ### Dataiku behaviour
 
