@@ -107,6 +107,8 @@ Then [finish the update](#finish-the-update).
 
 ## Go back to an older version
 
+First, do the steps to follow before each [update](#update): an older version can also make a scenario or a script fail, or give another result.
+
 If you use the zip:
 
 1. Open the [releases](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases) on GitHub, and find the version you want.
@@ -124,7 +126,7 @@ DSS then stays on this version. To get the updates again, update from Git with `
 
 For a plugin installed from the zip, DSS does not show **Update from repository**, and refuses to install the plugin again from Git. A script makes the change, and keeps the plugin settings:
 
-1. Read the [CHANGELOG](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/main/CHANGELOG.md), as before each [update](#update): the script installs the latest release.
+1. Do the steps to follow before each [update](#update): the script installs the latest release.
 2. As a DSS administrator, create a Python notebook in any project.
 3. Paste this code, and run it once:
 
