@@ -46,7 +46,7 @@ Read the message first. When a run ends in error, DSS shows only its message, no
 
 `Nothing was cleared.` means that the macro stopped, because it could not check which datasets are shared, or which ones have no recipe. The user guide says [what to do](user-guide.md#if-something-goes-wrong).
 
-If the step failed and the summary dataset has no row, the run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which. There is one exception, the first message above: with `Summary not written to dataset`, a real run did clear the datasets.
+If the step failed and the summary dataset has no row, the run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which. The one exception is the first message above.
 
 ### After an update
 

@@ -112,6 +112,8 @@ A dataset that is not in the recap does not have the tags in "Included Tags", wr
 
 If the message gives the number of a tag, such as `"Excluded Tags": the quote of tag 2 is not closed.`, fix this tag: "tag 2" is the second one in the field. The macro does not guess, because a missing quote can turn two excluded tags into one that no dataset has. Nothing would be protected.
 
+The message can also say what the tag holds:
+
 - The tag "holds a tab": you pasted a row of a spreadsheet. Paste a column, or put commas between the tags.
 - The tag "holds a line break": it starts with a double quote, and its line has no closing one. If the closing quote is missing, add it. If the tag goes on to the next line, put it on one line.
 - The tag "holds an invisible character": delete it, and type it by hand.

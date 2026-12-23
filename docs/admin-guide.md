@@ -32,7 +32,7 @@ To review what the macros ask DSS for, see [the calls that they make](architectu
 
 ## Install and update
 
-**Before you update,** read the [CHANGELOG](../CHANGELOG.md): a scenario or a script can fail, or give another result.
+Before you update, read the [CHANGELOG](../CHANGELOG.md): **a scenario or a script can fail, or give another result**.
 
 The steps are in the README, for the zip and for Git: [install](../README.md#install), [update](../README.md#update), and [go back to an older version](../README.md#go-back-to-an-older-version).
 

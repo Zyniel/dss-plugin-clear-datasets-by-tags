@@ -78,7 +78,7 @@ You must be a DSS administrator.
 2. In DSS, open **Plugins > Add plugin > Upload**, and select the zip. DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
 3. Keep the default settings, unless your network blocks the internet or you want to use your own copy of AG Grid, the library that draws the interactive table: see [plugin settings](docs/admin-guide.md#plugin-settings).
 
-Install the zip of a release. The `main` branch can contain changes that are not released yet.
+Do not install a zip of the `main` branch: it can contain changes that are not released yet.
 
 ### Install from Git
 
