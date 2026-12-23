@@ -72,7 +72,7 @@ uv run python build_plugin_zip.py
 
 It prints the path of the zip, `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. The zip holds only what DSS needs: `plugin.json`, `README.md`, `LICENSE`, `python-lib/` and `python-runnables/`. The links of its `README.md` lead to the files of the version on GitHub, since the zip has no docs.
 
-To try the zip, [install it](admin-guide.md#install) on a test DSS, or [update](admin-guide.md#update) the plugin that is there. It replaces the plugin for every user of that DSS.
+To try the zip, [install it](../README.md#install) on a test DSS, or [update](../README.md#update) the plugin that is there. It replaces the plugin for every user of that DSS.
 
 ## The pages
 

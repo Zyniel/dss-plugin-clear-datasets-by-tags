@@ -2,6 +2,12 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
+## Unreleased
+
+### Plugin
+
+- The steps to install and update the plugin are now only in the [README](README.md#install), which comes with the plugin. The [admin guide](docs/admin-guide.md) links to them.
+
 ## 2.1.6 - 2026-12-23
 
 ### Plugin
