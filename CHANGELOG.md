@@ -7,7 +7,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 ### Plugin
 
 - The steps to install the plugin, update it or go back to an older version are now on a page of their own, [Install and update](docs/install.md), one action per step, with how to uninstall it. The README and the [admin guide](docs/admin-guide.md) link to it.
-- The README says when to use the plugin rather than the macro of DSS that deletes datasets by tag, what the macros cannot do, and where to get support.
+- The README says when to use the plugin, what the macros cannot do, and where to get support.
 
 ### For developers
 

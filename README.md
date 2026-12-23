@@ -13,12 +13,8 @@
 
 ## When to use it
 
-DSS already has a macro that finds datasets by tag, and deletes them. This plugin clears their data, and keeps the datasets, with their schemas and their settings. Use it to:
-
-- empty your working datasets all at once, by hand or each night from a scenario, then build them again from the Flow;
-- see how a project uses its tags, and correct them.
-
-To delete the datasets themselves, use [the macro of DSS](https://doc.dataiku.com/dss/latest/operations/macros.html).
+- Empty your working datasets all at once, by hand or each night from a scenario. The datasets stay, with their schemas and their settings, and only their data goes.
+- See how a project uses its tags, and correct them.
 
 ## The macros
 
