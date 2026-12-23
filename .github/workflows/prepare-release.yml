@@ -4,7 +4,7 @@ name: Prepare release
 # it in every file and turns the "## Unreleased" section of the CHANGELOG into the section of the version. Then the
 # workflow runs the checks, and opens the release pull request release/<version>, with its checklist and its notes.
 # GitHub holds the CI run of that pull request until the maintainer approves it: a pull request that the token of a
-# workflow opens starts no run by itself. Merging it releases the version: see release.yml and docs/releasing.md.
+# workflow opens starts no run by itself. Merging it releases the version: see release.yml and docs/dev/releasing.md.
 # https://docs.github.com/en/actions/concepts/security/github_token
 on:
   workflow_dispatch:
@@ -55,7 +55,7 @@ jobs:
           docs="https://github.com/$GITHUB_REPOSITORY/blob/$BRANCH/docs"
           {
             echo "Prepared by the Prepare release workflow. Merging it tags \`$VERSION\` and publishes its release,"
-            echo "as the [runbook]($docs/releasing.md#release-a-version) says. While it is open, merge nothing else"
+            echo "as the [runbook]($docs/dev/releasing.md#release-a-version) says. While it is open, merge nothing else"
             echo "into \`main\`."
             echo
             echo "## Before merging"
@@ -69,7 +69,7 @@ jobs:
             echo "  release contains several pull requests that change the plugin: \`plugin.json\`,"
             echo "  \`python-lib/\` or \`python-runnables/\`. Otherwise, tick this box."
             echo "- [ ] **The integration tests** pass on this branch, on the test DSS, with \`install_plugin: true\`:"
-            echo "  see [integration tests]($docs/integration-tests.md)."
+            echo "  see [integration tests]($docs/dev/integration-tests.md)."
             echo "- [ ] **The notes** below read well. To change them, edit the section of \`$VERSION\` in"
             echo "  \`CHANGELOG.md\` on this branch."
             echo

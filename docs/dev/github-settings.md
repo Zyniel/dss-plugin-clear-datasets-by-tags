@@ -45,7 +45,7 @@ The check prints the bypass actors and the rules of `protect-main.json`: no bypa
 
 ## The ruleset "Protect release tags"
 
-Its id is 27543928. Nobody deletes, moves or forces a tag, not even you, since it has no bypass ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
+Its id is 27543928. Nobody deletes, moves or forces a tag, not even you, since it has no bypass ([ADR-0004](../adr/0004-a-released-version-never-changes.md)).
 
 ```powershell
 gh api --method PUT repos/Zyniel/dss-plugin-clear-datasets-by-tags/rulesets/27543928 --input .github/rulesets/protect-release-tags.json
@@ -59,7 +59,7 @@ The check prints `{"bypass_actors":[],"rules":[{"type":"deletion"},{"type":"non_
 
 ## The ruleset "Protect stable"
 
-DSS installs the plugin from the branch `stable`, for the administrators who use Git ([ADR-0010](adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md)). Nobody deletes this branch, or forces a push on it, not even you.
+DSS installs the plugin from the branch `stable`, for the administrators who use Git ([ADR-0010](../adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md)). Nobody deletes this branch, or forces a push on it, not even you.
 
 **Never push to `stable` by hand.** The Release workflow updates it, or the command of [releasing](releasing.md#update-stable-yourself). The ruleset cannot check it: a rule that asks for a pull request would refuse the push of the workflow too.
 
@@ -86,7 +86,7 @@ GitHub does not accept GitHub Actions as the bypass actor of such a rule. We tri
 
 ## Private vulnerability reporting
 
-The [security policy](../.github/SECURITY.md) relies on it.
+The [security policy](../../.github/SECURITY.md) relies on it.
 
 ```powershell
 gh api --method PUT repos/Zyniel/dss-plugin-clear-datasets-by-tags/private-vulnerability-reporting

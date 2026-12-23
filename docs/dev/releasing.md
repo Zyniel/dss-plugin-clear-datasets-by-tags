@@ -1,8 +1,8 @@
 # Releasing
 
-How to release a version of the plugin. You run one workflow, Prepare release, which opens the release pull request. You test it, then you merge it: the merge tags the version and publishes its release ([ADR-0003](adr/0003-a-release-is-published-when-its-release-pull-request-is-merged.md)). The words are those of the [glossary](../GLOSSARY.md#releases).
+How to release a version of the plugin. You run one workflow, Prepare release, which opens the release pull request. You test it, then you merge it: the merge tags the version and publishes its release ([ADR-0003](../adr/0003-a-release-is-published-when-its-release-pull-request-is-merged.md)). The words are those of the [glossary](../../GLOSSARY.md#releases).
 
-The settings of GitHub that a release needs are applied already, except the ruleset of the branch `stable`, to create once: see [GitHub settings](github-settings.md#the-ruleset-protect-stable). To know how the two workflows work, read the comments of [`prepare-release.yml`](../.github/workflows/prepare-release.yml) and [`release.yml`](../.github/workflows/release.yml).
+The settings of GitHub that a release needs are applied already, except the ruleset of the branch `stable`, to create once: see [GitHub settings](github-settings.md#the-ruleset-protect-stable). To know how the two workflows work, read the comments of [`prepare-release.yml`](../../.github/workflows/prepare-release.yml) and [`release.yml`](../../.github/workflows/release.yml).
 
 ## Release a version
 
@@ -11,11 +11,11 @@ Release once `main` holds a change that users can notice in DSS. Changes to the 
 Two rules protect a release:
 
 - **While the release pull request is open, merge nothing else into `main`,** not even a pull request of Dependabot. It would ship untested.
-- **Never push a tag, and never publish with "Draft a new release" on GitHub.** The Release workflow does both. Nobody can delete a tag, so the version it names would be abandoned ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
+- **Never push a tag, and never publish with "Draft a new release" on GitHub.** The Release workflow does both. Nobody can delete a tag, so the version it names would be abandoned ([ADR-0004](../adr/0004-a-released-version-never-changes.md)).
 
 The steps say what you see when they worked. If you see something else, go to [If something fails](#if-something-fails).
 
-1. Choose the version. Read the notes of the next release, `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), and count from the last release:
+1. Choose the version. Read the notes of the next release, `## Unreleased` in the [CHANGELOG](../../CHANGELOG.md), and count from the last release:
 
    | The notes have | The next version | After `2.1.3` |
    |---|---|---|
@@ -23,8 +23,8 @@ The steps say what you see when they worked. If you see something else, go to [I
    | A new feature | Add 1 to the second number | `2.2.0` |
    | A change that can break a scenario or a script | Add 1 to the first number | `3.0.0` |
 
-   For a pre-release, add `-beta`, such as `2.2.0-beta`. After it, the version planned is the same one without `-beta`: `2.2.0`. If you choose another version than the one planned, first record why in an ADR, as [ADR-0008](adr/0008-2-1-0-follows-2-0-0-beta-and-2-0-0-is-never-released.md) does for 2.1.0.
-2. Run the release review, only if the release contains several pull requests that change the plugin: `plugin.json`, `python-lib/` or `python-runnables/`. A single one already had its own review ([ADR-0009](adr/0009-the-release-review-runs-only-for-several-pull-requests-that-change-the-plugin.md)). To count them, with the version of the last release, such as `2.1.3`, in place of `<last version>`:
+   For a pre-release, add `-beta`, such as `2.2.0-beta`. After it, the version planned is the same one without `-beta`: `2.2.0`. If you choose another version than the one planned, first record why in an ADR, as [ADR-0008](../adr/0008-2-1-0-follows-2-0-0-beta-and-2-0-0-is-never-released.md) does for 2.1.0.
+2. Run the release review, only if the release contains several pull requests that change the plugin: `plugin.json`, `python-lib/` or `python-runnables/`. A single one already had its own review ([ADR-0009](../adr/0009-the-release-review-runs-only-for-several-pull-requests-that-change-the-plugin.md)). To count them, with the version of the last release, such as `2.1.3`, in place of `<last version>`:
 
    ```powershell
    git fetch origin
@@ -96,7 +96,7 @@ Nothing is tagged yet, so you can keep the same version.
 
 1. In **Actions > Release**, open the red run, then its red step: the log shows the cause.
 2. If its message says to release the next patch version, [do that](#release-the-next-patch-version): a re-run cannot help.
-3. Otherwise, choose **Re-run jobs > Re-run failed jobs**, then **Re-run jobs** ([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)). A re-run is safe: it never replaces the tag or the release if they exist ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
+3. Otherwise, choose **Re-run jobs > Re-run failed jobs**, then **Re-run jobs** ([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)). A re-run is safe: it never replaces the tag or the release if they exist ([ADR-0004](../adr/0004-a-released-version-never-changes.md)).
 
 - It worked: the version is under **Releases**.
 - If the re-run is red for a cause outside the repository, such as GitHub being down or a download that failed, re-run it later. You have 30 days.
@@ -105,7 +105,7 @@ Nothing is tagged yet, so you can keep the same version.
 
 ### Release the next patch version
 
-A re-run runs the same code again, so it cannot fix a cause in the code or in a workflow ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
+A re-run runs the same code again, so it cannot fix a cause in the code or in a workflow ([ADR-0004](../adr/0004-a-released-version-never-changes.md)).
 
 1. Fix the cause on `main`, in a pull request. In the CHANGELOG, this pull request also moves the entries of the version that failed back under `## Unreleased`, so that the next version publishes them. Keep the heading of the version that failed, with one sentence under it, such as "Never released: the next version has its changes." Without this sentence, the CI is red.
 2. [Release](#release-a-version) the next patch version, from step 2: `2.2.1` after `2.2.0`, or `2.2.1-beta` after `2.2.0-beta`.
@@ -114,7 +114,7 @@ Never release the version that failed, even if it has no tag. If it has one, it 
 
 ### Update stable yourself
 
-DSS installs the plugin from the branch `stable`, for the administrators who use Git ([ADR-0010](adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md)). Do this only when the Release workflow could not update it, and the version is under **Releases**.
+DSS installs the plugin from the branch `stable`, for the administrators who use Git ([ADR-0010](../adr/0010-a-branch-that-each-release-updates-serves-the-installs-from-git.md)). Do this only when the Release workflow could not update it, and the version is under **Releases**.
 
 1. If the cause is in the code, fix it on `main`, in a pull request.
 2. On an up-to-date `main`, download the zip of the release, with its version in place of `<version>`:
@@ -134,7 +134,7 @@ DSS installs the plugin from the branch `stable`, for the administrators who use
 
 ## While you develop
 
-The notes of the next release are in the [CHANGELOG](../CHANGELOG.md), under `## Unreleased` at the top. If the section is not there, create it: yours is the first change after a release.
+The notes of the next release are in the [CHANGELOG](../../CHANGELOG.md), under `## Unreleased` at the top. If the section is not there, create it: yours is the first change after a release.
 
 - A change that users can notice goes into a section for users, such as `### Every macro` or the section of a macro. Say what changes for them, and what they must do.
 - A change that users cannot notice goes into `### For developers`, the last section: one short line at most for the whole pull request. Say what changes for someone who works on the code: a command, a convention or a workflow. Do not list the functions, the helpers or the tests that changed: the pull request has them.
@@ -152,4 +152,4 @@ uv run python release.py check-pull-request origin/main HEAD
 
 To see these notes as the release will show them, open a run in **Actions > CI**: they are on its **Summary** page.
 
-The [pull request template](../.github/pull_request_template.md) lists what else a pull request needs.
+The [pull request template](../../.github/pull_request_template.md) lists what else a pull request needs.

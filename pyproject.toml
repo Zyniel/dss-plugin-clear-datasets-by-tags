@@ -10,9 +10,9 @@ dependencies = []
 [dependency-groups]
 # mypy 2 can no longer check code against Python 3.9, the version DSS 13 runs.
 dev = ["mypy>=1.19,<2", "pytest", "ruff"]
-# The DSS API client, only for the integration tests on a real DSS 13: see docs/integration-tests.md.
+# The DSS API client, only for the integration tests on a real DSS 13: see docs/dev/integration-tests.md.
 integration = ["dataiku-api-client>=13.4,<14"]
-# Playwright, which downloads its own Chromium, and Pillow, only for the screenshot tests: see docs/screenshots.md.
+# Playwright, which downloads its own Chromium, and Pillow, only for the screenshot tests: see docs/dev/screenshots.md.
 # The last versions for Python 3.9: Playwright 1.61 and Pillow 12 need Python 3.10, and greenlet 3.2.5, which
 # Playwright needs, has no wheel for Python 3.9 on Windows. The lock file then has one version of each: every refresh
 # has the same Chromium.

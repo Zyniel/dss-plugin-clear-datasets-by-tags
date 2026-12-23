@@ -94,7 +94,7 @@ def save_to_summary_dataset(
 
 
 def finish_page(page: RecapPage, record: RunRecord, notices: list[Banner]) -> RecapPage:
-    """Return the page of the macro with what every recap shows, as docs/recap-design.md lists it.
+    """Return the page of the macro with what every recap shows, as docs/dev/recap-design.md lists it.
 
     The notices show after the banners of the macro of their colour, and the banners of the problems after the
     notices: recap/html.py sorts them. The "Duration" figure comes after the figures of the macro. The JSON recap

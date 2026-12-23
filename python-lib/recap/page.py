@@ -14,7 +14,7 @@ Each macro fills a RecapPage. recap/html.py lays it out the same way for every m
 from collections.abc import Sequence
 from typing import Any, NamedTuple, Optional
 
-# Colours of statuses, chips and banners: see docs/recap-design.md.
+# Colours of statuses, chips and banners: see docs/dev/recap-design.md.
 TONE_SUCCESS = "success"  # Green.
 TONE_DANGER = "danger"  # Red.
 TONE_PENDING = "pending"  # Blue.
@@ -137,7 +137,7 @@ class RecapPage(NamedTuple):
     table: Table
     json_recap: dict[str, Any]  # The recap as JSON data, for the hidden block read by the API.
     # The notices of the run, then the banners of its problems. The runner sets them (core/runner.py), not the macro:
-    # in each colour, they show after the banners of the macro, as docs/recap-design.md lists them.
+    # in each colour, they show after the banners of the macro, as docs/dev/recap-design.md lists them.
     notices: Sequence[Banner] = ()
     problem_banners: Sequence[Banner] = ()
     options: Sequence[Option] = ()  # The options of the form of the run, in its order.

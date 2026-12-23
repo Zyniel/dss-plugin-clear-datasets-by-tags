@@ -1,6 +1,6 @@
 """Helpers of the integration tests: fill a scratch project, run a macro and read its recap, on a real DSS.
 
-Each function takes handles of the DSS API client (`dataikuapi`). See docs/integration-tests.md.
+Each function takes handles of the DSS API client (`dataikuapi`). See docs/dev/integration-tests.md.
 """
 
 import contextlib

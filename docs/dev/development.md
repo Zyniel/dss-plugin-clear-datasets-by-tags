@@ -60,16 +60,16 @@ uv run python build_plugin_zip.py
 
 It prints the path of the zip, `dist/dss-plugin-clear-datasets-by-tags-<version>.zip`. The zip holds only what DSS needs: `plugin.json`, `README.md`, `LICENSE`, `python-lib/` and `python-runnables/`. The links of its `README.md` lead to the files of the version on GitHub, since the zip has no docs.
 
-To try the zip, [install it](../README.md#install) on a test DSS, or [update](../README.md#update) the plugin that is there. It replaces the plugin for every user of that DSS.
+To try the zip, [install it](../../README.md#install) on a test DSS, or [update](../../README.md#update) the plugin that is there. It replaces the plugin for every user of that DSS.
 
 ## The pages
 
 | Page | What it is for |
 |---|---|
 | [Architecture](architecture.md) | Know how the code is split, the import rules and the steps of a run. Read it before the code. |
-| [Coding standards](../CODING_STANDARDS.md) | Follow the Python conventions that ruff cannot check. |
-| [Glossary](../GLOSSARY.md) | Use the same words in the code and in these pages. |
-| [Decisions](adr/) | Know why a choice that is hard to reverse was made: one ADR for each. |
+| [Coding standards](../../CODING_STANDARDS.md) | Follow the Python conventions that ruff cannot check. |
+| [Glossary](../../GLOSSARY.md) | Use the same words in the code and in these pages. |
+| [Decisions](../adr/) | Know why a choice that is hard to reverse was made: one ADR for each. |
 | [Add a macro](adding-a-macro.md) | Add a macro or a variant, step by step. |
 | [The design of a recap](recap-design.md) | Know how a recap looks: its parts, in order, what each one shows, and its colours. |
 | [Writing the docs](writing.md) | Write or review a page: the voice, the reader of each page, and what to leave out. |
@@ -78,16 +78,16 @@ To try the zip, [install it](../README.md#install) on a test DSS, or [update](..
 | [Screenshots](screenshots.md) | Take the screenshots of the README again, on a test DSS. |
 | [Releasing](releasing.md) | Release a version. |
 | [GitHub settings](github-settings.md) | Check the settings of the repository on GitHub, or apply them again. |
-| [Contributing](../.github/CONTRIBUTING.md) | Report a bug, or open a pull request. |
-| [Security policy](../.github/SECURITY.md) | Report a vulnerability. |
-| [AGENTS.md](../AGENTS.md) and [`docs/agents/`](agents/) | Tell a coding agent what to read, what to run, and what it must not do. |
+| [Contributing](../../.github/CONTRIBUTING.md) | Report a bug, or open a pull request. |
+| [Security policy](../../.github/SECURITY.md) | Report a vulnerability. |
+| [AGENTS.md](../../AGENTS.md) and [`docs/agents/`](../agents/) | Tell a coding agent what to read, what to run, and what it must not do. |
 
 ## Repository layout
 
 - `python-lib/`: all the code, which you can test without DSS. The [architecture](architecture.md#the-map-of-the-packages) says what each file does.
 - `python-runnables/`: the macros as DSS sees them, one folder per macro or variant. `runnable.json` is its form, `long-description.md` the text at the top of this form, if any, and `runnable.py` its entry point.
 - `tests/`: see [the tests](#the-tests).
-- `docs/`: the pages, with the guides of each macro in `macros/`, the decisions in `adr/` and the images of the README in `images/`.
+- `docs/`: the pages, with the guides of each macro in `macros/`, the pages for developers in `dev/`, the decisions in `adr/`, the pages for agents in `agents/` and the images of the README in `images/`.
 - `.github/`: the workflows, the rulesets, and the forms of an issue and of a pull request.
 - `.claude/`: the settings of Claude Code, for everyone who uses it. They make uv copy its files, which avoids a warning about hardlinks.
 
@@ -127,7 +127,7 @@ The CI runs `check.py` on each pull request, and on `main` after each merge. To 
 
 To test on a newer Python than 3.13, change `NEWER_PYTHON` in `check.py`, the matrix of `.github/workflows/ci.yml`, and the required checks of `main` in `.github/rulesets/protect-main.json`. Then apply this ruleset on GitHub, as [GitHub settings](github-settings.md#the-ruleset-protect-main) says. A required check that has no job any more blocks every merge.
 
-Two more workflows release a version: [`prepare-release.yml`](../.github/workflows/prepare-release.yml) and [`release.yml`](../.github/workflows/release.yml). To use them, follow [releasing](releasing.md).
+Two more workflows release a version: [`prepare-release.yml`](../../.github/workflows/prepare-release.yml) and [`release.yml`](../../.github/workflows/release.yml). To use them, follow [releasing](releasing.md).
 
 ## After a merge
 
@@ -161,7 +161,7 @@ For example, to add an option to the Clear Datasets by Tags macro:
 1. The code: in `python-lib/macros/clear_datasets_by_tags/clearing.py`, add it to `OPTION_DEFAULTS` and `OPTION_LABELS`. Choose a safe default: a run that gives no value, or a wrong one, takes it without an error.
 2. The forms: add it at the same place in the `runnable.json` of the macro and of its variant, in `python-runnables/clear-datasets-by-tags/` and `python-runnables/clear-datasets-by-tags-csv/`. The default and the label are the same as in the code.
 3. The tests: add it to `OPTION_PARAMS` in `tests/macros/clear_datasets_by_tags/test_form.py`, and test what it does.
-4. The docs: add it to the user guide and the automation guide of the macro, to the settings in [the design of a recap](recap-design.md), and to the [CHANGELOG](../CHANGELOG.md).
+4. The docs: add it to the user guide and the automation guide of the macro, to the settings in [the design of a recap](recap-design.md), and to the [CHANGELOG](../../CHANGELOG.md).
 
 The options of the "Run" and "Summary" sections are in `core/options.py`: every macro that has the section shares them.
 

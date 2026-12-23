@@ -1,6 +1,6 @@
 # The design of a recap
 
-How the HTML recap of every macro looks: the order of its parts, where each one is, what it shows, and its colours. It is the spec of a recap: a Spec review checks a diff against it, as [AGENTS.md](../AGENTS.md) says. A user guide says what to do with a recap.
+How the HTML recap of every macro looks: the order of its parts, where each one is, what it shows, and its colours. It is the spec of a recap: a Spec review checks a diff against it, as [AGENTS.md](../../AGENTS.md) says. A user guide says what to do with a recap.
 
 ## The parts, in order
 

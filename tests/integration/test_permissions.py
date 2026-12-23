@@ -1,6 +1,6 @@
 """Who sees and runs each macro, with users who are not DSS administrators.
 
-Rows 8, 13, 22 and 24 of docs/verification.md.
+Rows 8, 13, 22 and 24 of docs/dev/verification.md.
 
 These tests need the API keys of an editor and a reader in the config file. Without them, they are skipped.
 """

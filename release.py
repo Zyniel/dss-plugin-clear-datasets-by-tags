@@ -1,4 +1,4 @@
-"""Release tools: prepare a version, print notes, check a branch, update the stable branch. See docs/releasing.md.
+"""Release tools: prepare a version, print notes, check a branch, update the stable branch. See docs/dev/releasing.md.
 
 - `uv run python release.py prepare 1.1.0` sets the version in plugin.json, in its documentation link too, in
   pyproject.toml and in the guide link of each form intro, and turns the "## Unreleased" section of the CHANGELOG into
@@ -462,7 +462,7 @@ def main(argv: Optional[list[str]] = None) -> None:
     """
     parser = argparse.ArgumentParser(
         description="Prepare a release, read a version, print notes, check a branch or a pull request, update the "
-        "stable branch. See docs/releasing.md."
+        "stable branch. See docs/dev/releasing.md."
     )
     commands = parser.add_subparsers(dest="command", required=True)
     prepare_command = commands.add_parser(

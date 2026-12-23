@@ -3,7 +3,7 @@
 A refresh builds them on the test DSS, runs the macros on SALES through the API, checks the results below, and
 deletes the projects at the end. The datasets and their tags are those of the screenshots first taken by hand.
 When a change of the plugin changes a result on purpose, change the expected results and the README captions
-together: see docs/screenshots.md.
+together: see docs/dev/screenshots.md.
 
 A refresh never touches a project it did not make: it marks each project it creates with a project variable, and
 checks the mark before it deletes one. Each function takes handles of the DSS API client (`dataikuapi`), as the
@@ -348,7 +348,7 @@ class ReadmeMacro(NamedTuple):
     expected: Results
     read_results: Callable[[dict[str, Any]], Results]
     # The images of the README: the form and the recap. A variant shows only its form, as long as its recap is the same
-    # as that of its macro: see docs/screenshots.md.
+    # as that of its macro: see docs/dev/screenshots.md.
     images: list[str]
 
 

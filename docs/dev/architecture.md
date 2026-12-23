@@ -73,7 +73,7 @@ Share code when a second macro needs it, not before. When two macros of differen
 
 ### The variants
 
-A variant does the same work as a macro, from another form. For example, the form of the Clear Datasets by Tags (CSV) macro takes tag texts. A variant is in the package of its macro, and has its own folder in `python-runnables`: see [ADR-0007](adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
+A variant does the same work as a macro, from another form. For example, the form of the Clear Datasets by Tags (CSV) macro takes tag texts. A variant is in the package of its macro, and has its own folder in `python-runnables`: see [ADR-0007](../adr/0007-a-macro-package-holds-a-macro-and-its-variants.md).
 
 ## What a macro provides
 

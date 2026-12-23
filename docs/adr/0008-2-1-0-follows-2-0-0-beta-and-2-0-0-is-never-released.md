@@ -1,6 +1,6 @@
 # 2.1.0 follows 2.0.0-beta, and 2.0.0 is never released
 
-After 2.0.0-beta, the Clear Datasets by Tags macro changed again: its tag texts moved to a variant, the Clear Datasets by Tags (CSV) macro, which refuses a call that 2.0.0-beta accepted, and the recap of every macro got a new layout. A released version never changes (ADR-0004), so they could not join 2.0.0-beta. On 2026-12-06, the maintainer chose to release them as 2.1.0, without `-beta`: the variant and the new recap are new features since 2.0.0-beta, `Y` in the [runbook](../releasing.md), and 2.1.0 needs no change to the release process. 2.1.0 is the first version 2 without `-beta`. 2.0.0 is never released.
+After 2.0.0-beta, the Clear Datasets by Tags macro changed again: its tag texts moved to a variant, the Clear Datasets by Tags (CSV) macro, which refuses a call that 2.0.0-beta accepted, and the recap of every macro got a new layout. A released version never changes (ADR-0004), so they could not join 2.0.0-beta. On 2026-12-06, the maintainer chose to release them as 2.1.0, without `-beta`: the variant and the new recap are new features since 2.0.0-beta, `Y` in the [runbook](../dev/releasing.md), and 2.1.0 needs no change to the release process. 2.1.0 is the first version 2 without `-beta`. 2.0.0 is never released.
 
 ## Considered options
 

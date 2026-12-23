@@ -24,7 +24,7 @@ Create the package `python-lib/macros/drop_old_partitions/`:
 | `partitions.py`, or another name that says the work | The work, for `run()`. |
 | `recap.py` | What the recap and the summary dataset hold, for the other methods. |
 
-Follow the [coding standards](../CODING_STANDARDS.md) and [the import rules](architecture.md#the-import-rules), which also say where to put code that two macros need. Use the code that all macros share, in `core` and `recap`: [the map of the packages](architecture.md#the-map-of-the-packages) says what each file does.
+Follow the [coding standards](../../CODING_STANDARDS.md) and [the import rules](architecture.md#the-import-rules), which also say where to put code that two macros need. Use the code that all macros share, in `core` and `recap`: [the map of the packages](architecture.md#the-map-of-the-packages) says what each file does.
 
 ### The work
 
@@ -61,7 +61,7 @@ A macro that changes data simulates by default: it has the parameter `simulate`,
 
 The copy has the right `permissions`: `WRITE_CONF` for users who can write in the project, `READ_CONF` for those who can read it.
 
-The tests check the rest, and the rules of your own parameters. A form has no `paramsPythonSetup`: see [ADR-0005](adr/0005-category-tags-are-typed-not-picked-from-a-list.md).
+The tests check the rest, and the rules of your own parameters. A form has no `paramsPythonSetup`: see [ADR-0005](../adr/0005-category-tags-are-typed-not-picked-from-a-list.md).
 
 ### The form intro
 
@@ -96,7 +96,7 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
 ## 6. The documentation
 
-1. The guides: write `docs/macros/drop-old-partitions/user-guide.md` and, if the macro runs in scenarios, `automation.md`, as [Writing the docs](writing.md) says. Add their paths to `PAGES_FOR_USERS` in `tests/plugin/test_docs.py`, and a row for each to the "Documentation" table of the [README](../README.md#documentation).
+1. The guides: write `docs/macros/drop-old-partitions/user-guide.md` and, if the macro runs in scenarios, `automation.md`, as [Writing the docs](writing.md) says. Add their paths to `PAGES_FOR_USERS` in `tests/plugin/test_docs.py`, and a row for each to the "Documentation" table of the [README](../../README.md#documentation).
 2. The README: add a section `### Drop Old Partitions` to "The macros", with the image of its recap, then the image of its form in a folded block, "The form". The [refresh of the screenshots](screenshots.md) takes both on a test DSS: `recap.png` and `form.png`, in `docs/images/drop-old-partitions/`. Before you run it, change `tests/screenshots/demo_projects.py`:
    - add to `SALES_DATASETS` the datasets that the recap must show;
    - write the form of the run, and the results that the README states: a `NamedTuple`, added to `Results`, and the function that reads them from the JSON recap. The refresh fills only the types of fields that `fill_form()`, in `tests/screenshots/dss_ui.py`, lists: for another type, extend it;
@@ -104,9 +104,9 @@ Copy `python-runnables/clear-datasets-by-tags/runnable.py` into `python-runnable
 
    After the refresh, write the captions and the alt texts from these results.
 3. The bug report form: add the name of the macro to the "Macro" list of `.github/ISSUE_TEMPLATE/bug_report.yml`.
-4. The admin guide: add the macro to its [rights table](admin-guide.md#rights). If it changes data, also say in [Before you install](admin-guide.md#before-you-install) what it can lose, and what it never touches.
+4. The admin guide: add the macro to its [rights table](../admin-guide.md#rights). If it changes data, also say in [Before you install](../admin-guide.md#before-you-install) what it can lose, and what it never touches.
 5. [The design of a recap](recap-design.md): add a section for the recap of the macro, with its banners, figures, settings and table. Then add its [statuses](recap-design.md#the-statuses), each with its colour and its icon.
-6. The [CHANGELOG](../CHANGELOG.md): describe the macro in the notes of the next release.
+6. The [CHANGELOG](../../CHANGELOG.md): describe the macro in the notes of the next release.
 
 ## 7. The check on DSS
 
@@ -124,8 +124,8 @@ Follow these steps for a macro that does the same work as another one, from anot
 3. The form and the entry point: follow steps 3 and 4, in `python-runnables/<id of the variant>/`. Start from the files of its macro, and give the variant its own `meta.displayOrderRank`. In `runnable.py`, use the instance of the variant in place of `MACRO`.
 4. The tests and the check on DSS: follow steps 5 and 7, with the tests in the folder of its macro.
 5. The documentation:
-   - The guides of its macro describe the variant too, and so do their rows in the "Documentation" table of the [README](../README.md#documentation).
+   - The guides of its macro describe the variant too, and so do their rows in the "Documentation" table of the [README](../../README.md#documentation).
    - The README has a section for the variant, with the image of its form, which the refresh of step 6 takes. It shows its recap only when this recap gains or loses a part, compared with the recap of its macro: see [screenshots](screenshots.md).
-   - The [rights table](admin-guide.md#rights) of the admin guide names it next to its macro. For a macro that changes data, [Before you install](admin-guide.md#before-you-install) names it too.
+   - The [rights table](../admin-guide.md#rights) of the admin guide names it next to its macro. For a macro that changes data, [Before you install](../admin-guide.md#before-you-install) names it too.
    - The "Macro" list of the bug report form has its name, after the name of its macro.
-   - The [CHANGELOG](../CHANGELOG.md) describes it in the notes of the next release.
+   - The [CHANGELOG](../../CHANGELOG.md) describes it in the notes of the next release.

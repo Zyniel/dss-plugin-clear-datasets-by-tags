@@ -159,7 +159,7 @@ If you miss one, the step or the script fails after the update, and clears nothi
 | [Admin guide](docs/admin-guide.md) | For DSS administrators: the main risk, who can run each macro, the plugin settings, and how to find out who cleared what. |
 | [CHANGELOG](CHANGELOG.md) | What changes in each version, and what to do before you update. |
 
-To work on the code, start with the [development page](docs/development.md): it lists all the other pages.
+To work on the code, start with the [development page](docs/dev/development.md): it lists all the other pages.
 
 ## Contributing
 

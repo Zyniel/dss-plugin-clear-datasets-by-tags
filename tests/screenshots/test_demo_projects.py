@@ -1,4 +1,4 @@
-"""The guard of the demo projects of the README screenshots, on the test DSS: see docs/screenshots.md.
+"""The guard of the demo projects of the README screenshots, on the test DSS: see docs/dev/screenshots.md.
 
 It is tested on scratch projects of the integration tests: they stand for a project with a demo key. The refresh
 test creates the demo projects and checks their results: see test_readme_screenshots.py.
