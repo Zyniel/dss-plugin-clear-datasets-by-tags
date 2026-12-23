@@ -9,7 +9,7 @@ The reader knows DSS: datasets, tags, recipes, scenarios. They have never seen t
 - Say "you".
 - Start with what to do. Keep the reason short, and put it after.
 - Put a danger first, before the details around it.
-- Use bold text only for a danger, and for the names of the screens, the buttons and the options that the reader uses. Do not open a paragraph or the items of a list with it: when everything is bold, nobody sees the danger.
+- Use bold text only for a danger, and for the names of the screens, the buttons and the options that the reader uses. Do not open a paragraph or an item of a list with it, unless it is a danger: when everything is bold, nobody sees the danger.
 - Open a paragraph with a statement, not a question: "If a dataset is missing, see...", not "A dataset is missing? See...". A heading can be a question that the reader has, such as "Why was a dataset skipped?".
 - Write short sentences, with common words.
 - Write "DSS 13 or later", never an exact version, such as 13.x.y, in the comments of the code and the notes too. For what DSS does, write "DSS".
@@ -48,7 +48,7 @@ If you review a page, do not ask for a detail that these rules leave out. To ask
 
 ## Before and after
 
-The words of the reader, and what to do, not what the screen already shows:
+Use the words of the reader and say what to do, not what the screen already shows:
 
 > Before: one row per form tag: the included tags, unless "Include" is "All datasets", and the excluded tags, the tags on no dataset first. It gives the list of the tag, "On no dataset" or "On datasets", the datasets of the project with the tag, then the selected datasets with the tag in each status of the figures. A dataset can carry several tags, so these counts do not add up to the figures.
 

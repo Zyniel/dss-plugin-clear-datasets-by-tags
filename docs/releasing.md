@@ -142,12 +142,12 @@ DSS installs the plugin from the branch `stable`, for the administrators who use
 
 ## While you develop
 
-Describe each change in the notes of the next release: in the [CHANGELOG](../CHANGELOG.md), under `## Unreleased` at the top. If the section is not there, create it: yours is the first change after a release.
+The notes of the next release are in the [CHANGELOG](../CHANGELOG.md), under `## Unreleased` at the top. If the section is not there, create it: yours is the first change after a release.
 
 - A change that users can notice goes into a section for users, such as `### Every macro` or the section of a macro. Say what changes for them, and what they must do.
 - A change that users cannot notice goes into `### For developers`, the last section: one short line at most for the whole pull request. Say what changes for someone who works on the code: a command, a convention or a workflow. Do not list the functions, the helpers or the tests that changed: the pull request has them.
 - A pull request that changes the plugin adds to these notes, but for the two cases of the label `no-changelog`, below. If users notice nothing, and no command, convention or workflow changes, its line says what was reworked, such as "The code that draws a recap is simpler."
-- A pull request that changes nothing of all this, such as one that only adds a test or corrects a page, adds nothing.
+- A pull request that users do not notice, and that changes neither the plugin nor a command, a convention or a workflow, adds nothing. For example, it only adds a test, or corrects a page.
 - Say what the next release changes compared with the last release, not what your commit changes. If your change makes an earlier entry false, rewrite that entry.
 
 Do not rewrite the notes of a released version. Only their links change, when a page moves.
