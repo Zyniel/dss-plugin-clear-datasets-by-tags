@@ -69,7 +69,7 @@ Keep the default settings, unless your network blocks the internet or you want t
 **After an update, a scenario or a script can fail, or give another result.** So before each update:
 
 1. In **Plugins > Installed > Clear Datasets by Tags**, open the **Usages** tab: it lists the projects that use the plugin. It may not show the scenarios that run a macro.
-2. Note the scenarios and the scripts that run a macro, to check them after the update.
+2. Note the scenarios and the scripts that run a macro. **Turn off the triggers of those that clear data,** so that none runs before you check it.
 3. Read the [CHANGELOG](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/main/CHANGELOG.md), in each version after yours.
 4. If you have version 1, follow [Update from version 1](#update-from-version-1).
 
@@ -100,8 +100,10 @@ Then [finish the update](#finish-the-update).
 ### Finish the update
 
 1. [Check the plugin](#check-the-plugin): it has the new version.
-2. Run a simulation from the scenarios and the scripts you noted, or read their next run.
-3. Tell the users of the macros to click **Reset to default** in the form, then to enter their tags again. Until then, the form shows the values of their last run, not the new defaults.
+2. In each scenario step and each script that clears data, check **Simulate**: in a script, set `simulate` to `True`.
+3. Run it, and read the recap: it shows what a real run would clear.
+4. If the recap is right, uncheck **Simulate**, and turn the triggers on again.
+5. Tell the users of the macros to click **Reset to default** in the form, then to enter their tags again. Until then, the form shows the values of their last run, not the new defaults.
 
 ## Go back to an older version
 
