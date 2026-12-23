@@ -13,6 +13,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 - `release.py prepare` also writes the version in the documentation link, `meta.url` of `plugin.json`, and refuses a `plugin.json` where this link is missing, repeated or written otherwise. `VERSION_PATTERNS` now gives a list of patterns for each file, which `replace_versions()`, in place of `replace_version()`, applies. `FILE_URL_PREFIX` replaces `GUIDE_URL_PREFIX`.
 - Each `runnable.json` has a new field, `meta.displayOrderRank`: the place of the macro on the page of the plugin. A test checks that the ranks count from 1, in the alphabetical order of the labels. [Add a macro](docs/adding-a-macro.md#3-the-form) says how to set it, and [verification](docs/verification.md) says what the Dataiku docs give for the link, that they do not describe the rank, and that neither was tried on a DSS.
+- [Add a macro](docs/adding-a-macro.md#3-the-form) says which icon to choose for a macro. [Verification](docs/verification.md) says which screens of DSS show the icons, and why the page of the plugin can show another icon for the clearing macros.
 
 ## 2.1.5 - 2026-12-21
 
