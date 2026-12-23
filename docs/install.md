@@ -102,7 +102,7 @@ Then [finish the update](#finish-the-update).
 1. [Check the plugin](#check-the-plugin): it has the new version.
 2. In each scenario step and each script that clears data, check **Simulate**: in a script, set `simulate` to `True`.
 3. Run it, and read the recap: it shows what a real run would clear.
-4. If the recap is right, uncheck **Simulate**, and turn the triggers on again.
+4. If the recap is right, uncheck **Simulate**, or set `simulate` back to `False`, and turn the triggers on again.
 5. Tell the users of the macros to click **Reset to default** in the form, then to enter their tags again. Until then, the form shows the values of their last run, not the new defaults.
 
 ## Go back to an older version
