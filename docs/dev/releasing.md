@@ -142,7 +142,7 @@ The notes of the next release are in the [CHANGELOG](../../CHANGELOG.md), under 
 - A pull request that users do not notice, and that changes neither the plugin nor a command, a convention or a workflow, adds nothing. For example, it only adds a test, or corrects a page.
 - Say what the next release changes compared with the last release, not what your commit changes. If your change makes an earlier entry false, rewrite that entry.
 
-Do not rewrite the notes of a released version. Only their links change, when a page moves.
+Do not rewrite the notes of a released version. Only their links and the paths of the pages change, when a page moves.
 
 The CI checks these notes when a pull request changes the plugin: `plugin.json`, `python-lib/` or `python-runnables/`. Without a change to them, the check "Lint, types and plugin zip" is red. If an entry already describes your change, or if you changed only comments and docstrings, put the label `no-changelog` on the pull request instead. To check your commits before you push:
 
