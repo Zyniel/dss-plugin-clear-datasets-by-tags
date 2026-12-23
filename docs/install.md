@@ -1,6 +1,6 @@
 # Install and update
 
-How to install the plugin on DSS, update it, or go back to an older version.
+How to install the plugin on DSS, update it, go back to an older version, or uninstall it.
 
 - [Before you start](#before-you-start)
 - [Install](#install): [from the zip](#install-from-the-zip) or [from Git](#install-from-git)
@@ -8,13 +8,14 @@ How to install the plugin on DSS, update it, or go back to an older version.
 - [Go back to an older version](#go-back-to-an-older-version)
 - [Change from the zip to Git](#change-from-the-zip-to-git)
 - [Update from version 1](#update-from-version-1)
+- [Uninstall](#uninstall)
 
 ## Before you start
 
 You need:
 
 - DSS 13 or later.
-- An account of DSS administrator: DSS lets nobody else install a plugin.
+- An account of DSS administrator.
 
 The plugin needs no code environment and no extra package. The [admin guide](admin-guide.md) gives its risks and the rights that its macros need.
 
@@ -30,7 +31,7 @@ There are two ways:
 ### Install from the zip
 
 1. Open the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest) on GitHub.
-2. Under **Assets**, download `dss-plugin-clear-datasets-by-tags-<version>.zip`. Do not take **Source code (zip)**: it is not the plugin zip.
+2. Under **Assets**, download `dss-plugin-clear-datasets-by-tags-<version>.zip`. Do not take **Source code (zip)**, or a zip of the `main` branch: they are not the plugin zip, and `main` can contain changes that are not released yet.
 3. In DSS, open the applications menu, and choose **Plugins**.
 4. Select **Add plugin > Upload**.
 5. Click **Choose file**, and select the zip.
@@ -40,6 +41,8 @@ There are two ways:
 Then [check the plugin](#check-the-plugin).
 
 ### Install from Git
+
+If the plugin is already in your DSS, see [Update from Git](#update-from-git) instead, or [Change from the zip to Git](#change-from-the-zip-to-git) if you installed the zip.
 
 1. In DSS, open the applications menu, and choose **Plugins**.
 2. Select **Add plugin > Fetch from Git repository**.
@@ -55,8 +58,9 @@ The [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/tree/
 
 ### Check the plugin
 
-1. Open **Plugins > Installed**. The list has **Clear Datasets by Tags**, with the version you installed.
-2. In a project, open **Macros**. The section **Project maintenance** has the macros of the plugin.
+1. In **Plugins > Installed**, click **Clear Datasets by Tags**.
+2. In the **Summary** tab, check the version.
+3. In a project, open **Macros**. The section **Project maintenance** has the macros of the plugin.
 
 Keep the default settings, unless your network blocks the internet or you want to use your own copy of the library that draws the tables: see [plugin settings](admin-guide.md#plugin-settings).
 
@@ -64,8 +68,9 @@ Keep the default settings, unless your network blocks the internet or you want t
 
 **After an update, a scenario or a script can fail, or give another result.** So before each update:
 
-1. Read the [CHANGELOG](../CHANGELOG.md), in each version after yours.
-2. If you have version 1, follow [Update from version 1](#update-from-version-1).
+1. In **Plugins > Installed > Clear Datasets by Tags**, open the **Usages** tab: it lists the projects that use the plugin.
+2. Read the [CHANGELOG](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/main/CHANGELOG.md), in each version after yours.
+3. If you have version 1, follow [Update from version 1](#update-from-version-1).
 
 ### Update with the zip
 
@@ -93,7 +98,7 @@ Then [finish the update](#finish-the-update).
 
 ### Finish the update
 
-1. [Check the plugin](#check-the-plugin): the list shows the new version.
+1. [Check the plugin](#check-the-plugin): it has the new version.
 2. Tell the users of the macros to click **Reset to default** in the form, then to enter their tags again. Until then, the form shows the values of their last run, not the new defaults.
 
 ## Go back to an older version
@@ -115,7 +120,7 @@ DSS then stays on this version. To get the updates again, update from Git with `
 
 For a plugin installed from the zip, DSS does not show **Update from repository**, and refuses to install the plugin again from Git. A script makes the change, and keeps the plugin settings:
 
-1. Read the [CHANGELOG](../CHANGELOG.md), as before each [update](#update): the script installs the latest release.
+1. Read the [CHANGELOG](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/main/CHANGELOG.md), as before each [update](#update): the script installs the latest release.
 2. As a DSS administrator, create a Python notebook in any project.
 3. Paste this code, and run it once:
 
@@ -136,7 +141,7 @@ To change from Git to the zip, follow [Update with the zip](#update-with-the-zip
 
 **A scenario step or a script that worked with version 1 can fail after the update.** The "Included Cat. Tags" and "Excluded Cat. Tags" lists are gone: you now type a category tag, such as `Stage:Raw`, in "Included Tags" or "Excluded Tags". See [category tags](macros/clear-datasets-by-tags/user-guide.md#category-tags).
 
-Do this before the update. If you miss a step or a script, it fails after the update, and clears nothing.
+Do this before the update. If you miss a scenario step or a script, it fails after the update, and clears nothing.
 
 In each scenario step that runs Clear Datasets by Tags:
 
@@ -150,6 +155,13 @@ In each script that runs it:
 2. Move the tags of `excluded_category_tags` to `excluded_tags`.
 3. Remove the two old parameters.
 
-Then read "Before you update" in the [CHANGELOG](../CHANGELOG.md), in each version after yours, and [update](#update) the plugin.
+Then go on with the [update](#update).
 
 If a scenario step fails after the update because you missed it, delete the step and add it again: saving it keeps the old value.
+
+## Uninstall
+
+DSS has no button to uninstall a plugin: someone with access to the server of DSS deletes its folder.
+
+1. In **Plugins > Installed > Clear Datasets by Tags**, open the **Usages** tab, and make sure that no project uses the plugin any more. Look in your scripts too.
+2. Follow [the steps of Dataiku](https://doc.dataiku.com/dss/latest/plugins/installed.html). The folder of this plugin has the name of its id, `clear-datasets-by-tags`.

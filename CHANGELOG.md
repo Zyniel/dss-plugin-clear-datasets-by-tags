@@ -6,7 +6,8 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### Plugin
 
-- The steps to install the plugin, update it or go back to an older version are now on a page of their own, [Install and update](docs/install.md), one action per step. The README and the [admin guide](docs/admin-guide.md) link to it.
+- The steps to install the plugin, update it or go back to an older version are now on a page of their own, [Install and update](docs/install.md), one action per step, with how to uninstall it. The README and the [admin guide](docs/admin-guide.md) link to it.
+- The README says when to use the plugin rather than the macro of DSS that deletes datasets by tag, what the macros cannot do, and where to get support.
 
 ### For developers
 
@@ -29,7 +30,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 
 ### Plugin
 
-- You can install and update the plugin from Git, with only the files of the plugin, and no unreleased change. In DSS, choose **Plugins > Add plugin > Fetch from Git repository**, and type `stable` in **Checkout**. If you leave it empty, DSS installs `main`, which can hold changes that are not released yet. The zip of the release stays the recommended way. See [Install from Git](docs/install.md#install-from-git). If you installed the zip, DSS needs a few lines of Python to change to Git: see [Update from Git](docs/install.md#update-from-git).
+- You can install and update the plugin from Git, with only the files of the plugin, and no unreleased change. In DSS, choose **Plugins > Add plugin > Fetch from Git repository**, and type `stable` in **Checkout**. If you leave it empty, DSS installs `main`, which can hold changes that are not released yet. The zip of the release stays the recommended way. See [Install from Git](docs/install.md#install-from-git). If you installed the zip, DSS needs a few lines of Python to change to Git: see [Update from Git](docs/install.md#change-from-the-zip-to-git).
 - The README and the admin guide say how to go back to an older version.
 - The README and the admin guide say that the plugin is for DSS 13 or later.
 - The links and the images of the README inside the plugin zip now work: they lead to the pages of its version on GitHub.

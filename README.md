@@ -9,7 +9,16 @@
 
 **You cannot undo a clear.** So the macros that clear data start with **Simulate** checked: they only show what they would do.
 
-> Community plugin: not affiliated with, supported or endorsed by Dataiku. For questions and bugs, open an [issue](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/issues).
+> This is a community plugin, not a Dataiku product: Dataiku does not make, support or endorse it. See [Support](#support).
+
+## When to use it
+
+DSS already has a macro that finds datasets by tag, and deletes them. This plugin clears their data, and keeps the datasets, with their schemas and their settings. Use it to:
+
+- empty your working datasets all at once, by hand or each night from a scenario, then build them again from the Flow;
+- see how a project uses its tags, and correct them.
+
+To delete the datasets themselves, use [the macro of DSS](https://doc.dataiku.com/dss/latest/operations/macros.html).
 
 ## The macros
 
@@ -70,11 +79,9 @@ Its default values.
 
 ## Install
 
-You need DSS 13 or later, and you must be a DSS administrator. The plugin needs no code environment and no extra package.
+A DSS administrator installs the plugin, on DSS 13 or later, from the zip of a release or from Git: follow [Install and update](docs/install.md), step by step. The plugin is not in the store of DSS.
 
-Follow [Install and update](docs/install.md), step by step: from the zip of the latest release, or from Git. DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
-
-Before you update, read the [CHANGELOG](CHANGELOG.md): **a scenario or a script can fail, or give another result**.
+DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
 
 ## Quick start
 
@@ -83,6 +90,15 @@ Before you update, read the [CHANGELOG](CHANGELOG.md): **a scenario or a script 
 3. Read the recap: it shows what would be cleared, what is skipped, and why. To clear, uncheck **Simulate**, and run the macro again.
 
 The [user guide](docs/macros/clear-datasets-by-tags/user-guide.md#your-first-run) says more about each step.
+
+## Limits
+
+- A macro works on one project: the one where you run it.
+- The macros that clear data never clear an external dataset, such as a SQL table created outside DSS.
+- They skip a partitioned dataset and a dataset with no recipe, unless you check the option that clears them. They clear a partitioned dataset whole, not some of its partitions.
+- **They clear the datasets shared with other projects,** unless you uncheck the option.
+
+The user guide says [why a dataset was skipped](docs/macros/clear-datasets-by-tags/user-guide.md#why-was-a-dataset-skipped) and [what you can lose with each option](docs/macros/clear-datasets-by-tags/user-guide.md#the-options).
 
 ## Documentation
 
@@ -100,14 +116,24 @@ To administer the plugin in DSS:
 
 - [Install and update](docs/install.md)
 - [Admin guide](docs/admin-guide.md): risks, rights and settings
-- [CHANGELOG](CHANGELOG.md): what each version changes
+- [CHANGELOG](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/main/CHANGELOG.md): what each version changes
 
 To work on the code, start with the [development page](docs/dev/development.md): it lists all the other pages.
 
+## Support
+
+The support of Dataiku cannot help with this plugin. For a question, a bug or an idea, open an [issue](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/issues) here. **Issues are public:** remove the names and the data you do not want to share. Only the latest release gets fixes.
+
+Report a vulnerability privately, as the [security policy](.github/SECURITY.md) explains.
+
 ## Contributing
 
-Bug reports and pull requests are welcome: see [contributing](.github/CONTRIBUTING.md). Report a vulnerability privately, as the [security policy](.github/SECURITY.md) explains.
+Pull requests are welcome: see [contributing](.github/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The plugin comes with no warranty.
+
+The interactive tables use AG Grid Community, which has its own MIT license. The plugin does not contain it: DSS has it, and a recap that you download loads it from the internet, unless an administrator [changes this](docs/admin-guide.md#plugin-settings).
+
+Dataiku and DSS are names of Dataiku, used here only to say what the plugin works with.

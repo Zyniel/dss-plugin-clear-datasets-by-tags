@@ -11,5 +11,5 @@ After 2.0.0-beta, the Clear Datasets by Tags macro changed again: its tag texts 
 ## Consequences
 
 - 2.1.0 refuses a tag text given to the Clear Datasets by Tags macro, which 2.0.0-beta accepted, without a major version: only a pre-release accepted it (`CODING_STANDARDS.md`, ADR-0007).
-- Most users update from 1.0.3 straight to 2.1.0. The notes of 2.1.0 first send them to "Update from version 1" in the README, which gives the steps that 2.0.0-beta needs too.
+- Most users update from 1.0.3 straight to 2.1.0. The notes of 2.1.0 first send them to "[Update from version 1](../install.md#update-from-version-1)", which gives the steps that 2.0.0-beta needs too.
 - No tag 2.0.0 exists, and Prepare release now refuses 2.0.0, which does not come after the version of `plugin.json`. 2.0.0 is not an abandoned version: an abandoned version has a tag.

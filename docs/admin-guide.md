@@ -28,6 +28,8 @@ Two checks need more rights. Without them, the recap says what was not checked:
 - Which datasets are shared: only a project administrator can see it. For other users, **the macro clears the shared datasets without naming them**. If they uncheck "Clear shared datasets", the macro clears nothing at all.
 - The typos in category tags, which Report Dataset Tags finds: only a DSS administrator can read the tag categories.
 
+You can also choose who sees the macros in DSS: see [plugin permissions](https://doc.dataiku.com/dss/latest/plugins/permissions.html). **This only hides them:** a user can still run them from the API.
+
 To review what the macros ask DSS for, see [the calls that they make](dev/architecture.md#the-dss-api-calls).
 
 ## Plugin settings
