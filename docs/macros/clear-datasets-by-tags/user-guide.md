@@ -14,7 +14,7 @@ You need the permission "Write project content". The macro never clears a datase
 2. In "Included Tags", type the tag of the datasets to clear, such as `temporary`, and press Enter. In "Excluded Tags", type the tag of the datasets to keep, such as `keep`, and press Enter.
 3. Keep **Simulate** checked, and run the macro. Nothing is cleared.
 4. Read the recap. A real run would clear the datasets marked "Cleared (Simulate)". Make sure that you can lose the data of each one, and read the yellow messages. If a dataset is missing, see [Why was a dataset skipped?](#why-was-a-dataset-skipped)
-5. To clear, uncheck **Simulate**, and run the macro again.
+5. To clear, click **Close**, and select the macro again. Then uncheck **Simulate**, and run it.
 
 The form opens with the values of your last run in this project. **After a clear, "Simulate" is still unchecked:** check it again before you change anything else.
 
