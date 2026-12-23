@@ -3,7 +3,8 @@
         "label": "Clear Datasets by Tags (CSV)",
         "description": "Clears the data of datasets with the tags you choose, or of all datasets except those you protect. Paste the tags as text.",
         "icon": "icon-trash",
-        "category": "Project maintenance"
+        "category": "Project maintenance",
+        "displayOrderRank": 2
     },
     "impersonate": true,
     "permissions": [

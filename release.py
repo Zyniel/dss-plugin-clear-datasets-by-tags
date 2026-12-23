@@ -1,10 +1,10 @@
 """Release tools: prepare a version, print notes, check a branch, update the stable branch. See docs/releasing.md.
 
-- `uv run python release.py prepare 1.1.0` sets the version in plugin.json, pyproject.toml and the guide link of
-  each form intro, and turns the "## Unreleased" section of the CHANGELOG into "## 1.1.0 - <today>". Run `uv lock`
-  after it. The README holds no version: a release never changes it. It first checks that it can prepare the version:
-  its form, that it comes after the version of plugin.json, that origin has neither its tag nor its release branch,
-  and the CHANGELOG.
+- `uv run python release.py prepare 1.1.0` sets the version in plugin.json, in its documentation link too, in
+  pyproject.toml and in the guide link of each form intro, and turns the "## Unreleased" section of the CHANGELOG into
+  "## 1.1.0 - <today>". Run `uv lock` after it. The README holds no version: a release never changes it. It
+  first checks that it can prepare the version: its form, that it comes after the version of plugin.json, that origin
+  has neither its tag nor its release branch, and the CHANGELOG.
 - `uv run python release.py version` prints the version of the plugin, from plugin.json, and
   `uv run python release.py is-pre-release 1.1.0-beta` prints true for a pre-release, false for a version without
   -beta. The Release workflow publishes the version of the plugin, as a pre-release when it is one.
@@ -34,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Callable, NamedTuple, Optional
 
@@ -68,22 +69,31 @@ class VersionPattern(NamedTuple):
     template: str
 
 
-# The pattern of the version in each file: it matches the whole line that holds it.
+# The start of the URL of a file of the repository on GitHub. The version comes next: its tag.
+FILE_URL_PREFIX = f"https://github.com/{REPOSITORY}/blob/"
+# The patterns of the versions in each file: each one matches the whole line that holds the version. plugin.json has
+# two: the version of the plugin, and the one of its documentation link, the README at the tag of the version, so that
+# an installed version links its own README.
 VERSION_PATTERNS = {
-    "plugin.json": VersionPattern(r'^    "version": "[^"]*",$', '    "version": "{}",'),
-    "pyproject.toml": VersionPattern(r'^version = "[^"]*"$', 'version = "{}"'),
+    "plugin.json": [
+        VersionPattern(r'^    "version": "[^"]*",$', '    "version": "{}",'),
+        VersionPattern(
+            rf'^        "url": "{re.escape(FILE_URL_PREFIX)}[^/"]*/README\.md",$',
+            f'        "url": "{FILE_URL_PREFIX}{{}}/README.md",',
+        ),
+    ],
+    "pyproject.toml": [VersionPattern(r'^version = "[^"]*"$', 'version = "{}"')],
 }
 # The form intro of a macro: the text at the top of its form, which DSS reads from this file, next to its runnable.json.
 # Each one has one guide link, at the start of a line of its own: a guide of the repository at the tag of the version,
 # so that an installed version links the guide of that version. The line goes on after the version.
 FORM_INTRO_FILE = "long-description.md"
 FORM_INTRO_GLOB = f"python-runnables/*/{FORM_INTRO_FILE}"
-GUIDE_URL_PREFIX = f"https://github.com/{REPOSITORY}/blob/"
 # The start of the URL of the guide link, after `<p><a href="` at the start of the line, up to the slash after the
 # version. The tests extend it to the end of the URL, so that they read each link that it rewrites, and read the version
 # in its group `version`.
 GUIDE_LINK_START = VersionPattern(
-    rf'(?<=^<p><a href="){re.escape(GUIDE_URL_PREFIX)}(?P<version>[^/"]*)/', f"{GUIDE_URL_PREFIX}{{}}/"
+    rf'(?<=^<p><a href="){re.escape(FILE_URL_PREFIX)}(?P<version>[^/"]*)/', f"{FILE_URL_PREFIX}{{}}/"
 )
 
 
@@ -218,24 +228,26 @@ def replace_match(text: str, pattern: str, replacement: str, file_name: str) -> 
     return new_text
 
 
-def find_version_patterns(root: Path) -> dict[str, VersionPattern]:
-    """Return the pattern of the version in each file of the repository that holds it, by path from its root.
+def find_version_patterns(root: Path) -> dict[str, list[VersionPattern]]:
+    """Return the patterns of the versions in each file of the repository that holds one, by path from its root.
 
     These are the files of VERSION_PATTERNS, then the form intros, found by their file name.
 
     :param root: the folder of the repository
     """
     form_intros = sorted(path.relative_to(root).as_posix() for path in root.glob(FORM_INTRO_GLOB))
-    return {**VERSION_PATTERNS, **dict.fromkeys(form_intros, GUIDE_LINK_START)}
+    return {**VERSION_PATTERNS, **{name: [GUIDE_LINK_START] for name in form_intros}}
 
 
-def replace_version(text: str, file_name: str, version_pattern: VersionPattern, version: str) -> str:
-    """Return the text of a file, with `version` in place of the version that it holds.
+def replace_versions(text: str, file_name: str, version_patterns: Sequence[VersionPattern], version: str) -> str:
+    """Return the text of a file, with `version` in place of each version that it holds.
 
     :param file_name: the file of the text, for the message of the error
-    :raises ReleaseError: if the pattern finds no version, or several
+    :raises ReleaseError: if one of the patterns finds no version, or several
     """
-    return replace_match(text, version_pattern.pattern, version_pattern.template.format(version), file_name)
+    for version_pattern in version_patterns:
+        text = replace_match(text, version_pattern.pattern, version_pattern.template.format(version), file_name)
+    return text
 
 
 def prepare(root: Path, version: str, today: datetime.date) -> None:
@@ -246,7 +258,8 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
     :raises ReleaseError: if the version, or the one of plugin.json, is not a version; if the version does not come
         after the current one; if origin has its tag or its release branch, or git cannot read them; if the version
         already has a section; if the "## Unreleased" section is missing or empty; or if a file has none or several of
-        what it replaces: the "## Unreleased" heading, the version, or the guide link of a form intro
+        what it replaces: the "## Unreleased" heading, the version, the documentation link of plugin.json, or
+        the guide link of a form intro
     """
     order = parse_version(version)
     current = read_plugin_version(root)
@@ -278,9 +291,9 @@ def prepare(root: Path, version: str, today: datetime.date) -> None:
     new_texts = {
         CHANGELOG_FILE: replace_match(changelog, rf"^{UNRELEASED}$", f"## {version} - {today}", CHANGELOG_FILE)
     }
-    for file_name, version_pattern in find_version_patterns(root).items():
+    for file_name, version_patterns in find_version_patterns(root).items():
         text = (root / file_name).read_text(encoding="utf-8")
-        new_texts[file_name] = replace_version(text, file_name, version_pattern, version)
+        new_texts[file_name] = replace_versions(text, file_name, version_patterns, version)
     for file_name, text in new_texts.items():
         (root / file_name).write_text(text, encoding="utf-8")
 

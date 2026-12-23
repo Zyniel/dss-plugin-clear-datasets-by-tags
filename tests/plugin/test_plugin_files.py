@@ -106,6 +106,14 @@ def test_plugin_id_and_versions() -> None:
     assert plugin["version"] not in readme
 
 
+def test_the_documentation_link_is_the_readme_at_the_version_of_the_plugin() -> None:
+    # "Plugin documentation", on the page of the plugin in DSS, opens it. release.py writes the version of each release.
+    plugin = read_json(ROOT / "plugin.json")
+
+    readme_url = f"https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/{plugin['version']}/README.md"
+    assert plugin["meta"]["url"] == readme_url
+
+
 def test_the_plugin_settings_default_to_the_ag_grid_of_the_code() -> None:
     settings = named_params(read_json(ROOT / "plugin.json"))
 
@@ -158,6 +166,16 @@ def test_the_form_describes_its_macro(folder: str) -> None:
     # Its script would be in resource/, which the plugin zip no longer holds: the "Cat. Tags" lists that used one are
     # gone. See docs/adr/0005-category-tags-are-typed-not-picked-from-a-list.md.
     assert "paramsPythonSetup" not in form
+
+
+def test_the_ranks_of_the_macros_follow_the_order_of_their_tiles() -> None:
+    # The page of the plugin in DSS lists the macros by rank, and the Macros page of a project by label. See
+    # docs/verification.md.
+    ranks = {read_label(folder): read_form(folder)["meta"].get("displayOrderRank") for folder in MACRO_FOLDERS}
+    labels = sorted(ranks, key=str.lower)
+
+    expected = {label: rank for rank, label in enumerate(labels, start=1)}
+    assert ranks == expected, 'Set "displayOrderRank" in each runnable.json, as docs/adding-a-macro.md says.'
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
