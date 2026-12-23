@@ -54,6 +54,7 @@ Follow the [coding standards](../CODING_STANDARDS.md) and [the import rules](arc
    - `meta.label`: the same as `label` in `macro.py`;
    - `meta.description`: the tile text, 130 characters at most. DSS shows 3 lines of it, and cuts the rest;
    - `meta.icon`, and the name of the macro in `resultLabel`;
+   - `meta.displayOrderRank`: the place of the macro on the page of the plugin in DSS. The macros count from 1, in the alphabetical order of their labels, as their tiles. Add 1 to the rank of each macro that comes after yours;
    - the parameters of the macro, before the "Run" section, or before the "Summary" section in a macro that only reads;
    - two descriptions: which errors your macro can have, in `on_error`, and what a row of the summary dataset is, in `recap_to_dataset`.
 
@@ -129,7 +130,7 @@ Follow these steps for a macro that does the same work as another one, from anot
 
 1. **The id:** the id of its macro, a dash, then what differs, such as `clear-datasets-by-tags-csv`.
 2. **The code:** in `macro.py`, write a subclass of the class of the macro, with its own `id` and `label`. Put what differs in a class attribute, such as `tag_form`. Create its instance, such as `CSV_MACRO`, and expose it in `__init__.py`, next to `MACRO`.
-3. **The form and the entry point:** follow steps 3 and 4, in `python-runnables/<id of the variant>/`. Start from the files of its macro. In `runnable.py`, use the instance of the variant in place of `MACRO`.
+3. **The form and the entry point:** follow steps 3 and 4, in `python-runnables/<id of the variant>/`. Start from the files of its macro, and give the variant its own `meta.displayOrderRank`. In `runnable.py`, use the instance of the variant in place of `MACRO`.
 4. **The tests and the check on DSS:** follow steps 5 and 7, with the tests in the folder of its macro.
 5. **The documentation:**
    - **The guides of its macro** describe the variant too, and so do their rows in the "Documentation" table of the [README](../README.md#documentation).

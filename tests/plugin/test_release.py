@@ -134,9 +134,9 @@ def push_to_origin(repo: Path, ref: str) -> None:
 
 def set_version(repo: Path, version: str) -> None:
     """Set the version in every file of the copy of the repository that holds it, as `release.py prepare` does."""
-    for name, version_pattern in release.find_version_patterns(repo).items():
+    for name, version_patterns in release.find_version_patterns(repo).items():
         text = read_copied_file(repo, name)
-        (repo / name).write_text(release.replace_version(text, name, version_pattern, version), encoding="utf-8")
+        (repo / name).write_text(release.replace_versions(text, name, version_patterns, version), encoding="utf-8")
 
 
 def run_release(repo: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -211,7 +211,11 @@ def test_prepare_sets_the_version_everywhere_and_dates_the_changelog(repo: Path)
     result = run_prepare(repo, "1.1.0")
 
     assert (result.returncode, result.stdout) == (0, "Prepared 1.1.0. Run `uv lock`, then commit.\n")
-    assert read_json(repo / "plugin.json")["version"] == "1.1.0"
+    plugin = read_json(repo / "plugin.json")
+    assert plugin["version"] == "1.1.0"
+    # The README of the version that DSS installs.
+    readme_url = "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/1.1.0/README.md"
+    assert plugin["meta"]["url"] == readme_url
     assert '\nversion = "1.1.0"\n' in read_copied_file(repo, "pyproject.toml")
     assert "\n## 1.1.0 - 2026-12-01\n\n### Clear Datasets by Tags\n" in read_copied_file(repo, "CHANGELOG.md")
     assert "## Unreleased" not in read_copied_file(repo, "CHANGELOG.md")
@@ -229,7 +233,9 @@ def test_prepare_changes_only_the_version_lines(repo: Path) -> None:
     for name, lines in before.items():
         after = read_copied_file(repo, name).splitlines()
         assert len(after) == len(lines)
-        assert sum(old != new for old, new in zip(lines, after)) == 1, name
+        # plugin.json holds the version twice: its own, and the one of its documentation link.
+        expected = 2 if name == "plugin.json" else 1
+        assert sum(old != new for old, new in zip(lines, after)) == expected, name
 
 
 @pytest.mark.parametrize(
@@ -283,13 +289,37 @@ def test_prepare_refuses_a_form_intro_without_its_guide_link_and_changes_nothing
     assert read_copied_files(repo) == before
 
 
+@pytest.mark.parametrize(
+    ("replacement", "found"),
+    [
+        ("", 0),
+        ('        "url": "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags",\n', 0),
+        (r"\g<0>\g<0>", 2),
+    ],
+    ids=["no link", "a link written otherwise", "two links"],
+)
+def test_prepare_refuses_a_plugin_without_its_one_documentation_link_and_changes_nothing(
+    repo: Path, replacement: str, found: int
+) -> None:
+    plugin_text, count = re.subn(r'^ *"url": .*\n', replacement, read_copied_file(repo, "plugin.json"), flags=re.M)
+    assert count == 1
+    write_copied_file(repo, "plugin.json", plugin_text)
+    before = read_copied_files(repo)
+
+    result = run_prepare(repo, "1.1.0")
+
+    assert result.returncode == 1
+    assert re.match(rf"error: plugin\.json: expected one match of .*README.*, found {found}\.", result.stderr)
+    assert read_copied_files(repo) == before
+
+
 @pytest.mark.parametrize("version", ["2.1.2", "2.2.0-beta", ""], ids=["version", "pre-release", "no version"])
 def test_the_tests_read_the_version_of_each_guide_link_that_prepare_rewrites(version: str) -> None:
     # A guide link with no version fails the test of the plugin files that compares it with plugin.json.
-    prefix = release.GUIDE_URL_PREFIX
+    prefix = release.FILE_URL_PREFIX
     line = f'<p><a href="{prefix}{version}/docs/macros/new-macro/user-guide.md">Read the user guide</a></p>\n'
 
-    rewritten = release.replace_version(line, release.FORM_INTRO_FILE, release.GUIDE_LINK_START, "3.0.0")
+    rewritten = release.replace_versions(line, release.FORM_INTRO_FILE, [release.GUIDE_LINK_START], "3.0.0")
 
     assert rewritten == f'<p><a href="{prefix}3.0.0/docs/macros/new-macro/user-guide.md">Read the user guide</a></p>\n'
     assert [link["version"] for link in GUIDE_LINK.finditer(line)] == [version]

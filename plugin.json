@@ -7,6 +7,7 @@
         "author": "François CABANNES",
         "icon": "icon-wrench",
         "tags": ["Admin"],
+        "url": "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/2.1.5/README.md",
         "licenseInfo": "MIT License",
         "supportLevel": "NOT_SUPPORTED"
     },

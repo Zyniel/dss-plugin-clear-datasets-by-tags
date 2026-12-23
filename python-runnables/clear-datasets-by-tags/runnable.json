@@ -3,7 +3,8 @@
         "label": "Clear Datasets by Tags",
         "description": "Clears the data of datasets with the tags you choose, or of all datasets except those you protect.",
         "icon": "icon-trash",
-        "category": "Project maintenance"
+        "category": "Project maintenance",
+        "displayOrderRank": 1
     },
     "impersonate": true,
     "permissions": [

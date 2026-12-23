@@ -2,6 +2,18 @@
 
 The changes of each version of the plugin, the most recent first. The changes not released yet are under **Unreleased**.
 
+## Unreleased
+
+### Plugin
+
+- **Plugin documentation**, on the page of the plugin in DSS (**Plugins > Installed**), now opens the README on GitHub, at the version you installed. Before, the link was empty.
+- The same page now lists the macros in the order of their tiles on the Macros page: the Clear Datasets by Tags macro, the Clear Datasets by Tags (CSV) macro, then the Report Dataset Tags macro.
+
+### For developers
+
+- `release.py prepare` also writes the version in the documentation link, `meta.url` of `plugin.json`, and refuses a `plugin.json` where this link is missing, repeated or written otherwise. `VERSION_PATTERNS` now gives a list of patterns for each file, which `replace_versions()`, in place of `replace_version()`, applies. `FILE_URL_PREFIX` replaces `GUIDE_URL_PREFIX`.
+- Each `runnable.json` has a new field, `meta.displayOrderRank`: the place of the macro on the page of the plugin. A test checks that the ranks count from 1, in the alphabetical order of the labels. [Add a macro](docs/adding-a-macro.md#3-the-form) says how to set it, and [verification](docs/verification.md) says what the Dataiku docs give for both fields, and that neither was tried on a DSS.
+
 ## 2.1.5 - 2026-12-21
 
 ### Plugin

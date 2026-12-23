@@ -3,7 +3,8 @@
         "label": "Report Dataset Tags",
         "description": "Reports how the datasets of this project use tags. Changes nothing.",
         "icon": "icon-tags",
-        "category": "Project maintenance"
+        "category": "Project maintenance",
+        "displayOrderRank": 3
     },
     "impersonate": true,
     "permissions": [
