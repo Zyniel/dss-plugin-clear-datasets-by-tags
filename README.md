@@ -22,7 +22,7 @@ They are in the **Project maintenance** section of the **Macros** page of a proj
 
 ### Clear Datasets by Tags
 
-Choose one or more tags, and the macro clears the data of the datasets that have them. For example, tag your working datasets `temporary`, then clear them in one run. Datasets with a tag you exclude, such as `keep`, are left alone. Only the data goes: schemas and settings stay. While **Simulate** is checked, the macro only shows what it would do.
+Choose one or more tags, and the macro clears the data of the datasets that have them. For example, tag your working datasets `temporary`, then clear them in one run. Datasets with a tag you exclude, such as `keep`, are left alone. While **Simulate** is checked, the macro only shows what it would do.
 
 Learn more: [user guide](docs/macros/clear-datasets-by-tags/user-guide.md), [automation](docs/macros/clear-datasets-by-tags/automation.md).
 
@@ -75,7 +75,7 @@ Its default values.
 
 ## Install
 
-A DSS administrator installs the plugin, on DSS 13 or later, from the zip of a release or from Git: follow [Install and update](docs/install.md), step by step. The plugin is not in the store of DSS.
+A DSS administrator installs the plugin, on DSS 13 or later, from the zip of a release or from Git: follow [Install and update](docs/install.md), step by step.
 
 DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
 
@@ -89,10 +89,9 @@ The [user guide](docs/macros/clear-datasets-by-tags/user-guide.md#your-first-run
 
 ## Limits
 
+- **The macros that clear data also clear the datasets shared with other projects,** unless you uncheck the option.
+- They skip some datasets, such as the external ones.
 - A macro works on one project: the one where you run it.
-- The macros that clear data never clear an external dataset, such as a SQL table created outside DSS.
-- They skip a partitioned dataset and a dataset with no recipe, unless you check the option that clears them. They clear a partitioned dataset whole, not some of its partitions.
-- **They clear the datasets shared with other projects,** unless you uncheck the option.
 
 The user guide says [why a dataset was skipped](docs/macros/clear-datasets-by-tags/user-guide.md#why-was-a-dataset-skipped) and [what you can lose with each option](docs/macros/clear-datasets-by-tags/user-guide.md#the-options).
 
@@ -118,7 +117,7 @@ To work on the code, start with the [development page](docs/dev/development.md):
 
 ## Support
 
-The support of Dataiku cannot help with this plugin. For a question, a bug or an idea, open an [issue](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/issues) here. **Issues are public:** remove the names and the data you do not want to share. Only the latest release gets fixes.
+The support of Dataiku cannot help with this plugin. For a question, a bug or an idea, open an [issue](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/issues) here. **Issues are public:** remove the names and the data you do not want to share.
 
 Report a vulnerability privately, as the [security policy](.github/SECURITY.md) explains.
 

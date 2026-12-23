@@ -68,9 +68,10 @@ Keep the default settings, unless your network blocks the internet or you want t
 
 **After an update, a scenario or a script can fail, or give another result.** So before each update:
 
-1. In **Plugins > Installed > Clear Datasets by Tags**, open the **Usages** tab: it lists the projects that use the plugin.
-2. Read the [CHANGELOG](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/main/CHANGELOG.md), in each version after yours.
-3. If you have version 1, follow [Update from version 1](#update-from-version-1).
+1. In **Plugins > Installed > Clear Datasets by Tags**, open the **Usages** tab: it lists the projects that use the plugin. It may not show the scenarios that run a macro.
+2. Note the scenarios and the scripts that run a macro, to check them after the update.
+3. Read the [CHANGELOG](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/blob/main/CHANGELOG.md), in each version after yours.
+4. If you have version 1, follow [Update from version 1](#update-from-version-1).
 
 ### Update with the zip
 
@@ -99,7 +100,8 @@ Then [finish the update](#finish-the-update).
 ### Finish the update
 
 1. [Check the plugin](#check-the-plugin): it has the new version.
-2. Tell the users of the macros to click **Reset to default** in the form, then to enter their tags again. Until then, the form shows the values of their last run, not the new defaults.
+2. Run a simulation from the scenarios and the scripts you noted, or read their next run.
+3. Tell the users of the macros to click **Reset to default** in the form, then to enter their tags again. Until then, the form shows the values of their last run, not the new defaults.
 
 ## Go back to an older version
 
@@ -163,5 +165,6 @@ If a scenario step fails after the update because you missed it, delete the step
 
 DSS has no button to uninstall a plugin: someone with access to the server of DSS deletes its folder.
 
-1. In **Plugins > Installed > Clear Datasets by Tags**, open the **Usages** tab, and make sure that no project uses the plugin any more. Look in your scripts too.
-2. Follow [the steps of Dataiku](https://doc.dataiku.com/dss/latest/plugins/installed.html). The folder of this plugin has the name of its id, `clear-datasets-by-tags`.
+1. In **Plugins > Installed > Clear Datasets by Tags**, open the **Usages** tab, and make sure that no project uses the plugin any more.
+2. Look in your scenarios and your scripts too: the tab may not show them.
+3. Follow [the steps of Dataiku](https://doc.dataiku.com/dss/latest/plugins/installed.html). The folder of this plugin has the name of its id, `clear-datasets-by-tags`.
