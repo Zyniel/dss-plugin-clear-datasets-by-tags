@@ -88,12 +88,12 @@ The [user guide](docs/macros/clear-datasets-by-tags/user-guide.md#your-first-run
 
 To use the macros:
 
-- [Clear Datasets by Tags, and its CSV form](docs/macros/clear-datasets-by-tags/user-guide.md)
+- [Clear Datasets by Tags, and Clear Datasets by Tags (CSV)](docs/macros/clear-datasets-by-tags/user-guide.md)
 - [Report Dataset Tags](docs/macros/report-dataset-tags/user-guide.md)
 
 To run them from a scenario or a script:
 
-- [Automate Clear Datasets by Tags, and its CSV form](docs/macros/clear-datasets-by-tags/automation.md)
+- [Automate Clear Datasets by Tags, and Clear Datasets by Tags (CSV)](docs/macros/clear-datasets-by-tags/automation.md)
 - [Automate Report Dataset Tags](docs/macros/report-dataset-tags/automation.md)
 
 To administer the plugin in DSS:
