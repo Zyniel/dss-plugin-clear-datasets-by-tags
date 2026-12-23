@@ -81,9 +81,20 @@ DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-
 
 ## Quick start
 
-1. In a project, open **Macros**. Under **Project maintenance**, select **Clear Datasets by Tags**.
-2. In "Included Tags", type a tag, such as `temporary`, and press Enter. Keep **Simulate** checked, and run the macro.
-3. Read the recap: it shows what would be cleared, what is skipped, and why. To clear, uncheck **Simulate**, and run the macro again.
+First, see what the macro would clear. Nothing is cleared:
+
+1. In your project, open **Macros**.
+2. Under **Project maintenance**, select **Clear Datasets by Tags**.
+3. In "Included Tags", type a tag, such as `temporary`, and press Enter.
+4. Keep **Simulate** checked.
+5. Click **Run macro**.
+6. Read the recap: it shows what would be cleared, what is skipped, and why.
+
+Then, to clear the data for real:
+
+1. In the recap, make sure that you can lose the data of each dataset. **You cannot undo a clear.**
+2. In the form of the macro, uncheck **Simulate**.
+3. Click **Run macro**.
 
 The [user guide](docs/macros/clear-datasets-by-tags/user-guide.md#your-first-run) says more about each step.
 
