@@ -1,6 +1,6 @@
 """The Clear Datasets by Tags macro and its variant on a real DSS, as a DSS administrator.
 
-Rows 9, 10, 11, 28 and 31 of docs/verification.md.
+Rows 9, 10, 11, 28 and 31 of docs/dev/verification.md.
 """
 
 import re

@@ -6,10 +6,10 @@ How to run this macro from a scenario or a script, and read its results as data.
 
 **A wrong value does not always raise an error.** If an option is not a real `true` or `false`, the macro uses its default without telling you. So `"purge_shared": "false"`, as text, **still clears the shared datasets**.
 
-Two other mistakes raise no error either, and can clear the datasets that you wanted to keep:
+Two other mistakes raise no error either, and **can clear the datasets that you wanted to keep**:
 
-- **A typo in the name of a parameter.** With `exclude_tags` in place of `excluded_tags`, the macro excludes nothing.
-- **A text in place of a list of tags.** `"excluded_tags": "keep, final"` is one tag, `keep, final`, which no dataset has. Write `["keep", "final"]`.
+- A typo in the name of a parameter. With `exclude_tags` in place of `excluded_tags`, the macro excludes nothing.
+- A text in place of a list of tags. `"excluded_tags": "keep, final"` is one tag, `keep, final`, which no dataset has. Write `["keep", "final"]`.
 
 So run your script with `"simulate": true` first. Then read `options`, `included_match` and `excluded_tags` in the [JSON recap](#the-json-recap): they hold the values that the macro really used.
 
@@ -34,19 +34,19 @@ In a scenario, choose an option that ends the run in error. Then the step turns 
 | Continue (default) | `CONTINUE` | A success, with a yellow message at the top of the recap. |
 | Fail the run | `FAIL` | An error: the step turns red. |
 
-**DSS cannot show a macro run as a warning.** So with "Continue, run ends as success" or "Continue", a green step can hide a problem. To find it, read the `Problem:` lines of the [run log](#the-run-log), or `outcome` in the [JSON recap](#the-json-recap): it is `"WARNING"`.
+DSS cannot show a macro run as a warning. So with "Continue, run ends as success" or "Continue", a green step can hide a problem. To find it, read the `Problem:` lines of the [run log](#the-run-log), or `outcome` in the [JSON recap](#the-json-recap): it is `"WARNING"`.
 
 ## If a run fails
 
-**Read the message first.** When a run ends in error, DSS shows only its message, not its recap. For a scenario, the message is in "Last runs". In a script, `get_result` raises an error with this message.
+Read the message first. When a run ends in error, DSS shows only its message, not its recap. For a scenario, the message is in "Last runs". In a script, `get_result` raises an error with this message.
 
-**`Summary not written to dataset recap.`** A real run **did clear the datasets.** Only the summary dataset, here `recap`, was not written: the `RECAP_JSON` line of the run log has the whole recap.
+`Summary not written to dataset recap.` means that a real run **did clear the datasets**. Only the summary dataset, here `recap`, was not written: the `RECAP_JSON` line of the run log has the whole recap.
 
-**`2 of 14 datasets failed, 12 cleared. Details in the summary dataset recap.`** The summary dataset, here `recap`, has the error of each failed dataset, in `detail`. With no summary dataset, read the run log.
+`2 of 14 datasets failed, 12 cleared. Details in the summary dataset recap.` means that the summary dataset, here `recap`, has the error of each failed dataset, in `detail`. With no summary dataset, read the run log.
 
-**`Nothing was cleared.`** The macro stopped, because it could not check which datasets are shared, or which ones have no recipe. The user guide says [what to do](user-guide.md#if-something-goes-wrong).
+`Nothing was cleared.` means that the macro stopped, because it could not check which datasets are shared, or which ones have no recipe. The user guide says [what to do](user-guide.md#if-something-goes-wrong).
 
-**The step failed, but the summary dataset has no row.** The run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which. There is one exception, the first message above: with `Summary not written to dataset`, a real run did clear the datasets.
+If the step failed and the summary dataset has no row, the run stopped before clearing anything: a parameter is wrong, or a check blocked it. The message in the scenario's "Last runs" says which. The one exception is the first message above.
 
 ### After an update
 
@@ -86,7 +86,7 @@ print(recap["counts"])
 
 The HTML recap holds the [JSON recap](#the-json-recap) in a hidden block: the last lines of the example read it.
 
-**DSS gives the result only once.** After `get_result`, the run does not exist any more.
+DSS gives the result only once. After `get_result`, the run does not exist any more.
 
 With Clear Datasets by Tags (CSV), give the tags as text:
 
@@ -129,11 +129,11 @@ run_id = macro.run(
 
 A parameter that is missing or empty takes its default. The user guide says [how the macro chooses the datasets](user-guide.md#choose-the-datasets), and [what you can lose](user-guide.md#the-options) with each option.
 
-**To clear every dataset except some,** set `included_scope` to `"ALL_DATASETS"`, and give the excluded tags. The macro then ignores the included tags. Excluded tags alone are refused.
+To clear every dataset except some, set `included_scope` to `"ALL_DATASETS"`, and give the excluded tags. The macro then ignores the included tags. Excluded tags alone are refused.
 
-**Write a category tag as DSS does:** `"Stage:Raw"`, with no space after the colon. See [Category tags](user-guide.md#category-tags).
+Write a category tag as DSS does: `"Stage:Raw"`, with no space after the colon. See [Category tags](user-guide.md#category-tags).
 
-**For Clear Datasets by Tags (CSV),** the text follows the rules of [Paste many tags at once](user-guide.md#paste-many-tags-at-once-csv). Put a tag that contains a comma between double quotes: in JSON, `"\"a,b\""`.
+For Clear Datasets by Tags (CSV), the text follows the rules of [Paste many tags at once](user-guide.md#paste-many-tags-at-once-csv). Put a tag that contains a comma between double quotes: in JSON, `"\"a,b\""`.
 
 A tag that you give twice counts once.
 
@@ -146,7 +146,7 @@ A tag that you give twice counts once.
 
 Only a real `false` in `recap_to_dataset` turns the summary dataset off: with `"false"`, as text, the macro still writes to `recap_dataset`.
 
-**The macro refuses these values, even in a simulation.** The run ends in error, and clears nothing:
+The macro refuses these values, even in a simulation. The run ends in error, and clears nothing:
 
 - in `included_scope`, `included_match` or `excluded_match`, a value that is not in the table above. `"any"`, in lower case, is refused too;
 - no included tag, unless `included_scope` is `"ALL_DATASETS"`;
@@ -159,7 +159,7 @@ Only a real `false` in `recap_to_dataset` turns the summary dataset off: with `"
 
 Check **Write to a dataset**, and pick a new, empty, managed dataset of your project in **Summary dataset**. The macro never writes into a dataset that has other columns. Give this dataset a tag that your runs exclude, so that no other run clears it.
 
-**"Append mode" keeps the earlier runs.** It is checked by default: each run adds its rows, and never changes those of the runs before it. Two runs that write at the same time both keep their rows. A run that selects no dataset adds no row.
+**"Append mode"** keeps the earlier runs. It is checked by default: each run adds its rows, and never changes those of the runs before it. Two runs that write at the same time both keep their rows. A run that selects no dataset adds no row.
 
 **If you uncheck "Append mode", each run deletes the rows of the runs before it.** Then a run that selects no dataset leaves the summary dataset empty.
 

@@ -1,7 +1,7 @@
 """Tests of the docs: each link leads somewhere, and the pages for users and administrators have no internal word.
 
 They read the pages as they are on disk, and give the file, the line and the text to fix. They say nothing of how well
-a page is written: docs/writing.md is for the writer and the reviewers.
+a page is written: docs/dev/writing.md is for the writer and the reviewers.
 """
 
 import posixpath
@@ -17,11 +17,12 @@ import pytest
 from support.dataiku_stub import ROOT
 from support.markdown import CODE_SPAN, markdown_lines
 
-# The pages for users and administrators that use only the words DSS shows, and everyday ones: see docs/writing.md. To
-# check one more page, add its path.
+# The pages for users and administrators that use only the words DSS shows, and everyday ones: see docs/dev/writing.md.
+# To check one more page, add its path.
 PAGES_FOR_USERS = [
     "README.md",
     "docs/admin-guide.md",
+    "docs/install.md",
     "docs/macros/clear-datasets-by-tags/automation.md",
     "docs/macros/clear-datasets-by-tags/user-guide.md",
     "docs/macros/report-dataset-tags/automation.md",

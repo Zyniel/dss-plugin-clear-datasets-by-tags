@@ -1,4 +1,4 @@
-"""The README images: a screenshot of DSS, with a frame, reduced to a 256-colour palette. See docs/screenshots.md.
+"""The README images: a screenshot of DSS, with a frame, reduced to a 256-colour palette. See docs/dev/screenshots.md.
 
 Pillow is imported in the functions: without the screenshots dependency group, as in the CI, pytest still imports
 the test files of this folder.

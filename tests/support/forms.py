@@ -14,7 +14,7 @@ from support.files import read_json
 # The folders of python-runnables, one per macro, named after its id. The plugin tests check each one.
 MACRO_FOLDERS = sorted(path.name for path in RUNNABLES.iterdir() if path.is_dir() and path.name != "__pycache__")
 # The key of runnable.json that DSS reads before the file of a form intro: never used, so that a form intro lives in one
-# place. See docs/verification.md.
+# place. See docs/dev/verification.md.
 FORM_INTRO_KEY = "longDescription"
 # The folders of the macros with a form intro of their own. DSS shows the tile text of the others at the top of their
 # form.

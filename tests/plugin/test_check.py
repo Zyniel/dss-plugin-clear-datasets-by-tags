@@ -1,6 +1,6 @@
 """Tests of check.py, which runs the checks of the CI: its environment, its mode that runs only the tests, its output.
 
-The tests jobs of the CI run that mode, one Python each. See docs/development.md.
+The tests jobs of the CI run that mode, one Python each. See docs/dev/development.md.
 """
 
 import os

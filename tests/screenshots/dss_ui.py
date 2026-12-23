@@ -182,7 +182,7 @@ def check_tile(page: Any, label: str, tile_text: str) -> None:
     if text.evaluate(TEXT_IS_CUT, label):
         raise DssUiError(
             f"The tile of the {label} macro cuts its text, past three lines: shorten its description in runnable.json, "
-            "as docs/adding-a-macro.md says."
+            "as docs/dev/adding-a-macro.md says."
         )
 
 

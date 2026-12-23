@@ -1,6 +1,6 @@
 # Coding standards
 
-The Python conventions of this repository that ruff cannot check. Ruff checks the others: see `[tool.ruff.lint]` in `pyproject.toml`. The words come from the [glossary](GLOSSARY.md), and the layout from the [architecture](docs/architecture.md). The docs follow the style guide, [writing the docs](docs/writing.md).
+The Python conventions of this repository that ruff cannot check. Ruff checks the others: see `[tool.ruff.lint]` in `pyproject.toml`. The words come from the [glossary](GLOSSARY.md), and the layout from the [architecture](docs/dev/architecture.md). The docs follow the style guide, [writing the docs](docs/dev/writing.md).
 
 ## Names
 
@@ -12,7 +12,7 @@ The Python conventions of this repository that ruff cannot check. Ruff checks th
 - **Exceptions** end with `Error`, such as `RunBlockedError`.
 - **Glossary words** in names, comments, log lines and test names: a risk, not a warning; the recap, not the report; Include, not scope; clear, not purge.
 - **Recap and summary**: "recap" is what a run gives, the HTML recap and the JSON recap. "Summary" is only the summary dataset that it is saved in. In a name, a comment or a docstring, one of these words always follows "summary", unless it is quoted: dataset, option or options, columns, rows, section, params, or error choices, as in `build_summary_rows()`. "Recap" is never followed by dataset, rows, columns or options, but in the API names below. The texts that users read keep their words, such as "Summary written.", in the log too. `tests/plugin/test_recap_names.py` checks the names in `python-lib`, `python-runnables` and `tests`, and the word "summary" in their comments and docstrings.
-- **Code names of the recap stay**: the code calls a figure a `Metric`, a colour a `tone` (`TONE_*`), and the second view of a recap its `second_table`, as the glossary and `docs/recap-design.md` say. New code keeps these names, so that each one means one thing in the code.
+- **Code names of the recap stay**: the code calls a figure a `Metric`, a colour a `tone` (`TONE_*`), and the second view of a recap its `second_table`, as the glossary and `docs/dev/recap-design.md` say. New code keeps these names, so that each one means one thing in the code.
 - **API names stay**: the parameters of the forms, the fields of the JSON recap and the columns of the summary dataset never change, since scenarios and API calls use them. Some keep a word the glossary avoids, such as `recap_dataset`, `purge_shared`, `included_scope` or `warnings`. Where the code defines them, a comment says why, and the code around them uses the glossary word. A parameter goes only in a major version, with an ADR, and a call that still gives it a value is refused, as `included_category_tags` and `excluded_category_tags` are (ADR-0005). What only a pre-release accepted can be refused by the next version, without a major version: a tag text given to the Clear Datasets by Tags macro, accepted by 2.0.0-beta, is refused from 2.1.0 (ADR-0007, ADR-0008).
 
 ## Records

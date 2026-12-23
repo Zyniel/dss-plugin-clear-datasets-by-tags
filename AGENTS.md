@@ -20,7 +20,7 @@ Single-context: one `GLOSSARY.md` and one `docs/adr/` at the repo root. See `doc
 
 ### Architecture
 
-Before you read the code of a change to the runner or a macro, read `docs/architecture.md`: the map of the packages, the steps of a run, and what a macro provides.
+Before you read the code of a change to the runner or a macro, read `docs/dev/architecture.md`: the map of the packages, the steps of a run, and what a macro provides.
 
 ### Coding standards
 
@@ -38,20 +38,20 @@ Name the branch after what it holds: `claude/<issue>-<short-name>`, with the num
 
 ### Checks
 
-`uv run python check.py` runs the checks of the CI and prints the output of those that fail. Run it before each commit. Before a pull request that changes the code DSS runs, also run the integration tests on the test DSS: see `docs/integration-tests.md`, "When to run them".
+`uv run python check.py` runs the checks of the CI and prints the output of those that fail. Run it before each commit. Before a pull request that changes the code DSS runs, also run the integration tests on the test DSS: see `docs/dev/integration-tests.md`, "When to run them".
 
 ### Dataiku behaviour
 
-What the Dataiku docs say about macros, scenarios and the API, with links, and what only a real DSS showed: `docs/verification.md`. Read it before searching the Dataiku docs, and add what you look up. Name the version of DSS as `docs/writing.md` says, in "The voice".
+What the Dataiku docs say about macros, scenarios and the API, with links, and what only a real DSS showed: `docs/dev/verification.md`. Read it before searching the Dataiku docs, and add what you look up. Name the version of DSS as `docs/dev/writing.md` says, in "The voice".
 
 ### Agents in a release
 
-A release follows the runbook, `docs/releasing.md`. An agent may run the release review, start Prepare release, read the CI, run the integration tests on the release branch, and comment on the release pull request. The maintainer alone approves a run or a pull request, merges the release pull request, and re-runs Release; the Release workflow alone tags and publishes. An agent never does any of these.
+A release follows the runbook, `docs/dev/releasing.md`. An agent may run the release review, start Prepare release, read the CI, run the integration tests on the release branch, and comment on the release pull request. The maintainer alone approves a run or a pull request, merges the release pull request, and re-runs Release; the Release workflow alone tags and publishes. An agent never does any of these.
 
 - **A release is due** once `main` holds a change that users can notice in DSS. After such a merge, tell the maintainer, with the version that the runbook calls for.
 - **The release review** runs only when the release contains several pull requests that change the plugin: `plugin.json`, `python-lib/` or `python-runnables/`. It runs the skill `mattpocock-skills:code-review`, with the tag of the last release as its fixed point: `gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName'`. Its spec is the notes of the next release, `## Unreleased` in `CHANGELOG.md`: each change that users can notice has an entry, and each entry matches the code.
 - **Prepare release** runs with the version the maintainer gives: `gh workflow run prepare-release.yml --ref main -f version=<version>`.
-- **The integration tests** run on the release branch with `install_plugin: true`, as `docs/integration-tests.md` says. Their result goes in a comment on the release pull request.
+- **The integration tests** run on the release branch with `install_plugin: true`, as `docs/dev/integration-tests.md` says. Their result goes in a comment on the release pull request.
 
 ### Spec of a review
 
@@ -59,7 +59,7 @@ A Spec review checks the diff against the issue that the pull request closes, or
 
 - **What a macro does to the datasets**, which ones it selects, clears and skips: its user guide, in `docs/macros/`.
 - **The parameters, the columns of the summary dataset, the run log and the JSON recap:** its automation guide, in `docs/macros/`.
-- **How a recap looks**, the order of its parts, their positions, their colours and what each one shows: `docs/recap-design.md`.
+- **How a recap looks**, the order of its parts, their positions, their colours and what each one shows: `docs/dev/recap-design.md`.
 
 It also checks that the diff makes no entry of the notes of the next release false, and that its own entry says what the next release changes compared with the last release.
 

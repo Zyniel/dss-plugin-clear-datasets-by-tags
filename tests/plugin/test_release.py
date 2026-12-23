@@ -6,7 +6,7 @@ of the next release, which a release branch must not have, and which a pull requ
 The stable branch gets the files of the plugin zip of each version, but not of a pre-release.
 The tests run a copy of release.py, and of the script it imports, in a copy of the files a release changes, as the
 workflows run it: a git repository whose remote origin holds the tags and branches of the versions. See
-docs/releasing.md.
+docs/dev/releasing.md.
 """
 
 import json
@@ -64,7 +64,7 @@ BASE_FILES = {
     "python-runnables/clear-datasets-by-tags/runnable.py": "RUNNABLE = 1\n",
     "README.md": "# Clear Datasets by Tags\n",
     "LICENSE": "MIT License\n",
-    "docs/development.md": "# Development\n",
+    "docs/dev/development.md": "# Development\n",
 }
 NOTHING_TO_CHECK = (
     "The pull request changes nothing in plugin.json, python-lib/ or python-runnables/: "
@@ -592,7 +592,7 @@ def test_a_pull_request_that_changes_the_plugin_and_not_the_notes_fails_and_name
     [
         pytest.param("README.md", "# Clear Datasets by Tags, a plugin\n", id="the README"),
         pytest.param("LICENSE", "MIT License, 2026\n", id="the license"),
-        pytest.param("docs/development.md", "# Develop\n", id="a doc"),
+        pytest.param("docs/dev/development.md", "# Develop\n", id="a doc"),
         pytest.param("python-library/notes.md", "Notes\n", id="a folder whose name starts like one of the plugin"),
         pytest.param("CHANGELOG.md", CHANGELOG_WITH_A_NEW_NOTE, id="the notes of the next release only"),
     ],
@@ -634,7 +634,7 @@ def test_the_merge_of_a_pull_request_into_its_base_is_checked_against_its_first_
     write_changelog(pull_request, changelog)
     commit_all(pull_request, "A change of the plugin")
     run_git(pull_request, "switch", "main")
-    write_copied_file(pull_request, "docs/development.md", "# Develop\n")
+    write_copied_file(pull_request, "docs/dev/development.md", "# Develop\n")
     commit_all(pull_request, "A change of main since")
     # On a pull request, the CI checks out such a merge: its first parent is main, its second the pull request.
     run_git(pull_request, *GIT_IDENTITY, "merge", "--no-ff", "--no-edit", PULL_REQUEST_BRANCH)

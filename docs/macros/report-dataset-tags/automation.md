@@ -2,11 +2,11 @@
 
 How to run this macro from a scenario or a script, and read its results as data.
 
-**It changes nothing in your project.** So you can run it often, for example each week, to follow how your datasets use tags. It writes only its recap, and only if you check "Write to a dataset".
+It changes nothing in your project. So you can run it often, for example each week, to follow how your datasets use tags. It writes only its recap, and only if you check "Write to a dataset".
 
 ## Check your parameters first
 
-**A wrong value does not always raise an error.** If an option is not a real `true` or `false`, the macro uses its default without telling you. So with `"recap_to_dataset": "false"`, as text, the macro **still writes to the summary dataset**. It also ignores a parameter with a typo in its name.
+**A wrong value does not always raise an error.** If an option is not a real `true` or `false`, the macro uses its default without telling you. So with `"recap_to_dataset": "false"`, as text, the macro still writes to the summary dataset. It also ignores a parameter with a typo in its name.
 
 To check your parameters, read `options` in the [JSON recap](#the-json-recap): it holds the values that the macro really used. The macro refuses a few other wrong values: see [Wrong values](#wrong-values).
 
@@ -21,16 +21,16 @@ The macro has one option for errors, **"If the summary is not written"**. It is 
 
 If you keep a history in the summary dataset, choose "Fail the run". Otherwise a run can be missing from it, and the step stays green.
 
-**DSS cannot show a macro run as a warning.** So with "Continue", a green step can hide a problem. To find it, read the `Problem:` line of the [run log](#the-run-log), or `outcome` in the [JSON recap](#the-json-recap): it is `"WARNING"`.
+DSS cannot show a macro run as a warning. So with "Continue", a green step can hide a problem. To find it, read the `Problem:` line of the [run log](#the-run-log), or `outcome` in the [JSON recap](#the-json-recap): it is `"WARNING"`.
 
 ## If a run fails
 
-**Read the message first.** When a run ends in error, DSS shows only its message, not its recap. For a scenario, the message is in "Last runs". In a script, `get_result` raises an error with this message.
+Read the message first. When a run ends in error, DSS shows only its message, not its recap. For a scenario, the message is in "Last runs". In a script, `get_result` raises an error with this message.
 
-**The step failed, and the summary dataset has no row.** The message says why:
+If the step failed and the summary dataset has no row, the message says why:
 
-- **`Summary not written to dataset recap.`** The macro could not write to the summary dataset, here `recap`. The `RECAP_JSON` line of the run log has the whole recap.
-- **Another message:** a parameter is wrong, and the macro did nothing. The log has no `RECAP_JSON` line.
+- `Summary not written to dataset recap.`: the macro could not write to the summary dataset, here `recap`. The `RECAP_JSON` line of the run log has the whole recap.
+- Another message: a parameter is wrong, and the macro did nothing. The log has no `RECAP_JSON` line.
 
 ## Run the macro from a script
 
@@ -53,7 +53,7 @@ print(recap["counts"])
 
 The HTML recap holds the [JSON recap](#the-json-recap) in a hidden block: the last lines of the example read it.
 
-**DSS gives the result only once.** After `get_result`, the run does not exist any more.
+DSS gives the result only once. After `get_result`, the run does not exist any more.
 
 ### Macro id
 
@@ -74,20 +74,20 @@ A parameter that is missing or empty takes its default.
 
 ### Wrong values
 
-**The macro replaces these values by their default, without telling you:**
+The macro replaces these values by their default, without telling you:
 
 - in `show_unused_tags`, `aggregate_by_tag` and `recap_append`, a value that is not a real `true` or `false`, such as `"false"`;
 - in `on_recap_error`, a value that is not in the table above.
 
 Only a real `false` in `recap_to_dataset` turns the summary dataset off: with `"false"`, as text, the macro still writes to `recap_dataset`.
 
-**The macro refuses these values.** The run ends in error, and does nothing: `recap_to_dataset` set to `true` with no `recap_dataset`, or a `recap_dataset` of another project.
+The macro refuses these values. The run ends in error, and does nothing: `recap_to_dataset` set to `true` with no `recap_dataset`, or a `recap_dataset` of another project.
 
 ## Summary dataset
 
 Check **Write to a dataset**, and pick a new, empty, managed dataset of your project in **Summary dataset**. The macro never writes into a dataset that has other columns.
 
-**"Append mode" keeps the earlier runs.** It is checked by default: each run adds its rows, so you get a history of your tags. To see how a tag is used over time, group the rows by `run_started_at` and `tag`.
+**"Append mode"** keeps the earlier runs. It is checked by default: each run adds its rows, so you get a history of your tags. To see how a tag is used over time, group the rows by `run_started_at` and `tag`.
 
 **If you uncheck "Append mode", each run deletes the rows of the runs before it.**
 

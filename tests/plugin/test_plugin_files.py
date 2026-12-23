@@ -69,10 +69,10 @@ README = ROOT / "README.md"
 # The admin guide, whose rights table names each macro.
 ADMIN_GUIDE = ROOT / "docs" / "admin-guide.md"
 # The longest tile text that the tile of a macro shows whole: 3 lines of the Macros page of DSS, which cuts a
-# 4th line under a fade. See docs/verification.md.
+# 4th line under a fade. See docs/dev/verification.md.
 TILE_TEXT_MAX_LENGTH = 130
 # The HTML tags a form intro may use: some of those that the sanitizer of DSS keeps. It removes the others and keeps
-# their text: a fold would show unfolded, and `<category>` would vanish. Add one only once docs/verification.md says
+# their text: a fold would show unfolded, and `<category>` would vanish. Add one only once docs/dev/verification.md says
 # that DSS keeps it.
 FORM_INTRO_HTML_TAGS = {"details", "summary", "ul", "li", "p", "b", "strong", "code", "a", "br"}
 HTML_TAG = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)")
@@ -170,12 +170,12 @@ def test_the_form_describes_its_macro(folder: str) -> None:
 
 def test_the_ranks_of_the_macros_follow_the_order_of_their_tiles() -> None:
     # The page of the plugin in DSS lists the macros by rank, and the Macros page of a project by label. See
-    # docs/verification.md.
+    # docs/dev/verification.md.
     ranks = {read_label(folder): read_form(folder)["meta"].get("displayOrderRank") for folder in MACRO_FOLDERS}
     labels = sorted(ranks, key=str.lower)
 
     expected = {label: rank for rank, label in enumerate(labels, start=1)}
-    assert ranks == expected, 'Set "displayOrderRank" in each runnable.json, as docs/adding-a-macro.md says.'
+    assert ranks == expected, 'Set "displayOrderRank" in each runnable.json, as docs/dev/adding-a-macro.md says.'
 
 
 @pytest.mark.parametrize("folder", MACRO_FOLDERS)
@@ -383,7 +383,7 @@ def check_doc_names_macro(
     """
     label = read_label(folder)
     lines = lines_between(doc, *between)
-    message = f"Add {addition.format(label=label)}, as docs/adding-a-macro.md says."
+    message = f"Add {addition.format(label=label)}, as docs/dev/adding-a-macro.md says."
 
     assert any(names_macro(line, label) for line in lines), message
 

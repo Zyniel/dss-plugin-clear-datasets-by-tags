@@ -3,8 +3,8 @@
 The glossary says "the <name> macro", and "the Clear Datasets by Tags plugin", never a name alone. These tests check
 the docs for developers, the notes of the next release, the alt texts of the README, the comments and docstrings of
 python-lib, python-runnables and tests, and the ids that the tests give their cases, which pytest prints. The rest of
-the README, docs/admin-guide.md and the guides of docs/macros are left to the reviews, and the notes of released
-versions never change.
+the README, docs/admin-guide.md, docs/install.md and the guides of docs/macros are left to the reviews, and the notes
+of released versions never change.
 """
 
 import ast
@@ -35,6 +35,7 @@ UNCHECKED_DOCS = {
     ROOT / "README.md",
     ROOT / "CHANGELOG.md",
     ROOT / "docs" / "admin-guide.md",
+    ROOT / "docs" / "install.md",
     *ROOT.glob("docs/macros/**/*.md"),
 }
 DEVELOPER_DOCS = sorted(

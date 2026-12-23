@@ -5,7 +5,7 @@ name: Release
 # the zip on the branch stable, for the installs from Git, in this one run (ADR-0003, ADR-0010). GitHub adds the
 # source code of the tag. No step replaces what an earlier run did (ADR-0004), so "Re-run failed jobs" finishes a run
 # that failed for a cause outside the repository: a re-run uses the commit and the ref of the first run. It has no
-# manual start and no trigger on tags. See docs/releasing.md.
+# manual start and no trigger on tags. See docs/dev/releasing.md.
 # https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs
 on:
   pull_request:
@@ -45,7 +45,7 @@ jobs:
           if [ "$BRANCH" != "release/$version" ]; then
             echo "::error::The branch is $BRANCH, but the version of plugin.json is $version: nothing is tagged." \
               "Fix plugin.json on main, and release the next patch version: see \"If something fails\" in" \
-              "docs/releasing.md."
+              "docs/dev/releasing.md."
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
@@ -76,7 +76,7 @@ jobs:
           else
             echo "::error::The tag $VERSION is on the commit $tag_commit, not on the merge commit $MERGE_COMMIT, and" \
               "a tag never moves: nothing is published. Release the next patch version: see \"If something fails\"" \
-              "in docs/releasing.md."
+              "in docs/dev/releasing.md."
             exit 1
           fi
       # The release of the version, with the plugin zip and the notes, as a pre-release when the version is one. A

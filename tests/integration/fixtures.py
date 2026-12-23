@@ -6,7 +6,7 @@ plugin is installed, or its version checked, once.
 
 The tests run only when the environment variable DSS_INTEGRATION_CONFIG gives the path of a config file.
 Without it, they are skipped: `uv run pytest` and the CI never need a DSS. With it, pytest_configure() keeps the
-API keys and the password of the file out of the failures. See docs/integration-tests.md.
+API keys and the password of the file out of the failures. See docs/dev/integration-tests.md.
 """
 
 import json

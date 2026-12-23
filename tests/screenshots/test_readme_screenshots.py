@@ -1,4 +1,4 @@
-"""The refresh of the README screenshots, on the demo projects of the test DSS: see docs/screenshots.md."""
+"""The refresh of the README screenshots, on the demo projects of the test DSS: see docs/dev/screenshots.md."""
 
 from typing import Any, Callable
 

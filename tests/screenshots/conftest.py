@@ -48,7 +48,7 @@ def ui_login(config: ConfigFile) -> UiLogin:
     if not login or not password:
         pytest.fail(
             'The config file has no UI login. Add "ui_login": "admin" and "ui_password": "<password of admin>": '
-            "see docs/screenshots.md.",
+            "see docs/dev/screenshots.md.",
             pytrace=False,
         )
     return UiLogin(login, password)

@@ -1,4 +1,7 @@
-"""The summary dataset on a real DSS: append mode, and one that cannot be written, in a scenario."""
+"""The summary dataset on a real DSS: append mode, and one that cannot be written, in a scenario.
+
+Rows 15 and 25 of docs/dev/verification.md.
+"""
 
 from typing import Any
 

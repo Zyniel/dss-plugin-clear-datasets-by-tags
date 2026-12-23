@@ -6,9 +6,9 @@ These tests run the macros on a real DSS. The other tests use fake DSS objects: 
 
 ## What you need
 
-- **A test DSS 13, with a license.** Without a license, the tests of the editor, of the reader and of the scenarios fail.
-- **The API key of a DSS administrator:** a global API key with the admin right, or the personal API key of an administrator.
-- **The personal API keys of an editor and of a reader,** for the tests of their rights. These two users are not DSS administrators. Prefer existing users: a new user can take a license seat. Without these keys, these tests are skipped.
+- A test DSS 13, with a license. Without a license, the tests of the editor, of the reader and of the scenarios fail.
+- The API key of a DSS administrator: a global API key with the admin right, or the personal API key of an administrator.
+- The personal API keys of an editor and of a reader, for the tests of their rights. These two users are not DSS administrators. Prefer existing users: a new user can take a license seat. Without these keys, these tests are skipped.
 
 ## The config file
 
@@ -78,23 +78,10 @@ Coding agents run them too, on the test DSS of the config file. They pass the co
 
 ## What they check
 
-| File | What it checks | Rows of [verification](verification.md) |
-|---|---|---|
-| `test_clear_datasets_by_tags.py` | Which datasets the Clear Datasets by Tags macro and its variant clear and keep, and the forms they refuse. | 9, 10, 11, 28, 31 |
-| `test_summary_dataset.py` | "Append mode", and "If the summary is not written" in a scenario. | 15, 25 |
-| `test_permissions.py` | What an editor and a reader see, can run and cannot run. | 8, 13, 22, 24 |
+Which datasets the macros clear and keep, the summary dataset, and what an editor and a reader can do. The top of each test file gives its rows of [verification](verification.md).
 
 ## Add a test
 
 1. Pick a row of [verification](verification.md) that is still to do.
-2. Write the test in `tests/integration`, with these fixtures. They are in `fixtures.py`:
-
-   | Fixture | What it gives |
-   |---|---|
-   | `scratch_project` | A new, empty project for the test, deleted at the end. Work only in it. |
-   | `connection` | The connection of the test datasets. |
-   | `admin`, `editor`, `reader` | The DSS client of this user. Without its API key, the test is skipped. |
-   | `config` | The config file. |
-
-   The helpers are in `dss.py`: they fill a project, give a user access to it, run a macro, and read its recap. Their docstrings say how.
+2. Write the test in `tests/integration`, with the fixtures of `fixtures.py` and the helpers of `dss.py`: their docstrings say what each one gives. Work only in `scratch_project`, a new project that is deleted at the end.
 3. Run it on a test DSS, then write the result in the row.
