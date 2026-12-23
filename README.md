@@ -92,7 +92,10 @@ First, see what the macro would clear. Nothing is cleared:
 
 Then, to clear the data for real:
 
-1. In the recap, make sure that you can lose the data of each dataset. **You cannot undo a clear.**
+1. In the recap, make sure that you can lose the data of each dataset.
+
+   > **You cannot undo a clear.**
+
 2. Click **Close**.
 3. Select **Clear Datasets by Tags** again: the form keeps your tags.
 4. Uncheck **Simulate**.
