@@ -78,7 +78,7 @@ You must be a DSS administrator.
 2. In DSS, open **Plugins > Add plugin > Upload**, and select the zip. DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
 3. Keep the default settings, unless your network blocks the internet or you want to use your own copy of AG Grid, the library that draws the interactive table: see [plugin settings](docs/admin-guide.md#plugin-settings).
 
-**Install the zip of a release.** The `main` branch can contain changes that are not released yet.
+Install the zip of a release. The `main` branch can contain changes that are not released yet.
 
 ### Install from Git
 
@@ -107,7 +107,7 @@ You must be a DSS administrator.
 2. Download `dss-plugin-clear-datasets-by-tags-<version>.zip` from the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest).
 3. In DSS, open **Plugins > Installed > Clear Datasets by Tags**, and upload the zip.
 
-**After an update, the form still shows each user the values of their last run.** To get the new defaults, they click **Reset to default**, then enter their tags again.
+After an update, the form still shows each user the values of their last run. To get the new defaults, they click **Reset to default**, then enter their tags again.
 
 ### Update from Git
 
@@ -117,7 +117,7 @@ You must be a DSS administrator.
 
 As after an update with the zip, users click **Reset to default** to get the new defaults, then enter their tags again.
 
-**If you installed the plugin from the zip,** DSS does not show **Update from repository**, and refuses to install from Git a plugin that is already there. To change to Git and keep the plugin settings, run this once in a Python notebook of DSS, as a DSS administrator:
+If you installed the plugin from the zip, DSS does not show **Update from repository**, and refuses to install from Git a plugin that is already there. To change to Git and keep the plugin settings, run this once in a Python notebook of DSS, as a DSS administrator:
 
 ```python
 import dataiku
@@ -128,7 +128,7 @@ plugin.update_from_git(
 ).wait_for_result()
 ```
 
-**If you upload a zip after an install from Git,** DSS still shows **Update from repository**, with the last **Checkout** you used. Do not click it, unless you want to go back to Git.
+If you upload a zip after an install from Git, DSS still shows **Update from repository**, with the last **Checkout** you used. Do not click it, unless you want to go back to Git.
 
 ### Go back to an older version
 

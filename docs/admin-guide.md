@@ -8,9 +8,9 @@ What you need to decide whether to install the plugin, then to set it up.
 
 The two macros that clear data, Clear Datasets by Tags and Clear Datasets by Tags (CSV):
 
-- **never delete a dataset:** only its data goes, and its schema and settings stay;
-- **never clear an external dataset,** whose data DSS does not manage, or the dataset that the run writes its recap to;
-- **skip partitioned datasets and datasets with no recipe,** unless someone checks the option that clears them.
+- never delete a dataset: only its data goes, and its schema and settings stay;
+- never clear an external dataset, whose data DSS does not manage, or the dataset that the run writes its recap to;
+- skip partitioned datasets and datasets with no recipe, unless someone checks the option that clears them.
 
 ## Rights
 
@@ -25,10 +25,10 @@ A user who can write in the project can also make each macro write its recap to 
 
 Two checks need more rights. Without them, the recap says what was not checked:
 
-- **Which datasets are shared:** only a project administrator can see it. For other users, the macro clears the shared datasets without naming them. If they uncheck "Clear shared datasets", the macro clears nothing at all.
-- **The typos in category tags,** which Report Dataset Tags finds: only a DSS administrator can read the tag categories.
+- Which datasets are shared: only a project administrator can see it. For other users, **the macro clears the shared datasets without naming them**. If they uncheck "Clear shared datasets", the macro clears nothing at all.
+- The typos in category tags, which Report Dataset Tags finds: only a DSS administrator can read the tag categories.
 
-These rights were checked with a DSS administrator, an editor and a reader: see [verification](verification.md#check-on-a-test-dss). The calls that the macros make to DSS are in [architecture](architecture.md#the-dss-api-calls).
+To review what the macros ask DSS for, see [the calls that they make](architecture.md#the-dss-api-calls).
 
 ## Install and update
 
@@ -42,7 +42,7 @@ The settings are in **Plugins > Installed > Clear Datasets by Tags > Settings**.
 
 AG Grid is the library that draws the interactive table. To use your own copy, change the URL and the hash together. To block internet access, empty the URL: downloaded recaps then show a simple table. If a value is not valid, you get the simple table too, and a WARNING in the run log.
 
-**In DSS, a recap loads nothing from the internet:** it uses the AG Grid of DSS. Only a recap that someone downloads, then opens outside DSS, loads AG Grid from the URL. It sends no project data.
+In DSS, a recap loads nothing from the internet: it uses the AG Grid of DSS. Only a recap that someone downloads, then opens outside DSS, loads AG Grid from the URL. It sends no project data.
 
 | Setting | Default | What to enter |
 |---|---|---|
