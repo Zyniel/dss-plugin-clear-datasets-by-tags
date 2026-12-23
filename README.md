@@ -143,7 +143,7 @@ Pull requests are welcome: see [contributing](.github/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). The plugin comes with no warranty.
+Copyright (c) 2026 François CABANNES. [MIT](LICENSE), with no warranty.
 
 The interactive tables use AG Grid Community, which has its own MIT license. The plugin does not contain it: DSS has it, and a recap that you download loads it from the internet, unless an administrator [changes this](docs/admin-guide.md#plugin-settings).
 
