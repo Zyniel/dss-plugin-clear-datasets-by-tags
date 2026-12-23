@@ -115,6 +115,8 @@ You must be a DSS administrator.
 2. In DSS, open **Plugins > Installed**, and click **Update from repository** next to the plugin.
 3. Check that **Checkout** says `stable`, and click **Confirm Update**.
 
+As after an update with the zip, users click **Reset to default** in the form to get the new defaults.
+
 **If you installed the plugin from the zip,** DSS does not show **Update from repository**, and refuses to install from Git a plugin that is already there. To change to Git and keep the plugin settings, run this once in a Python notebook of DSS, as a DSS administrator:
 
 ```python

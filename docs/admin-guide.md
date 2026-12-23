@@ -1,6 +1,6 @@
 # Admin guide
 
-What you need to decide whether to install the plugin, then to set it up. The steps to install and update it are in the [README](../README.md#install).
+What you need to decide whether to install the plugin, then to set it up.
 
 ## Before you install
 
@@ -32,9 +32,9 @@ These rights were checked with a DSS administrator, an editor and a reader: see 
 
 ## Install and update
 
-The steps are in the README, for the zip and for Git: [install](../README.md#install), [update](../README.md#update), and [go back to an older version](../README.md#go-back-to-an-older-version). You must be a DSS administrator.
-
 **Before you update,** read the [CHANGELOG](../CHANGELOG.md): a scenario or a script can fail, or give another result.
+
+The steps are in the README, for the zip and for Git: [install](../README.md#install), [update](../README.md#update), and [go back to an older version](../README.md#go-back-to-an-older-version).
 
 ## Plugin settings
 
