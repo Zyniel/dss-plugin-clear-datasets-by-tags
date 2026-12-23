@@ -13,7 +13,7 @@ Two rules protect a release:
 - **While the release pull request is open, merge nothing else into `main`,** not even a pull request of Dependabot. It would ship untested.
 - **Never push a tag, and never publish with "Draft a new release" on GitHub.** The Release workflow does both. Nobody can delete a tag, so the version it names would be abandoned ([ADR-0004](adr/0004-a-released-version-never-changes.md)).
 
-The steps:
+The steps say what you see when they worked. If you see something else, go to [If something fails](#if-something-fails).
 
 1. Choose the version. Read the notes of the next release, `## Unreleased` in the [CHANGELOG](../CHANGELOG.md), and count from the last release:
 
@@ -41,14 +41,10 @@ The steps:
    - If the release review ran already since the last release, ask the agent to review only what changed after it. If nothing changed, go to step 3.
 3. Run Prepare release. In **Actions > Prepare release**, click **Run workflow**, keep the branch `main`, type the version, and click **Run workflow**.
 
-   - It worked: a minute later, the pull request "Release `<version>`" is open. Merge nothing else into `main` from now on. This pull request tracks the release: tick each box of its checklist once it is done.
-   - If the step "Set the version and date the CHANGELOG" is red, open it: its message says what to do. Nothing was changed or pushed. Fix the cause and run Prepare release again.
-   - If another step is red, [prepare the version again](#prepare-the-version-again).
+   It worked: a minute later, the pull request "Release `<version>`" is open. Merge nothing else into `main` from now on. This pull request tracks the release: tick each box of its checklist once it is done.
 4. Approve the CI of the release pull request. GitHub holds it until you do. In the merge box, at the bottom of the **Conversation** tab, click **Approve workflows to run**. You can also do it on the **Files changed** tab, under **Awaiting approval** ([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks)).
 
-   - It worked: the merge box shows the three required checks, and they pass in about a minute.
-   - If they still wait for approval, approve again.
-   - If a check is red, [prepare the version again](#prepare-the-version-again).
+   It worked: the merge box shows the three required checks, and they pass in about a minute.
 5. Run the integration tests on the release branch, or ask an agent to.
 
    ```powershell
@@ -61,18 +57,13 @@ The steps:
 
    The second command takes the branch as it is on GitHub, even if you have an older copy of it. Set `"install_plugin": true` in your config file, so that the tests install the plugin of this branch. Then run them on the test DSS, as [integration tests](integration-tests.md#run-them) says.
 
-   - It worked: every test passes.
-   - If a test fails because of the test DSS or of your config file, correct that, and run the tests again.
-   - If a test fails for another reason, [prepare the version again](#prepare-the-version-again).
+   It worked: every test passes.
 6. Read the notes of the version, in the release pull request. To change them, edit the section of the version in `CHANGELOG.md`, on the release branch. The release takes its notes from this file, not from the description of the pull request.
 
-   - It worked: the CI runs again, with no approval this time, and passes.
-   - If a check is red after your edit, correct the edit on the branch.
-7. Merge the release pull request, once every box of its checklist is ticked: **Merge pull request**, then **Confirm merge**.
+   It worked: the CI runs again, with no approval this time, and passes.
+7. Merge the release pull request, once every box of its checklist is ticked: **Merge pull request**, then **Confirm merge**. **If the branch is out of date, do not click Update branch:** see [If something fails](#if-something-fails).
 
-   - It worked: a minute later, the version is under **Releases**, with its plugin zip and its notes, and the last commit of the branch [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/commits/stable) has its name, unless it is a pre-release. The badge of the README can take a few minutes more.
-   - If the branch is out of date, do not click **Update branch**: [prepare the version again](#prepare-the-version-again).
-   - If the version is not under Releases, open **Actions > Release**. If its run is red, [re-run Release](#re-run-release).
+   It worked: a minute later, the version is under **Releases**, with its plugin zip and its notes, and the last commit of the branch [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/commits/stable) has its name, unless it is a pre-release. The badge of the README can take a few minutes more.
 
 ## If something fails
 
@@ -80,12 +71,13 @@ Find what you see. Each case has one way out.
 
 | What you see | What to do |
 |---|---|
-| In Prepare release, the step "Set the version and date the CHANGELOG" is red | Do what its message says, and run Prepare release again. |
+| In Prepare release, the step "Set the version and date the CHANGELOG" is red | Open it, and do what its message says. Nothing was changed or pushed: run Prepare release again. |
 | In Prepare release, another step is red | [Prepare the version again](#prepare-the-version-again) |
 | On the release pull request, the checks still wait for approval | Approve them again, as in step 4. |
-| On the release pull request, a check is red | If you just edited the notes, correct your edit. Otherwise, [prepare the version again](#prepare-the-version-again). |
+| On the release pull request, a check is red | If you just edited the notes, correct your edit on the branch. Otherwise, [prepare the version again](#prepare-the-version-again). |
 | On the release pull request, the branch is out of date | Do not click **Update branch**: what was merged into `main` would ship untested. [Prepare the version again](#prepare-the-version-again). |
 | An integration test fails | If the test DSS or your config file is the cause, correct it and run the tests again. Otherwise, [prepare the version again](#prepare-the-version-again). |
+| After the merge, the version is not under **Releases** | Open **Actions > Release**: the next rows say what to do with what its run shows. |
 | After the merge, the message of Release says to release the next patch version | [Release the next patch version](#release-the-next-patch-version) |
 | After the merge, the version is under Releases, but the step "Update the branch stable" is red | The release is valid. [Re-run Release](#re-run-release) |
 | After the merge, the run of Release is red with another message, or with none | [Re-run Release](#re-run-release) |
