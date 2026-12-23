@@ -9,7 +9,7 @@ The reader knows DSS: datasets, tags, recipes, scenarios. They have never seen t
 - Say "you".
 - Start with what to do. Keep the reason short, and put it after.
 - Put a danger first, before the details around it.
-- Use bold text only for a danger, and for the names of the screens, the buttons and the options that the reader uses. Do not open a paragraph or an item of a list with it, unless it is a danger: when everything is bold, nobody sees the danger.
+- Use bold text only for a danger, and for the names of the screens, the buttons and the options that the reader uses. Do not open a paragraph or an item of a list with any other bold text: when everything is bold, nobody sees the danger.
 - Open a paragraph with a statement, not a question: "If a dataset is missing, see...", not "A dataset is missing? See...". A heading can be a question that the reader has, such as "Why was a dataset skipped?".
 - Write short sentences, with common words.
 - Write "DSS 13 or later", never an exact version, such as 13.x.y, in the comments of the code and the notes too. For what DSS does, write "DSS".
