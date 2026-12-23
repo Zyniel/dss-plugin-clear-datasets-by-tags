@@ -12,6 +12,7 @@ The changes of each version of the plugin, the most recent first. The changes no
 ### For developers
 
 - The pages for developers are now in `docs/dev/`. The docs and these notes have rules on what to leave out: see [writing the docs](docs/dev/writing.md#what-to-leave-out) and [releasing](docs/dev/releasing.md#while-you-develop).
+- The tickets of any spec now meet on one branch, a spec that reshapes the README or a guide starts with a sample of the page, and [writing the docs](docs/dev/writing.md#the-steps) says how to write steps.
 
 ## 2.1.6 - 2026-12-23
 

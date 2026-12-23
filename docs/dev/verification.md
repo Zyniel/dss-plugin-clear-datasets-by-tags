@@ -51,7 +51,7 @@ Without a license, DSS runs the macros from the API with the key of an administr
 
 Write the result of each check in a few short sentences: what DSS does, and what you did not try. Leave out how you tried it, such as the project, the branch or the numbers of the run.
 
-Other pages and tests name a row by its number, so never change a number or use one again: a new row takes the next one, whatever its table. If DSS answers in another way, fix the code and the fake objects of `tests/support/fakes.py` together.
+Other pages and tests name a row by its number, so never change a number or use one again, and never remove a row that another file cites: a new row takes the next one, whatever its table. If DSS answers in another way, fix the code and the fake objects of `tests/support/fakes.py` together.
 
 ### The plugin
 
