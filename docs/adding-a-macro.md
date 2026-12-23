@@ -53,7 +53,7 @@ Follow the [coding standards](../CODING_STANDARDS.md) and [the import rules](arc
 3. Change only:
    - `meta.label`: the same as `label` in `macro.py`;
    - `meta.description`: the tile text, 130 characters at most. DSS shows 3 lines of it, and cuts the rest;
-   - `meta.icon`: `icon-trash` for a macro that clears or deletes, as the macros of DSS do. For another macro, choose one of the [FontAwesome 3.2.1 icons](https://fontawesome.com/v3.2.1/icons/), never a name in `dku-icon-...`: DSS 13 shows nothing for it on the page of the plugin. See row 54 of [verification](verification.md#the-plugin);
+   - `meta.icon`: `icon-trash` for a macro that clears or deletes, as most macros of DSS do. For another macro, choose one of the [FontAwesome 3.2.1 icons](https://fontawesome.com/v3.2.1/icons/), never a name in `dku-icon-...`: the page of the plugin can show nothing for it. See row 54 of [verification](verification.md#the-plugin);
    - `resultLabel`: the name of the macro in it;
    - `meta.displayOrderRank`: the place of the macro on the page of the plugin in DSS. The macros count from 1, in the alphabetical order of their labels, as their tiles. Add 1 to the rank of each macro that comes after yours;
    - the parameters of the macro, before the "Run" section, or before the "Summary" section in a macro that only reads;
