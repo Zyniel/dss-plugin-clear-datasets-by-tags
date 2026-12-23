@@ -47,7 +47,7 @@ ANCHOR = re.compile(r'<a\s[^>]*?(?:id|name)="([^"]+)"')
 # never goes, as the page says.
 VERIFICATION = "docs/dev/verification.md"
 ROW = re.compile(r"^\| (\d+) \|", re.MULTILINE)
-CITED_ROWS = re.compile(r"\brows? (\d+(?:(?:, | and | to )\d+)*)", re.IGNORECASE)
+CITED_ROWS = re.compile(r"\brows? (\d+(?:(?:, and |, | and | to |-)\d+)*)", re.IGNORECASE)
 
 # Pages made by hand, which the links of the cases lead to. The line in a code block is no heading.
 SAMPLE_PAGES = {
@@ -151,11 +151,16 @@ def find_broken_links(root: Path, page: str, files: Collection[str]) -> list[str
     return broken
 
 
+def read_verification_rows() -> list[int]:
+    """Return the number of each row of the verification page, in the order of the page."""
+    return [int(row) for row in ROW.findall((ROOT / VERIFICATION).read_text(encoding="utf-8"))]
+
+
 def find_missing_rows(text: str, rows: Collection[int]) -> list[int]:
     """Return each row number that a text cites and that is not in rows. "46 to 51" cites the six rows."""
     cited: list[int] = []
     for match in CITED_ROWS.finditer(text):
-        for first, last in re.findall(r"(\d+)(?: to (\d+))?", match.group(1)):
+        for first, last in re.findall(r"(\d+)(?:(?: to |-)(\d+))?", match.group(1)):
             cited += range(int(first), int(last or first) + 1)
     return [row for row in cited if row not in rows]
 
@@ -228,7 +233,9 @@ def test_each_link_of_the_docs_leads_to_a_file_a_heading_or_an_anchor(page: str)
         pytest.param("DSS keeps the value (row 1).", [], id="row"),
         pytest.param("DSS keeps the value (row 9).", [9], id="missing row"),
         pytest.param("Rows 1, 8 and 9 of the page.", [8, 9], id="list"),
+        pytest.param("Rows 1, 8, and 9 of the page.", [8, 9], id="list with a last comma"),
         pytest.param("The trials (rows 2 to 5).", [4, 5], id="range"),
+        pytest.param("The trials (rows 2-5).", [4, 5], id="range with a dash"),
         pytest.param("A table of 9 rows, and one row per tag.", [], id="number of rows"),
     ],
 )
@@ -240,15 +247,13 @@ def test_a_cited_row_that_does_not_exist_is_missing(text: str, missing: list[int
     "path", [path for path in REPOSITORY_FILES if path.endswith(".md") or path.startswith("tests/integration/")]
 )
 def test_each_row_of_the_verification_page_that_is_cited_exists(path: str) -> None:
-    rows = {int(row) for row in ROW.findall((ROOT / VERIFICATION).read_text(encoding="utf-8"))}
-
-    missing = find_missing_rows((ROOT / path).read_text(encoding="utf-8"), rows)
+    missing = find_missing_rows((ROOT / path).read_text(encoding="utf-8"), read_verification_rows())
 
     assert not missing, f"{path} cites rows {missing}, which {VERIFICATION} does not have: put them back, short."
 
 
 def test_each_row_of_the_verification_page_has_its_own_number() -> None:
-    rows = Counter(ROW.findall((ROOT / VERIFICATION).read_text(encoding="utf-8")))
+    rows = Counter(read_verification_rows())
 
     assert [row for row, count in rows.items() if count > 1] == []
 

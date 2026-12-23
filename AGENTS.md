@@ -31,7 +31,7 @@ Python conventions that ruff cannot check, for writing or reviewing code: `CODIN
 A piece of work is one branch and one pull request into `main`, so that `main` can be released after each merge:
 
 - **An issue on its own.**
-- **A whole spec,** of the code or of the docs. Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together. Open its pull request as a draft with the first ticket, so that the maintainer reads the result on GitHub as it grows.
+- **A whole spec.** Its tickets, built with `/implement-spec` or one by one with `/implement`, meet on one integration branch, and reach `main` together. Open its pull request as a draft with the first ticket, so that the maintainer reads the result on GitHub as it grows. Mark it ready when the maintainer asks for the merge.
 
 Name the branch after what it holds: `claude/<issue>-<short-name>`, with the number of the spec for an integration branch, and no number when there is no issue. An integration branch gets its name when you create it, any other before its first push: `git branch -m <name>` renames the branch of the session. A branch that gets no pull request keeps its name, such as that of a subagent, `prototype/…` or `research/…`, and so does a branch of the maintainer, `feat/…`, `fix/…` or `chore/…`. The prefix `release/` is for Prepare release alone: the merge of such a branch starts the Release workflow.
 
@@ -41,9 +41,9 @@ Name the branch after what it holds: `claude/<issue>-<short-name>`, with the num
 
 ### Docs
 
-Before you write or review a page for people, read `docs/dev/writing.md`: the voice, the steps, the reader of each page, and what to leave out.
+Before you write or review a page for people, read `docs/dev/writing.md`.
 
-A spec that reshapes the README or a guide starts from a draft of that page: push it to the integration branch, give the maintainer its link on GitHub, and wait for their approval before `/to-tickets`.
+A spec that adds, removes or moves a section of the README or of a guide needs a sample of that page before its tickets. Once the issue of the spec exists, create its integration branch, push the new page to it, and give the maintainer the link to the page on GitHub. Once they approve the page, ask for `/to-tickets`. The tickets continue on this branch.
 
 ### Dataiku behaviour
 
