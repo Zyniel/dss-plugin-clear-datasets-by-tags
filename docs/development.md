@@ -89,7 +89,7 @@ To try the zip, [install it](../README.md#install) on a test DSS, or [update](..
 - `tests/`: see [the tests](#the-tests).
 - `docs/`: the pages, with the guides of each macro in `macros/`, the decisions in `adr/` and the images of the README in `images/`.
 - `.github/`: the workflows, the rulesets, and the forms of an issue and of a pull request.
-- `.claude/`: the settings of Claude Code, for everyone who uses it.
+- `.claude/`: the settings of Claude Code, for everyone who uses it. They make uv copy its files, which avoids a warning about hardlinks.
 
 At the root, `check.py`, `build_plugin_zip.py` and `release.py` say at their top what they do.
 

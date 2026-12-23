@@ -78,7 +78,7 @@ Coding agents run them too, on the test DSS of the config file. They pass the co
 
 ## What they check
 
-Which datasets the macros clear and keep, the summary dataset, and what an editor and a reader can do. The top of each test file gives its rows of [verification](verification.md). Those of `test_summary_dataset.py` are 15 and 25.
+Which datasets the macros clear and keep, the summary dataset, and what an editor and a reader can do. The top of each test file gives its rows of [verification](verification.md).
 
 ## Add a test
 

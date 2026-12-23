@@ -29,7 +29,7 @@ Steps 2 to 6 are `run_to_end()`, which the tests call. It makes no HTML, and doe
 
 ### The outcome
 
-Two things can fail: the work, and the summary dataset. Each one has its option in the form, "If an error occurs" and "If the summary is not written", which says whether its failure ends the run in error. One such failure is enough: the outcome is `FAILED`, and DSS shows an error, with no recap. With other failures only, the outcome is `WARNING`: DSS shows a success, and the recap has a banner for each. `core/problems.py` works it out.
+Two things can fail: the work, and the summary dataset. Each one has its option in the form, "If an error occurs", only in a macro that changes data, and "If the summary is not written". The option says whether its failure ends the run in error. One such failure is enough: the outcome is `FAILED`, and DSS shows an error, with no recap. With other failures only, the outcome is `WARNING`: DSS shows a success, and the recap has a banner for each. With no failure, it is `SUCCESS`. `core/problems.py` works it out.
 
 ### The errors
 

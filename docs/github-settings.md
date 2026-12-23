@@ -1,6 +1,6 @@
 # GitHub settings
 
-The settings of the repository on GitHub that a release and the security policy rely on. They are applied already, except the ruleset ["Protect stable"](#the-ruleset-protect-stable), which you create once: otherwise, use this page only to check them, or to apply them again. The steps of a release are in [releasing](releasing.md).
+The settings of the repository on GitHub that a release and the security policy rely on. They are applied already, except the ruleset ["Protect stable"](#the-ruleset-protect-stable), which you create once. For the others, use this page only to check them, or to apply them again. The steps of a release are in [releasing](releasing.md).
 
 Only an administrator of the repository can change them. Run the commands from the root of the repository, in bash or PowerShell. Each setting has two: the first applies it, the second checks it. All but the ruleset "Protect stable", which is newer, were applied on 2026-11-22 (issue #44), and the checks still gave the results below on 2026-12-19.
 
