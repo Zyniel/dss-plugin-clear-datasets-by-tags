@@ -1,6 +1,6 @@
 # Admin guide
 
-What you need to decide whether to install the plugin, then to set it up.
+What you need to decide whether to install the plugin, then to set it up. For the steps, see [Install and update](install.md).
 
 ## Before you install
 
@@ -29,12 +29,6 @@ Two checks need more rights. Without them, the recap says what was not checked:
 - The typos in category tags, which Report Dataset Tags finds: only a DSS administrator can read the tag categories.
 
 To review what the macros ask DSS for, see [the calls that they make](dev/architecture.md#the-dss-api-calls).
-
-## Install and update
-
-Before you update, read the [CHANGELOG](../CHANGELOG.md): **a scenario or a script can fail, or give another result**.
-
-The steps are in the README, for the zip and for Git: [install](../README.md#install), [update](../README.md#update), and [go back to an older version](../README.md#go-back-to-an-older-version).
 
 ## Plugin settings
 

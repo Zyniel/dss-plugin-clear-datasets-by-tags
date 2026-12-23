@@ -70,26 +70,11 @@ Its default values.
 
 ## Install
 
-DSS 13 or later. The plugin needs nothing else: no code environment, no extra package.
+You need DSS 13 or later, and you must be a DSS administrator. The plugin needs no code environment and no extra package.
 
-You must be a DSS administrator.
+Follow [Install and update](docs/install.md), step by step: from the zip of the latest release, or from Git. DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
 
-1. Download `dss-plugin-clear-datasets-by-tags-<version>.zip` from the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest).
-2. In DSS, open **Plugins > Add plugin > Upload**, and select the zip. DSS lists the plugin as **Clear Datasets by Tags**, with the id `clear-datasets-by-tags`.
-3. Keep the default settings, unless your network blocks the internet or you want to use your own copy of AG Grid, the library that draws the interactive table: see [plugin settings](docs/admin-guide.md#plugin-settings).
-
-Do not install a zip of the `main` branch: it can contain changes that are not released yet.
-
-### Install from Git
-
-If your DSS can reach GitHub, you can also install the plugin from Git. Later, you update it without downloading a zip. If the plugin is already in your DSS, see [Update from Git](#update-from-git) instead.
-
-1. In DSS, open **Plugins > Add plugin > Fetch from Git repository**.
-2. In **Repository URL**, enter `https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags.git`. Leave **Development mode** unchecked.
-3. In **Checkout**, type `stable`. **Never leave it empty:** DSS would install `main`, which can contain changes that are not released yet.
-4. Leave **Path in repository** empty, and click **Clone**.
-
-The [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/tree/stable) branch holds the files of the zip of the latest release, and never a pre-release.
+Before you update, read the [CHANGELOG](CHANGELOG.md): **a scenario or a script can fail, or give another result**.
 
 ## Quick start
 
@@ -99,65 +84,23 @@ The [`stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/tree/
 
 The [user guide](docs/macros/clear-datasets-by-tags/user-guide.md#your-first-run) says more about each step.
 
-## Update
-
-You must be a DSS administrator.
-
-1. Read the [CHANGELOG](CHANGELOG.md): after an update, a scenario or a script can fail, or give another result. From version 1, read [Update from version 1](#update-from-version-1) first.
-2. Download `dss-plugin-clear-datasets-by-tags-<version>.zip` from the [latest release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases/latest).
-3. In DSS, open **Plugins > Installed > Clear Datasets by Tags**, and upload the zip.
-
-After an update, the form still shows each user the values of their last run. To get the new defaults, they click **Reset to default**, then enter their tags again.
-
-### Update from Git
-
-1. Read the [CHANGELOG](CHANGELOG.md) first, as for an update with the zip: a scenario or a script can fail, or give another result.
-2. In DSS, open **Plugins > Installed**, and click **Update from repository** next to the plugin.
-3. Check that **Checkout** says `stable`, and click **Confirm Update**.
-
-As after an update with the zip, users click **Reset to default** to get the new defaults, then enter their tags again.
-
-If you installed the plugin from the zip, DSS does not show **Update from repository**, and refuses to install from Git a plugin that is already there. To change to Git and keep the plugin settings, run this once in a Python notebook of DSS, as a DSS administrator:
-
-```python
-import dataiku
-
-plugin = dataiku.api_client().get_plugin("clear-datasets-by-tags")
-plugin.update_from_git(
-    "https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags.git", checkout="stable"
-).wait_for_result()
-```
-
-If you upload a zip after an install from Git, DSS still shows **Update from repository**, with the last **Checkout** you used. Do not click it, unless you want to go back to Git.
-
-### Go back to an older version
-
-Upload the zip of that version: each [release](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/releases) has its own.
-
-From Git, open the [commits of `stable`](https://github.com/Zyniel/dss-plugin-clear-datasets-by-tags/commits/stable), each named after its version, and copy the hash of the one you want. Then update from Git, with this hash in **Checkout**. DSS stays on this version until you type `stable` again.
-
-## Update from version 1
-
-**A scenario step or a script that worked with version 1 can fail after the update.** The "Included Cat. Tags" and "Excluded Cat. Tags" lists are gone. You now type a category tag in "Included Tags" or "Excluded Tags", such as `Stage:Raw`: see [category tags](docs/macros/clear-datasets-by-tags/user-guide.md#category-tags).
-
-Before you update, in each scenario step and each script that runs Clear Datasets by Tags:
-
-1. Move the tags of "Included Cat. Tags" to "Included Tags", and those of "Excluded Cat. Tags" to "Excluded Tags". In a script, move them from `included_category_tags` to `included_tags`, and from `excluded_category_tags` to `excluded_tags`.
-2. Make sure that the two "Cat. Tags" lists are empty.
-3. Read "Before you update" in the [CHANGELOG](CHANGELOG.md), in each version after yours.
-
-If you miss one, the step or the script fails after the update, and clears nothing. In a scenario, delete the step and add it again: saving it keeps the old value.
-
 ## Documentation
 
-| Page | What you find in it |
-|---|---|
-| [User guide: Clear Datasets by Tags, and Clear Datasets by Tags (CSV)](docs/macros/clear-datasets-by-tags/user-guide.md) | A first run, how to choose the datasets, the options, why a dataset was skipped, and what to do when something goes wrong. |
-| [User guide: Report Dataset Tags](docs/macros/report-dataset-tags/user-guide.md) | A first run, the options, and which tags to correct. |
-| [Automation: Clear Datasets by Tags, and Clear Datasets by Tags (CSV)](docs/macros/clear-datasets-by-tags/automation.md) | How to run these macros from a scenario or a script, and read their results as data. |
-| [Automation: Report Dataset Tags](docs/macros/report-dataset-tags/automation.md) | The same, for this macro. |
-| [Admin guide](docs/admin-guide.md) | For DSS administrators: the main risk, who can run each macro, the plugin settings, and how to find out who cleared what. |
-| [CHANGELOG](CHANGELOG.md) | What changes in each version, and what to do before you update. |
+To use the macros:
+
+- [Clear Datasets by Tags, and its CSV form](docs/macros/clear-datasets-by-tags/user-guide.md)
+- [Report Dataset Tags](docs/macros/report-dataset-tags/user-guide.md)
+
+To run them from a scenario or a script:
+
+- [Automate Clear Datasets by Tags, and its CSV form](docs/macros/clear-datasets-by-tags/automation.md)
+- [Automate Report Dataset Tags](docs/macros/report-dataset-tags/automation.md)
+
+To administer the plugin in DSS:
+
+- [Install and update](docs/install.md)
+- [Admin guide](docs/admin-guide.md): risks, rights and settings
+- [CHANGELOG](CHANGELOG.md): what each version changes
 
 To work on the code, start with the [development page](docs/dev/development.md): it lists all the other pages.
 

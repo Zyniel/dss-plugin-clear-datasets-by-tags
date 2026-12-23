@@ -124,7 +124,7 @@ Follow these steps for a macro that does the same work as another one, from anot
 3. The form and the entry point: follow steps 3 and 4, in `python-runnables/<id of the variant>/`. Start from the files of its macro, and give the variant its own `meta.displayOrderRank`. In `runnable.py`, use the instance of the variant in place of `MACRO`.
 4. The tests and the check on DSS: follow steps 5 and 7, with the tests in the folder of its macro.
 5. The documentation:
-   - The guides of its macro describe the variant too, and so do their rows in the "Documentation" table of the [README](../../README.md#documentation).
+   - The guides of its macro describe the variant too, and so do their links in "Documentation" of the [README](../../README.md#documentation).
    - The README has a section for the variant, with the image of its form, which the refresh of step 6 takes. It shows its recap only when this recap gains or loses a part, compared with the recap of its macro: see [screenshots](screenshots.md).
    - The [rights table](../admin-guide.md#rights) of the admin guide names it next to its macro. For a macro that changes data, [Before you install](../admin-guide.md#before-you-install) names it too.
    - The "Macro" list of the bug report form has its name, after the name of its macro.

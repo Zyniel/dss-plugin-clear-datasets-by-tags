@@ -20,17 +20,18 @@ A page is for one reader, and says first what this reader must do.
 
 | Page | Its reader | Its words |
 |---|---|---|
-| The README | Someone who wants to know if the plugin is for them, then installs it | Those that DSS shows, and everyday ones |
+| The README | Someone who wants to know if the plugin is for them, then tries it | Those that DSS shows, and everyday ones |
 | A user guide | Someone who has the form of the macro open | The same |
 | An automation guide | Someone who writes a scenario step or a script | The same, and the names of the parameters |
 | The admin guide | A DSS administrator, who decides whether to install the plugin | The same |
+| Install and update | A DSS administrator, who has DSS open and does one step after the other | The same |
 | The other pages | Whoever works on the code | Those of the [glossary](../../GLOSSARY.md) |
 
-In the first four, write "the tags you entered", not "the form tags". `tests/plugin/test_docs.py` fails when a page of its list `PAGES_FOR_USERS` uses one of five internal words, such as "form tag". The list has all these pages: when you write a new one, add it.
+In the first five, write "the tags you entered", not "the form tags". `tests/plugin/test_docs.py` fails when a page of its list `PAGES_FOR_USERS` uses one of five internal words, such as "form tag". The list has all these pages: when you write a new one, add it.
 
 ## What to leave out
 
-A fact has one home, and the other pages link to it. For example, the steps to install the plugin are only in the README. Before you write a fact, search the docs for it.
+A fact has one home, and the other pages link to it. For example, the steps to install the plugin are only in [Install and update](../install.md). Before you write a fact, search the docs for it.
 
 A page for developers does not repeat what the code, a comment or the message of a test already says. Write what they cannot say: how the parts work together, the order of the steps, and why.
 
@@ -41,7 +42,7 @@ An exception stays only if missing it could make the reader lose data, get stuck
 Some details have another place:
 
 - How a recap looks: [the design of a recap](recap-design.md).
-- What changed since an old version: "Update from version 1" in the README, one table in the automation guide, and one entry in "If something goes wrong" of the user guide.
+- What changed since an old version: "Update from version 1" in [Install and update](../install.md#update-from-version-1), one table in the automation guide, and one entry in "If something goes wrong" of the user guide.
 - Why a rule exists: its [ADR](../adr/), behind a link.
 
 If you review a page, do not ask for a detail that these rules leave out. To ask for an exception, say what its reader would lose without it: their data, their way, or a right result.
